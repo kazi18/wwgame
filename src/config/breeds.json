@@ -1,0 +1,91 @@
+[
+  {
+    "id": "teddy",
+    "name": "泰迪（贵宾）",
+    "p0": 80,
+    "baseWage": 120,
+    "size": "small",
+    "perk": {
+      "desc": "拉花达人：拿铁、卡布奇诺初始 +1★",
+      "starBonus": { "drinks": ["latte", "cappuccino"], "value": 1 }
+    }
+  },
+  {
+    "id": "tianyuan",
+    "name": "中华田园犬",
+    "p0": 70,
+    "baseWage": 80,
+    "size": "other",
+    "perk": {
+      "desc": "皮实：心情下降速度 −30%",
+      "moodLossMul": 0.7
+    }
+  },
+  {
+    "id": "bichon",
+    "name": "比熊",
+    "p0": 70,
+    "baseWage": 110,
+    "size": "small",
+    "perk": {
+      "desc": "白毛：节日新闻的人气加成翻倍",
+      "festivalBoostMul": 2
+    }
+  },
+  {
+    "id": "golden",
+    "name": "金毛",
+    "p0": 70,
+    "baseWage": 120,
+    "size": "other",
+    "perk": {
+      "desc": "暖男：50% 概率是「高情商」性格",
+      "forceTrait": { "trait": "eq_high", "chance": 0.5 }
+    }
+  },
+  {
+    "id": "corgi",
+    "name": "柯基",
+    "p0": 70,
+    "baseWage": 110,
+    "size": "other",
+    "perk": {
+      "desc": "小短腿：吸引力 +15%，出品速度 −10%",
+      "attrMul": 1.15,
+      "speedMul": 0.9
+    }
+  },
+  {
+    "id": "shiba",
+    "name": "柴犬",
+    "p0": 65,
+    "baseWage": 100,
+    "size": "other",
+    "perk": {
+      "desc": "表情包体质：「网上走红」事件概率 ×2",
+      "viralWeightMul": 2
+    }
+  },
+  {
+    "id": "dachs_long",
+    "name": "长毛腊肠",
+    "p0": 50,
+    "baseWage": 100,
+    "size": "small",
+    "perk": {
+      "desc": "优雅：做摩卡、冷萃时售价 +10%",
+      "priceMul": { "drinks": ["mocha", "coldbrew"], "value": 1.1 }
+    }
+  },
+  {
+    "id": "dachs_short",
+    "name": "短毛腊肠",
+    "p0": 50,
+    "baseWage": 90,
+    "size": "small",
+    "perk": {
+      "desc": "机灵：浓缩、美式出品速度 +15%；够不着高处的机器，冷萃速度 −20%",
+      "drinkSpeedMul": { "espresso": 1.15, "americano": 1.15, "coldbrew": 0.8 }
+    }
+  }
+]

@@ -1,0 +1,168 @@
+{
+  "baseTraffic": 7.2,
+  "refAttr": 280,
+  "trafficElasticity": 0.8,
+  "nominateRatio": 0.4,
+  "capRatio": 0.4,
+  "wageStarStep": 0.15,
+  "slyRaise": 0.1,
+  "slyRaiseEvery": 4,
+  "startGold": 1000,
+
+  "time": {
+    "minutesPerDay": 480,
+    "daysPerWeek": 7,
+    "totalWeeks": 8,
+    "firstDay": 1
+  },
+  "start": {
+    "dogCount": 1,
+    "dogDrinks": ["espresso", "americano", "latte"],
+    "dogStar": 1,
+    "mood": 70,
+    "loyalty": 60,
+    "hiredWeek": 1,
+    "tension": 50,
+    "unionRage": 0,
+    "shopLevel": 1
+  },
+  "skill": {
+    "minStar": 1,
+    "maxStar": 3,
+    "attrStarStep": 0.1,
+    "serveTimeStarStep": 0.15,
+    "starUpCups": [60, 120]
+  },
+  "wage": {
+    "popularityRef": 50,
+    "raiseRequestThreshold": 0.05
+  },
+  "stats": {
+    "min": 0,
+    "max": 100,
+    "lowMoodThreshold": 30,
+    "lowMoodSpeedMul": 0.7,
+    "lowLoyaltyThreshold": 40
+  },
+  "mood": {
+    "workDay": -5,
+    "restDay": 15,
+    "complaint": -20,
+    "leaveChance": 0.2,
+    "complaintChancePerCup": 0.02
+  },
+  "loyalty": {
+    "wageMet": 5,
+    "underpaidRatio": 0.8,
+    "underpaid": -10,
+    "underpaidUnionRage": 10,
+    "refuseRaise": -15
+  },
+  "sly": {
+    "stealRatio": 0.1,
+    "provokeChance": 0.3,
+    "provokeComplaints": 1,
+    "provokeMood": -20,
+    "soloAttrMul": 0.8,
+    "omenComplaintWindowDays": 7,
+    "omenComplaintCount": 2,
+    "omenMoodDropDays": 3,
+    "omenBoardGap": 0.05
+  },
+  "fragile": {
+    "revealComplaints": 2
+  },
+  "news": {
+    "mMin": 0.4,
+    "mMax": 2.0,
+    "mDefault": 1,
+    "decayKeep": 0.7,
+    "snapEpsilon": 0.02,
+    "hotThreshold": 1.3,
+    "fadeThreshold": 0.5,
+    "fadeChance": 0.5,
+    "dailyNewsChance": 0.12
+  },
+  "cards": {
+    "initIntent": 100,
+    "weeklyDecay": -15,
+    "hotBreedExtraDecay": -10,
+    "shockDecay": -20,
+    "intentMin": 0,
+    "intentMax": 100
+  },
+  "tension": {
+    "min": 0,
+    "max": 100,
+    "ref": 50,
+    "daily": 3,
+    "badEvent": -25,
+    "goodEvent": 5
+  },
+  "broadcast": {
+    "opportunityBase": 0.4,
+    "warningBase": 0.3,
+    "warningsPerWeek": 2,
+    "warningsPerDay": 1,
+    "crisisPopupsPerWeek": 1
+  },
+  "shop": {
+    "levels": [
+      { "level": 1, "staffMax": 4, "cardMax": 3 },
+      { "level": 2, "staffMax": 6, "cardMax": 5 }
+    ],
+    "expandCost": 3000,
+    "expandUnlocks": ["coldbrew"]
+  },
+  "applicants": {
+    "countMin": 2,
+    "countMax": 4,
+    "drinksMin": 2,
+    "drinksMax": 4,
+    "starWeights": [
+      { "star": 1, "weight": 70 },
+      { "star": 2, "weight": 25 },
+      { "star": 3, "weight": 5 }
+    ]
+  },
+  "jailbreak": {
+    "weekGte": 3,
+    "weekLte": 6,
+    "chance": 0.25,
+    "trait": "workhorse",
+    "star": 3,
+    "wageMul": 0.4,
+    "alertAfterWeeksMin": 2,
+    "alertAfterWeeksMax": 4
+  },
+  "hr": {
+    "severanceWeeks": 2,
+    "unpaidFireUnionRage": 40,
+    "unpaidFireIntent": -20,
+    "poachDelayDays": 3,
+    "poachRetainRaise": 0.1,
+    "poachRetainLoyalty": 20,
+    "topSellerM": 1.3,
+    "topSellerRaise": 0.2
+  },
+  "union": {
+    "rageMin": 0,
+    "rageMax": 100,
+    "negotiateTrafficMul": 1.1,
+    "strikeDays": 3,
+    "strikeRageAfter": 50
+  },
+  "crisis": {
+    "weeks": 2,
+    "hoursMul": 0.75,
+    "wageMul": 0.85,
+    "loyalty": -10,
+    "endAfterNegativeWeeks": 2
+  },
+  "board": {
+    "lowEfficiency": 2.0
+  },
+  "names": {
+    "minPool": 40
+  }
+}

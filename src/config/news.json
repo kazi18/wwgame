@@ -1,0 +1,13 @@
+[
+  { "id": "royal_pet", "title": "某国女王的短腿爱犬", "breeds": ["corgi"], "m": 1.5, "holdDays": 21, "weight": 8, "trigger": "random" },
+  { "id": "meme_viral", "title": "\"狗头保命\"表情包刷屏", "breeds": ["shiba"], "m": 1.5, "holdDays": 14, "weight": 10, "trigger": "random", "viral": true },
+  { "id": "warm_news", "title": "导盲犬陪主人考上大学", "breeds": ["golden"], "m": 1.3, "holdDays": 14, "weight": 10, "trigger": "random" },
+  { "id": "iq_rank", "title": "《狗狗智商排行榜》刷屏", "breeds": ["teddy"], "m": 1.3, "holdDays": 14, "weight": 10, "trigger": "random" },
+  { "id": "dachs_race", "title": "腊肠犬短腿赛跑大赛爆火", "breeds": ["dachs_long", "dachs_short"], "m": 1.6, "holdDays": 14, "weight": 8, "trigger": "random" },
+  { "id": "festival_valentine", "title": "情人节", "breeds": ["bichon"], "m": 1.5, "holdDays": 7, "weight": 0, "trigger": "calendar", "calendarWeek": 4, "festival": true },
+  { "id": "festival_spring", "title": "春节\"旺旺年\"", "breeds": ["tianyuan"], "m": 1.4, "holdDays": 7, "weight": 0, "trigger": "calendar", "calendarWeek": 8, "festival": true },
+  { "id": "large_dog_limit", "title": "某市发布大型犬限养令", "breeds": ["golden"], "m": 0.7, "holdDays": 21, "weight": 6, "trigger": "random" },
+  { "id": "small_dog_parade", "title": "某市小型犬上街游行抗议", "breeds": "small", "m": 0.6, "holdDays": 21, "weight": 5, "trigger": "random" },
+  { "id": "turf_war", "title": "两个品种的狗为争地盘大打出手", "breeds": "random2", "m": 0.4, "holdDays": 7, "weight": 4, "trigger": "random" },
+  { "id": "fad_fade", "title": "跟风养宠弃养潮调查", "breeds": "lastHot", "m": 0.7, "holdDays": 14, "weight": 0, "trigger": "fade" }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "eq_high",
+    "name": "高情商",
+    "c": 1.4,
+    "s": 1.2,
+    "disguiseAs": null,
+    "effects": {
+      "desc": "客人更爱指名它；同班狗狗心情每天 +2",
+      "shiftMatesMoodPerDay": 2
+    }
+  },
+  {
+    "id": "workhorse",
+    "name": "劳模",
+    "c": 1.0,
+    "s": 1.0,
+    "disguiseAs": null,
+    "effects": {
+      "desc": "出品速度 +20%，心情消耗 ×1.5",
+      "speedMul": 1.2,
+      "moodLossMul": 1.5
+    }
+  },
+  {
+    "id": "chill",
+    "name": "佛系",
+    "c": 0.9,
+    "s": 0.85,
+    "disguiseAs": null,
+    "effects": {
+      "desc": "心情、忠诚都很稳，但不太卖力"
+    }
+  },
+  {
+    "id": "fragile",
+    "name": "玻璃心",
+    "c": 1.1,
+    "s": 0.9,
+    "disguiseAs": "refined",
+    "disguiseName": "细腻",
+    "effects": {
+      "desc": "被投诉时心情 −30，容易请假",
+      "complaintMood": -30,
+      "leaveChance": 0.3
+    }
+  },
+  {
+    "id": "sly",
+    "name": "阴险",
+    "c": 1.1,
+    "s": 1.5,
+    "disguiseAs": "shrewd",
+    "disguiseName": "精明",
+    "effects": {
+      "desc": "要高薪（每 4 周加薪 10%，复利）；抢功；挑拨"
+    }
+  }
+]
