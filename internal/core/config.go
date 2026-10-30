@@ -1,0 +1,293 @@
+package core
+
+// 运行时配置（spec 4.3、4.4）。由 LoadConfig 从 config/*.json 解析；core 只读不写。
+// 文本一律只存键（*Key 字段），显示文字在 lines.json。
+
+// Balance 对应 balance.json：全局参数，键名即 spec 中的 cfg:balance.xxx（ASSUMPTIONS A36）。
+type Balance struct {
+	StartGold     float64 `json:"startGold"`
+	StartDogCount int32   `json:"startDogCount"`
+	StartDrinks   []Drink `json:"startDrinks"`
+	StartStar     int32   `json:"startStar"`
+	StartMood     int32   `json:"startMood"`
+	StartLoyalty  int32   `json:"startLoyalty"`
+	StatMin       int32   `json:"statMin"`
+	StatMax       int32   `json:"statMax"`
+
+	DaysPerWeek int32 `json:"daysPerWeek"`
+	TotalWeeks  int32 `json:"totalWeeks"`
+	DayMinutes  int32 `json:"dayMinutes"`
+
+	MaxStar         int32   `json:"maxStar"`
+	StarCups        []int32 `json:"starCups"`
+	SkillStep       float64 `json:"skillStep"`
+	WageRefP        float64 `json:"wageRefP"`
+	WageStarStep    float64 `json:"wageStarStep"`
+	SlyRaiseRate    float64 `json:"slyRaiseRate"`
+	SlyRaiseEvery   int32   `json:"slyRaiseEvery"`
+	ServeStarStep   float64 `json:"serveStarStep"`
+	LowMood         int32   `json:"lowMood"`
+	LowMoodSpeedMul float64 `json:"lowMoodSpeedMul"`
+	SlySoloAttrMul  float64 `json:"slySoloAttrMul"`
+
+	BaseTraffic       float64 `json:"baseTraffic"`
+	RefAttr           float64 `json:"refAttr"`
+	TrafficElasticity float64 `json:"trafficElasticity"`
+	CapRatio          float64 `json:"capRatio"`
+	NominateRatio     float64 `json:"nominateRatio"`
+	LowMoodComplaint  float64 `json:"lowMoodComplaint"`
+	ShortHoursMul     float64 `json:"shortHoursMul"`
+
+	MoodWorkCost       int32   `json:"moodWorkCost"`
+	MoodRestGain       int32   `json:"moodRestGain"`
+	EqAura             int32   `json:"eqAura"`
+	ComplaintMood      int32   `json:"complaintMood"`
+	LeaveChance        float64 `json:"leaveChance"`
+	LoyaltyFairPay     int32   `json:"loyaltyFairPay"`
+	LoyaltyUnderpay    int32   `json:"loyaltyUnderpay"`
+	UnderpayRatio      float64 `json:"underpayRatio"`
+	RageUnderpay       int32   `json:"rageUnderpay"`
+	LoyaltyRefuseRaise int32   `json:"loyaltyRefuseRaise"`
+
+	StaffCap               []int32   `json:"staffCap"`
+	CardCap                []int32   `json:"cardCap"`
+	ApplicantsMin          int32     `json:"applicantsMin"`
+	ApplicantsMax          int32     `json:"applicantsMax"`
+	ArrivalDayMin          int32     `json:"arrivalDayMin"`
+	ArrivalDayMax          int32     `json:"arrivalDayMax"`
+	FirstWeekArrivalDayMin int32     `json:"firstWeekArrivalDayMin"`
+	MaxApplicantsPerDay    int32     `json:"maxApplicantsPerDay"`
+	SkillCountMin          int32     `json:"skillCountMin"`
+	SkillCountMax          int32     `json:"skillCountMax"`
+	StarChances            []float64 `json:"starChances"`
+	IntentKeep             int32     `json:"intentKeep"`
+	IntentWeekly           int32     `json:"intentWeekly"`
+	IntentHotM             float64   `json:"intentHotM"`
+	IntentHot              int32     `json:"intentHot"`
+	IntentScandal          int32     `json:"intentScandal"`
+	RaiseThreshold         float64   `json:"raiseThreshold"`
+	FirePayMul             float64   `json:"firePayMul"`
+	RageFireNoPay          int32     `json:"rageFireNoPay"`
+	PoachLoyaltyLt         int32     `json:"poachLoyaltyLt"`
+	PoachDelayDays         int32     `json:"poachDelayDays"`
+	PoachRetainRaise       float64   `json:"poachRetainRaise"`
+	PoachRetainLoyalty     int32     `json:"poachRetainLoyalty"`
+	TopSellerM             float64   `json:"topSellerM"`
+	TopSellerRaise         float64   `json:"topSellerRaise"`
+	UnionRageTrigger       int32     `json:"unionRageTrigger"`
+	UnionTrafficMul        float64   `json:"unionTrafficMul"`
+	StrikeDays             int32     `json:"strikeDays"`
+	RageAfterStrike        int32     `json:"rageAfterStrike"`
+	UnionFlyerEvery        int32     `json:"unionFlyerEvery"`
+	ExpandCost             float64   `json:"expandCost"`
+	MaxShopLevel           int32     `json:"maxShopLevel"`
+	ExpandUnlockDrinks     []Drink   `json:"expandUnlockDrinks"`
+
+	SlySteal                float64 `json:"slySteal"`
+	SlyIncite               float64 `json:"slyIncite"`
+	EvidenceComplaints      int32   `json:"evidenceComplaints"`
+	EvidenceComplaintDays   int32   `json:"evidenceComplaintDays"`
+	EvidenceMoodDays        int32   `json:"evidenceMoodDays"`
+	EvidenceBoardRatio      float64 `json:"evidenceBoardRatio"`
+	FragileRevealComplaints int32   `json:"fragileRevealComplaints"`
+	TellTrue                float64 `json:"tellTrue"`
+	TellFalse               float64 `json:"tellFalse"`
+	TellFalseSlyShare       float64 `json:"tellFalseSlyShare"`
+
+	TensionStart     int32   `json:"tensionStart"`
+	TensionDaily     int32   `json:"tensionDaily"`
+	TensionBadHit    int32   `json:"tensionBadHit"`
+	TensionOppAccept int32   `json:"tensionOppAccept"`
+	TensionRef       float64 `json:"tensionRef"`
+	NewsChance       float64 `json:"newsChance"`
+	OppChance        float64 `json:"oppChance"`
+	WarnChance       float64 `json:"warnChance"`
+	WarningsPerWeek  int32   `json:"warningsPerWeek"`
+
+	BreedMMin     float64         `json:"breedMMin"`
+	BreedMMax     float64         `json:"breedMMax"`
+	NewsDecay     float64         `json:"newsDecay"`
+	NewsSnap      float64         `json:"newsSnap"`
+	FadeThreshold float64         `json:"fadeThreshold"`
+	FadeChance    float64         `json:"fadeChance"`
+	FadeNews      string          `json:"fadeNews"`
+	Calendar      []CalendarEntry `json:"calendar"`
+
+	CrisisWeeks   int32   `json:"crisisWeeks"`
+	CrisisDays    int32   `json:"crisisDays"`
+	CrisisWageMul float64 `json:"crisisWageMul"`
+	CrisisLoyalty int32   `json:"crisisLoyalty"`
+
+	JailbreakWeekMin       int32   `json:"jailbreakWeekMin"`
+	JailbreakWeekMax       int32   `json:"jailbreakWeekMax"`
+	JailbreakChance        float64 `json:"jailbreakChance"`
+	JailbreakWageMul       float64 `json:"jailbreakWageMul"`
+	JailbreakPoliceWeekMin int32   `json:"jailbreakPoliceWeekMin"`
+	JailbreakPoliceWeekMax int32   `json:"jailbreakPoliceWeekMax"`
+	JailbreakCaughtChance  float64 `json:"jailbreakCaughtChance"`
+	JailbreakFine          float64 `json:"jailbreakFine"`
+	JailbreakBounty        float64 `json:"jailbreakBounty"`
+	JailbreakAwayWeeks     int32   `json:"jailbreakAwayWeeks"`
+	JailbreakReturnLoyalty int32   `json:"jailbreakReturnLoyalty"`
+	RomanceSpeedMul        float64 `json:"romanceSpeedMul"`
+	RomanceBreakup         float64 `json:"romanceBreakup"`
+	RomanceBreakupMood     int32   `json:"romanceBreakupMood"`
+	DoorShibaDays          int32   `json:"doorShibaDays"`
+	DoorShibaLoyalty       int32   `json:"doorShibaLoyalty"`
+
+	NamesMinPool int32 `json:"namesMinPool"`
+	NameMaxLen   int32 `json:"nameMaxLen"`
+
+	DrinkGroups map[string][]Drink `json:"drinkGroups"` // hot / milk（只按键查找）
+	BreedGroups map[string][]Breed `json:"breedGroups"` // small
+}
+
+// CalendarEntry 日历触发的新闻（3.10）。
+type CalendarEntry struct {
+	Week int32  `json:"week"`
+	Day  int32  `json:"day"`
+	News string `json:"news"`
+}
+
+// BreedPerk 品种特点的结构化数值（3.3，ASSUMPTIONS A37）。按饮品的 map 中没有的饮品视为 ×1 / +0。
+type BreedPerk struct {
+	AttrMul        float64           `json:"attrMul"`
+	SpeedMul       float64           `json:"speedMul"`
+	MoodCostMul    float64           `json:"moodCostMul"`
+	FestivalMul    float64           `json:"festivalMul"`
+	EqHighChance   float64           `json:"eqHighChance"`
+	ViralWeightMul float64           `json:"viralWeightMul"`
+	SpeedByDrink   map[Drink]float64 `json:"speedByDrink"`
+	PriceByDrink   map[Drink]float64 `json:"priceByDrink"`
+	StarBonus      map[Drink]int32   `json:"starBonus"`
+}
+
+type BreedDef struct {
+	ID       Breed     `json:"id"`
+	NameKey  string    `json:"nameKey"`
+	PerkKey  string    `json:"perkKey"`
+	P0       float64   `json:"p0"`
+	BaseWage float64   `json:"baseWage"` // 3.3 的基准周薪 B
+	Color    string    `json:"color"`
+	Perk     BreedPerk `json:"perk"`
+}
+
+// TraitEffects 性格效果（3.3）。ComplaintMood / LeaveChance 为空时用 balance 的默认值。
+type TraitEffects struct {
+	SpeedMul      float64  `json:"speedMul"`
+	MoodCostMul   float64  `json:"moodCostMul"`
+	Aura          bool     `json:"aura"`
+	ComplaintMood *int32   `json:"complaintMood,omitempty"`
+	LeaveChance   *float64 `json:"leaveChance,omitempty"`
+}
+
+type TraitDef struct {
+	ID        Trait        `json:"id"`
+	NameKey   string       `json:"nameKey"`
+	EffectKey string       `json:"effectKey"`
+	C         float64      `json:"c"`
+	S         float64      `json:"s"`
+	Shown     Shown        `json:"shown"`
+	Effects   TraitEffects `json:"effects"`
+}
+
+type DrinkDef struct {
+	ID          Drink   `json:"id"`
+	NameKey     string  `json:"nameKey"`
+	Cost        float64 `json:"cost"`
+	Price       float64 `json:"price"`
+	BaseTime    float64 `json:"baseTime"`
+	OrderWeight float64 `json:"orderWeight"`
+	UnlockWeek  *int32  `json:"unlockWeek"` // null = 扩店后解锁（balance.expandUnlockDrinks）
+}
+
+// NewsDef 品种新闻（3.11）。Targets：品种 id，或 small / random2 / lastHot。
+type NewsDef struct {
+	ID       string   `json:"id"`
+	TitleKey string   `json:"titleKey"`
+	Targets  []string `json:"targets"`
+	M        float64  `json:"m"`
+	HoldDays int32    `json:"holdDays"`
+	Weight   float64  `json:"weight"`
+	Trigger  string   `json:"trigger"` // random / calendar / fade
+	Viral    bool     `json:"viral"`   // "走红"类，受柴犬 viralWeightMul 影响（A04、A39）
+}
+
+type TellDef struct {
+	ID      string `json:"id"`
+	Trait   Trait  `json:"trait"`
+	TextKey string `json:"textKey"`
+}
+
+// Condition 事件条件（3.12）。用 map 保存，未知键留给 ValidateConfig 报错；只按键查找，遍历先 sortedKeys。
+type Condition map[string]any
+
+// EventEffect 6 种效果（3.12）。按 type 使用其中的字段。
+type EventEffect struct {
+	Type     string  `json:"type"`
+	Drink    string  `json:"drink,omitempty"`
+	Drinks   []Drink `json:"drinks,omitempty"`
+	Breed    string  `json:"breed,omitempty"`
+	Target   string  `json:"target,omitempty"`
+	Stat     string  `json:"stat,omitempty"`
+	Value    float64 `json:"value,omitempty"`
+	Delta    float64 `json:"delta,omitempty"`
+	Mul      float64 `json:"mul,omitempty"`
+	Days     int32   `json:"days,omitempty"`
+	HoldDays int32   `json:"holdDays,omitempty"`
+}
+
+type EventCheck struct {
+	Stat string  `json:"stat"`
+	Gte  float64 `json:"gte"`
+}
+
+type EventOption struct {
+	LabelKey  string        `json:"labelKey"`
+	IsDefault bool          `json:"isDefault,omitempty"`
+	Cost      float64       `json:"cost,omitempty"`
+	NeedDog   bool          `json:"needDog,omitempty"`
+	Effects   []EventEffect `json:"effects,omitempty"`
+	Check     *EventCheck   `json:"check,omitempty"`
+	Pass      []EventEffect `json:"pass,omitempty"`
+	Fail      []EventEffect `json:"fail,omitempty"`
+}
+
+type EventVisitor struct {
+	Sprite  string `json:"sprite"`
+	LineKey string `json:"lineKey"`
+}
+
+type EventDef struct {
+	ID           string        `json:"id"`
+	Tag          string        `json:"tag"` // info / opportunity / warning
+	TitleKey     string        `json:"titleKey"`
+	Condition    Condition     `json:"condition,omitempty"`
+	Weight       float64       `json:"weight"`
+	CooldownDays int32         `json:"cooldownDays"`
+	DelayDays    int32         `json:"delayDays,omitempty"`
+	Visitor      *EventVisitor `json:"visitor,omitempty"`
+	Default      []EventEffect `json:"default,omitempty"`
+	Options      []EventOption `json:"options,omitempty"`
+	Scripted     string        `json:"scripted,omitempty"`
+}
+
+// UIConfig 是 ui.json 中 core 需要读的部分；布局坐标由 app 层自行解析。
+type UIConfig struct {
+	MaxVisitors int32   `json:"maxVisitors"`
+	EffWarn     float64 `json:"effWarn"`
+	OpenSeconds float64 `json:"openSeconds"`
+}
+
+type Config struct {
+	Balance Balance
+	Breeds  []BreedDef
+	Traits  []TraitDef
+	Drinks  []DrinkDef
+	News    []NewsDef
+	Events  []EventDef
+	Tells   []TellDef
+	Lines   map[string]string
+	UI      UIConfig
+	Names   []string
+}

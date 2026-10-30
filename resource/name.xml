@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<ResName_Tab>
+<TResHeadAll version="7">
+    <resHead type="TResHead">
+        <Magic>1397052237 </Magic>
+        <Version>7 </Version>
+        <Unit>12 </Unit>
+        <Count>100 </Count>
+        <MetalibHash>b068931cc450442b63f5b3d276ea4297</MetalibHash>
+        <ResVersion>0 </ResVersion>
+        <CreateTime>   0-00-00 00:00:00</CreateTime>
+        <ResEncording>UTF-8</ResEncording>
+        <ContentHash>ca32cbc4f277ba8c7aab9ba18f0a9057</ContentHash>
+    </resHead>
+    <resHeadExt type="TResHeadExt">
+        <DataOffset>140 </DataOffset>
+        <Buff>0 </Buff>
+    </resHeadExt>
+</TResHeadAll>
+<ResName version="1">
+    <name>旺财 </name>
+</ResName>
+<ResName version="1">
+    <name>豆豆 </name>
+</ResName>
+<ResName version="1">
+    <name>球球 </name>
+</ResName>
+<ResName version="1">
+    <name>毛毛 </name>
+</ResName>
+<ResName version="1">
+    <name>乐乐 </name>
+</ResName>
+<ResName version="1">
+    <name>团团 </name>
+</ResName>
+<ResName version="1">
+    <name>圆圆 </name>
+</ResName>
+<ResName version="1">
+    <name>可乐 </name>
+</ResName>
+<ResName version="1">
+    <name>雪碧 </name>
+</ResName>
+<ResName version="1">
+    <name>布丁 </name>
+</ResName>
+<ResName version="1">
+    <name>奶茶 </name>
+</ResName>
+<ResName version="1">
+    <name>芝麻 </name>
+</ResName>
+<ResName version="1">
+    <name>汤圆 </name>
+</ResName>
+<ResName version="1">
+    <name>饺子 </name>
+</ResName>
+<ResName version="1">
+    <name>包子 </name>
+</ResName>
+<ResName version="1">
+    <name>馒头 </name>
+</ResName>
+<ResName version="1">
+    <name>花卷 </name>
+</ResName>
+<ResName version="1">
+    <name>年糕 </name>
+</ResName>
+<ResName version="1">
+    <name>糯米 </name>
+</ResName>
+<ResName version="1">
+    <name>元宝 </name>
+</ResName>
+<ResName version="1">
+    <name>来福 </name>
+</ResName>
+<ResName version="1">
+    <name>多多 </name>
+</ResName>
+<ResName version="1">
+    <name>点点 </name>
+</ResName>
+<ResName version="1">
+    <name>妞妞 </name>
+</ResName>
+<ResName version="1">
+    <name>贝贝 </name>
+</ResName>
+<ResName version="1">
+    <name>欢欢 </name>
+</ResName>
+<ResName version="1">
+    <name>笨笨 </name>
+</ResName>
+<ResName version="1">
+    <name>壮壮 </name>
+</ResName>
+<ResName version="1">
+    <name>虎子 </name>
+</ResName>
+<ResName version="1">
+    <name>黑豹 </name>
+</ResName>
+<ResName version="1">
+    <name>大黄 </name>
+</ResName>
+<ResName version="1">
+    <name>小白 </name>
+</ResName>
+<ResName version="1">
+    <name>小黑 </name>
+</ResName>
+<ResName version="1">
+    <name>阿黄 </name>
+</ResName>
+<ResName version="1">
+    <name>二哈 </name>
+</ResName>
+<ResName version="1">
+    <name>皮蛋 </name>
+</ResName>
+<ResName version="1">
+    <name>豆包 </name>
+</ResName>
+<ResName version="1">
+    <name>土豆 </name>
+</ResName>
+<ResName version="1">
+    <name>地瓜 </name>
+</ResName>
+<ResName version="1">
+    <name>栗子 </name>
+</ResName>
+<ResName version="1">
+    <name>核桃 </name>
+</ResName>
+<ResName version="1">
+    <name>花生 </name>
+</ResName>
+<ResName version="1">
+    <name>瓜子 </name>
+</ResName>
+<ResName version="1">
+    <name>橙子 </name>
+</ResName>
+<ResName version="1">
+    <name>柚子 </name>
+</ResName>
+<ResName version="1">
+    <name>桃子 </name>
+</ResName>
+<ResName version="1">
+    <name>芒果 </name>
+</ResName>
+<ResName version="1">
+    <name>椰子 </name>
+</ResName>
+<ResName version="1">
+    <name>樱桃 </name>
+</ResName>
+<ResName version="1">
+    <name>草莓 </name>
+</ResName>
+<ResName version="1">
+    <name>蓝莓 </name>
+</ResName>
+<ResName version="1">
+    <name>果冻 </name>
+</ResName>
+<ResName version="1">
+    <name>饼干 </name>
+</ResName>
+<ResName version="1">
+    <name>曲奇 </name>
+</ResName>
+<ResName version="1">
+    <name>蛋挞 </name>
+</ResName>
+<ResName version="1">
+    <name>泡芙 </name>
+</ResName>
+<ResName version="1">
+    <name>甜甜 </name>
+</ResName>
+<ResName version="1">
+    <name>咖啡 </name>
+</ResName>
+<ResName version="1">
+    <name>拿铁 </name>
+</ResName>
+<ResName version="1">
+    <name>摩卡 </name>
+</ResName>
+<ResName version="1">
+    <name>可可 </name>
+</ResName>
+<ResName version="1">
+    <name>巧克力 </name>
+</ResName>
+<ResName version="1">
+    <name>奥利奥 </name>
+</ResName>
+<ResName version="1">
+    <name>麦兜 </name>
+</ResName>
+<ResName version="1">
+    <name>肉松 </name>
+</ResName>
+<ResName version="1">
+    <name>丸子 </name>
+</ResName>
+<ResName version="1">
+    <name>鸡腿 </name>
+</ResName>
+<ResName version="1">
+    <name>排骨 </name>
+</ResName>
+<ResName version="1">
+    <name>火腿 </name>
+</ResName>
+<ResName version="1">
+    <name>香肠 </name>
+</ResName>
+<ResName version="1">
+    <name>煤球 </name>
+</ResName>
+<ResName version="1">
+    <name>雪球 </name>
+</ResName>
+<ResName version="1">
+    <name>闪电 </name>
+</ResName>
+<ResName version="1">
+    <name>旋风 </name>
+</ResName>
+<ResName version="1">
+    <name>阿福 </name>
+</ResName>
+<ResName version="1">
+    <name>富贵 </name>
+</ResName>
+<ResName version="1">
+    <name>发财 </name>
+</ResName>
+<ResName version="1">
+    <name>吉祥 </name>
+</ResName>
+<ResName version="1">
+    <name>如意 </name>
+</ResName>
+<ResName version="1">
+    <name>平安 </name>
+</ResName>
+<ResName version="1">
+    <name>小七 </name>
+</ResName>
+<ResName version="1">
+    <name>十一 </name>
+</ResName>
+<ResName version="1">
+    <name>二狗 </name>
+</ResName>
+<ResName version="1">
+    <name>大壮 </name>
+</ResName>
+<ResName version="1">
+    <name>憨憨 </name>
+</ResName>
+<ResName version="1">
+    <name>呆呆 </name>
+</ResName>
+<ResName version="1">
+    <name>萌萌 </name>
+</ResName>
+<ResName version="1">
+    <name>跳跳 </name>
+</ResName>
+<ResName version="1">
+    <name>哈哈 </name>
+</ResName>
+<ResName version="1">
+    <name>嘟嘟 </name>
+</ResName>
+<ResName version="1">
+    <name>牛牛 </name>
+</ResName>
+<ResName version="1">
+    <name>宝宝 </name>
+</ResName>
+<ResName version="1">
+    <name>丫丫 </name>
+</ResName>
+<ResName version="1">
+    <name>豆芽 </name>
+</ResName>
+<ResName version="1">
+    <name>果果 </name>
+</ResName>
+<ResName version="1">
+    <name>米粒 </name>
+</ResName>
+<ResName version="1">
+    <name>旦旦 </name>
+</ResName>
+<ResName version="1">
+    <name>球子 </name>
+</ResName>
+<ResName version="1">
+    <name>阿旺 </name>
+</ResName>
+<ResName version="1">
+    <name>黑妞 </name>
+</ResName>
+</ResName_Tab>

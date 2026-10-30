@@ -1,8 +1,0 @@
-[
-  { "id": "espresso", "name": "意式浓缩", "cost": 4, "price": 15, "baseTime": 4, "orderWeight": 15, "unlockWeek": 1, "tags": ["hot"] },
-  { "id": "americano", "name": "美式", "cost": 5, "price": 18, "baseTime": 4, "orderWeight": 25, "unlockWeek": 1, "tags": ["hot"] },
-  { "id": "latte", "name": "拿铁", "cost": 8, "price": 25, "baseTime": 6, "orderWeight": 30, "unlockWeek": 1, "tags": ["hot", "milk"] },
-  { "id": "cappuccino", "name": "卡布奇诺", "cost": 8, "price": 25, "baseTime": 6, "orderWeight": 20, "unlockWeek": 2, "tags": ["hot", "milk"] },
-  { "id": "mocha", "name": "摩卡", "cost": 10, "price": 30, "baseTime": 6, "orderWeight": 10, "unlockWeek": 4, "tags": ["hot", "milk"] },
-  { "id": "coldbrew", "name": "冷萃", "cost": 12, "price": 38, "baseTime": 8, "orderWeight": 10, "unlockWeek": null, "tags": [] }
-]

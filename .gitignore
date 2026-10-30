@@ -1,4 +1,4 @@
-node_modules/
-dist/
+build/
+save/
 *.log
 .DS_Store

@@ -1,0 +1,13 @@
+[
+  { "id": "NEWS_ROYAL",     "titleKey": "news.royal",     "targets": ["corgi"],                     "m": 1.5, "holdDays": 21, "weight": 8,  "trigger": "random",   "viral": false },
+  { "id": "NEWS_MEME",      "titleKey": "news.meme",      "targets": ["shiba"],                     "m": 1.5, "holdDays": 14, "weight": 10, "trigger": "random",   "viral": true },
+  { "id": "NEWS_GUIDE",     "titleKey": "news.guide",     "targets": ["golden"],                    "m": 1.3, "holdDays": 14, "weight": 10, "trigger": "random",   "viral": false },
+  { "id": "NEWS_IQ",        "titleKey": "news.iq",        "targets": ["teddy"],                     "m": 1.3, "holdDays": 14, "weight": 10, "trigger": "random",   "viral": false },
+  { "id": "NEWS_RACE",      "titleKey": "news.race",      "targets": ["dachs_long", "dachs_short"], "m": 1.6, "holdDays": 14, "weight": 8,  "trigger": "random",   "viral": false },
+  { "id": "NEWS_LIMIT",     "titleKey": "news.limit",     "targets": ["golden"],                    "m": 0.7, "holdDays": 21, "weight": 6,  "trigger": "random",   "viral": false },
+  { "id": "NEWS_PARADE",    "titleKey": "news.parade",    "targets": ["small"],                     "m": 0.6, "holdDays": 21, "weight": 5,  "trigger": "random",   "viral": false },
+  { "id": "NEWS_FIGHT",     "titleKey": "news.fight",     "targets": ["random2"],                   "m": 0.4, "holdDays": 7,  "weight": 4,  "trigger": "random",   "viral": false },
+  { "id": "NEWS_VALENTINE", "titleKey": "news.valentine", "targets": ["bichon"],                    "m": 1.5, "holdDays": 7,  "weight": 0,  "trigger": "calendar", "viral": false },
+  { "id": "NEWS_SPRING",    "titleKey": "news.spring",    "targets": ["tianyuan"],                  "m": 1.4, "holdDays": 7,  "weight": 0,  "trigger": "calendar", "viral": false },
+  { "id": "NEWS_COOLDOWN",  "titleKey": "news.cooldown",  "targets": ["lastHot"],                   "m": 0.7, "holdDays": 14, "weight": 0,  "trigger": "fade",     "viral": false }
+]

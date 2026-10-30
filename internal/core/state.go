@@ -1,0 +1,222 @@
+package core
+
+// 运行时状态（spec 4.1）。所有类型都是纯数据：无函数字段、无接口、无指针字段。
+// 全部导出字段都进 ToJSON / FromJSON，JSON 键名为小驼峰。修改前必须先 Clone()。
+
+type Breed string // "teddy" "tianyuan" "bichon" "golden" "corgi" "shiba" "dachs_long" "dachs_short"
+type Trait string // "eq_high" "workhorse" "chill" "fragile" "sly"
+type Shown string // Trait 的全部取值 + "refined" "shrewd"
+type Drink string // "espresso" "americano" "latte" "cappuccino" "mocha" "coldbrew"
+type Phase string // "morning" "open" "evening" "ended"
+
+const (
+	BreedTeddy      Breed = "teddy"
+	BreedTianyuan   Breed = "tianyuan"
+	BreedBichon     Breed = "bichon"
+	BreedGolden     Breed = "golden"
+	BreedCorgi      Breed = "corgi"
+	BreedShiba      Breed = "shiba"
+	BreedDachsLong  Breed = "dachs_long"
+	BreedDachsShort Breed = "dachs_short"
+
+	TraitEqHigh    Trait = "eq_high"
+	TraitWorkhorse Trait = "workhorse"
+	TraitChill     Trait = "chill"
+	TraitFragile   Trait = "fragile"
+	TraitSly       Trait = "sly"
+
+	ShownRefined Shown = "refined"
+	ShownShrewd  Shown = "shrewd"
+
+	DrinkEspresso   Drink = "espresso"
+	DrinkAmericano  Drink = "americano"
+	DrinkLatte      Drink = "latte"
+	DrinkCappuccino Drink = "cappuccino"
+	DrinkMocha      Drink = "mocha"
+	DrinkColdbrew   Drink = "coldbrew"
+
+	PhaseMorning Phase = "morning"
+	PhaseOpen    Phase = "open"
+	PhaseEvening Phase = "evening"
+	PhaseEnded   Phase = "ended"
+)
+
+const DrinkCount = 6
+
+// AllDrinks 固定顺序，只读（D-9 允许的查表，tools/checkrules 白名单）。
+var AllDrinks = [DrinkCount]Drink{DrinkEspresso, DrinkAmericano, DrinkLatte, DrinkCappuccino, DrinkMocha, DrinkColdbrew}
+
+// DrinkIndex 返回 d 在 AllDrinks 中的下标（0–5）；未知饮品返回 -1。
+func DrinkIndex(d Drink) int {
+	for i, x := range AllDrinks {
+		if x == d {
+			return i
+		}
+	}
+	return -1
+}
+
+// Mod 带剩余天数的临时修正。
+type Mod struct {
+	Source   string  `json:"source"`
+	Mul      float64 `json:"mul"`
+	DaysLeft int32   `json:"daysLeft"`
+}
+
+type WeekStat struct {
+	Served       int32   `json:"served"`
+	Revenue      float64 `json:"revenue"`
+	BoardRevenue float64 `json:"boardRevenue"`
+	ShiftDays    int32   `json:"shiftDays"`
+}
+
+type Dog struct {
+	ID            uint32            `json:"id"`
+	Name          string            `json:"name"`
+	Breed         Breed             `json:"breed"`
+	Trait         Trait             `json:"trait"`
+	Shown         Shown             `json:"shown"`
+	Drinks        []Drink           `json:"drinks"` // 会做的饮品，按 AllDrinks 顺序
+	Stars         [DrinkCount]int32 `json:"stars"`  // 不会做的为 0
+	Cups          [DrinkCount]int32 `json:"cups"`
+	Mood          int32             `json:"mood"`
+	Loyalty       int32             `json:"loyalty"`
+	ContractWage  float64           `json:"contractWage"`
+	HiredWeek     int32             `json:"hiredWeek"`
+	OnShift       bool              `json:"onShift"`
+	OnLeave       bool              `json:"onLeave"`
+	Investigating bool              `json:"investigating"`
+	StartsDay     int32             `json:"startsDay"`     // 第几天起可以上班（录用 = 次日）
+	ComplaintsLog []int32           `json:"complaintsLog"` // 被投诉的 day
+	Week          WeekStat          `json:"week"`
+	AttrMods      []Mod             `json:"attrMods"`
+	SpeedMods     []Mod             `json:"speedMods"`
+}
+
+type Applicant struct {
+	Dog        Dog    `json:"dog"`
+	ArrivalDay int32  `json:"arrivalDay"`
+	Tell       string `json:"tell"`
+}
+
+type Card struct {
+	Dog    Dog   `json:"dog"`
+	Intent int32 `json:"intent"`
+}
+
+type Visitor struct {
+	ID            uint32            `json:"id"`
+	Kind          string            `json:"kind"` // applicant / raise / poach / resign / topSeller / union / crisis / event / notice（A35）
+	Evening       bool              `json:"evening"`
+	Mandatory     bool              `json:"mandatory"`
+	Sprite        string            `json:"sprite"` // 立绘 ID（5.6）；狗用 "dog:<breedId>"
+	LineKey       string            `json:"lineKey"`
+	Vars          map[string]string `json:"vars"` // 台词模板变量（只读取，不遍历）
+	DogID         uint32            `json:"dogId"`
+	EventID       string            `json:"eventId"`
+	Options       []string          `json:"options"` // 选项文本键
+	DefaultOption string            `json:"defaultOption"`
+	ExpiresDay    int32             `json:"expiresDay"`
+	Tell          string            `json:"tell"`
+}
+
+// Sale 一条营业时间线记录。Lost: "" / noSkill / busy。
+type Sale struct {
+	Minute int32   `json:"minute"`
+	DogID  uint32  `json:"dogId"`
+	Drink  Drink   `json:"drink"`
+	Price  float64 `json:"price"`
+	Lost   string  `json:"lost"`
+}
+
+type DogDay struct {
+	DogID   uint32  `json:"dogId"`
+	Cups    int32   `json:"cups"`
+	Revenue float64 `json:"revenue"`
+}
+
+// DayReport 当天经营结果。净利 = Revenue − Cost + EventGold − Wages。
+type DayReport struct {
+	Day         int32    `json:"day"`
+	Customers   int32    `json:"customers"`
+	LostNoSkill int32    `json:"lostNoSkill"`
+	LostBusy    int32    `json:"lostBusy"`
+	Revenue     float64  `json:"revenue"`
+	Cost        float64  `json:"cost"`
+	EventGold   float64  `json:"eventGold"`
+	Wages       float64  `json:"wages"`
+	GoldAfter   float64  `json:"goldAfter"`
+	PerDog      []DogDay `json:"perDog"` // 按 DogID 升序
+	Leaves      []uint32 `json:"leaves"`
+	Notes       []string `json:"notes"` // 文本模板键
+	Timeline    []Sale   `json:"timeline"`
+}
+
+type WeekReport struct {
+	Week      int32     `json:"week"`
+	Revenue   float64   `json:"revenue"`
+	Cost      float64   `json:"cost"`
+	Wages     float64   `json:"wages"`
+	EventGold float64   `json:"eventGold"`
+	Net       float64   `json:"net"`
+	GoldEnd   float64   `json:"goldEnd"`
+	PerDog    []DogWeek `json:"perDog"` // 按 DogID 升序
+}
+
+type DogWeek struct {
+	DogID   uint32  `json:"dogId"`
+	Revenue float64 `json:"revenue"`
+	Board   float64 `json:"board"`
+}
+
+type NewsItem struct {
+	ID   string            `json:"id"`
+	Tag  string            `json:"tag"`
+	Vars map[string]string `json:"vars"`
+}
+
+type BreedNews struct {
+	M            float64 `json:"m"`
+	HoldDaysLeft int32   `json:"holdDaysLeft"`
+}
+
+type Effect struct {
+	Type      string  `json:"type"`
+	Target    string  `json:"target"`
+	Value     float64 `json:"value"`
+	DaysLeft  int32   `json:"daysLeft"`
+	StartsDay int32   `json:"startsDay"`
+}
+
+type GameState struct {
+	Seed             uint32              `json:"seed"`
+	RngState         uint32              `json:"rngState"`
+	NextDogID        uint32              `json:"nextDogId"`
+	NextVisitorID    uint32              `json:"nextVisitorId"`
+	Phase            Phase               `json:"phase"`
+	Day              int32               `json:"day"`
+	Week             int32               `json:"week"`
+	Gold             float64             `json:"gold"`
+	ShopLevel        int32               `json:"shopLevel"`
+	Dogs             []Dog               `json:"dogs"`
+	Cards            []Card              `json:"cards"`
+	Applicants       []Applicant         `json:"applicants"`
+	Visitors         []Visitor           `json:"visitors"` // 今天还没答复的访客，按上门顺序
+	BreedM           map[Breed]BreedNews `json:"breedM"`   // 遍历时先 sortedKeys（D-5）
+	LastHotBreed     Breed               `json:"lastHotBreed"`
+	Tension          int32               `json:"tension"`
+	UnionRage        int32               `json:"unionRage"`
+	WarningsThisWeek int32               `json:"warningsThisWeek"`
+	CrisisWeeksLeft  int32               `json:"crisisWeeksLeft"`
+	Effects          []Effect            `json:"effects"`
+	Cooldowns        map[string]int32    `json:"cooldowns"`
+	Today            DayReport           `json:"today"`
+	Yesterday        DayReport           `json:"yesterday"`
+	HasYesterday     bool                `json:"hasYesterday"`
+	Newspaper        []NewsItem          `json:"newspaper"`
+	History          []WeekReport        `json:"history"`
+	Flags            map[string]int32    `json:"flags"`
+	SeenTells        []string            `json:"seenTells"`
+	UsedNames        []string            `json:"usedNames"`
+	Ending           string              `json:"ending"` // "" / complete / bankrupt
+}

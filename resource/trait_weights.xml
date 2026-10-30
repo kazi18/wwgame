@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<ResTraitWeights_Tab>
+<TResHeadAll version="7">
+    <resHead type="TResHead">
+        <Magic>1397052237 </Magic>
+        <Version>7 </Version>
+        <Unit>12 </Unit>
+        <Count>8 </Count>
+        <MetalibHash>5bd065dc35fc9c55b018c94c7efbfde3</MetalibHash>
+        <ResVersion>0 </ResVersion>
+        <CreateTime>   0-00-00 00:00:00</CreateTime>
+        <ResEncording>UTF-8</ResEncording>
+        <ContentHash>51ba8f6f921acb0924aa5de0805c46d2</ContentHash>
+    </resHead>
+    <resHeadExt type="TResHeadExt">
+        <DataOffset>140 </DataOffset>
+        <Buff>0 </Buff>
+    </resHeadExt>
+</TResHeadAll>
+<ResTraitWeights version="1">
+    <dogType>teddy </dogType>
+    <dogName>泰迪（贵宾） </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>tianyuan </dogType>
+    <dogName>中华田园犬 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>bichon </dogType>
+    <dogName>比熊 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>golden </dogType>
+    <dogName>金毛 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>60 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>10 </weight2>
+    <trait3>chill </trait3>
+    <weight3>10 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>10 </weight4>
+    <trait5>sly </trait5>
+    <weight5>10 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>corgi </dogType>
+    <dogName>柯基 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>shiba </dogType>
+    <dogName>柴犬 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>dachs_long </dogType>
+    <dogName>长毛腊肠 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+<ResTraitWeights version="1">
+    <dogType>dachs_short </dogType>
+    <dogName>短毛腊肠 </dogName>
+    <trait1>eq_high </trait1>
+    <weight1>20 </weight1>
+    <trait2>workhorse </trait2>
+    <weight2>20 </weight2>
+    <trait3>chill </trait3>
+    <weight3>20 </weight3>
+    <trait4>fragile </trait4>
+    <weight4>20 </weight4>
+    <trait5>sly </trait5>
+    <weight5>20 </weight5>
+</ResTraitWeights>
+</ResTraitWeights_Tab>

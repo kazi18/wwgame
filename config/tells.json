@@ -1,0 +1,8 @@
+[
+  { "id": "tell_sly_1",     "trait": "sly",     "textKey": "tell.sly_1" },
+  { "id": "tell_sly_2",     "trait": "sly",     "textKey": "tell.sly_2" },
+  { "id": "tell_sly_3",     "trait": "sly",     "textKey": "tell.sly_3" },
+  { "id": "tell_fragile_1", "trait": "fragile", "textKey": "tell.fragile_1" },
+  { "id": "tell_fragile_2", "trait": "fragile", "textKey": "tell.fragile_2" },
+  { "id": "tell_fragile_3", "trait": "fragile", "textKey": "tell.fragile_3" }
+]

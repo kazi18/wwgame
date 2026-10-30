@@ -1,0 +1,66 @@
+[
+  {
+    "id": "teddy", "nameKey": "breed.teddy", "perkKey": "perk.teddy",
+    "p0": 80, "baseWage": 120, "color": "#8a5a3c",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": { "latte": 1, "cappuccino": 1 }
+    }
+  },
+  {
+    "id": "tianyuan", "nameKey": "breed.tianyuan", "perkKey": "perk.tianyuan",
+    "p0": 70, "baseWage": 80, "color": "#e3b27a",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 0.7, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": {}
+    }
+  },
+  {
+    "id": "bichon", "nameKey": "breed.bichon", "perkKey": "perk.bichon",
+    "p0": 70, "baseWage": 110, "color": "#fff8ec",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 2, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": {}
+    }
+  },
+  {
+    "id": "golden", "nameKey": "breed.golden", "perkKey": "perk.golden",
+    "p0": 70, "baseWage": 120, "color": "#f2c14e",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0.5, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": {}
+    }
+  },
+  {
+    "id": "corgi", "nameKey": "breed.corgi", "perkKey": "perk.corgi",
+    "p0": 70, "baseWage": 110, "color": "#c08552",
+    "perk": {
+      "attrMul": 1.15, "speedMul": 0.9, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": {}
+    }
+  },
+  {
+    "id": "shiba", "nameKey": "breed.shiba", "perkKey": "perk.shiba",
+    "p0": 65, "baseWage": 100, "color": "#c08552",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 2,
+      "speedByDrink": {}, "priceByDrink": {}, "starBonus": {}
+    }
+  },
+  {
+    "id": "dachs_long", "nameKey": "breed.dachs_long", "perkKey": "perk.dachs_long",
+    "p0": 50, "baseWage": 100, "color": "#5c3d2e",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": {}, "priceByDrink": { "mocha": 1.1, "coldbrew": 1.1 }, "starBonus": {}
+    }
+  },
+  {
+    "id": "dachs_short", "nameKey": "breed.dachs_short", "perkKey": "perk.dachs_short",
+    "p0": 50, "baseWage": 90, "color": "#5c3d2e",
+    "perk": {
+      "attrMul": 1, "speedMul": 1, "moodCostMul": 1, "festivalMul": 1, "eqHighChance": 0, "viralWeightMul": 1,
+      "speedByDrink": { "espresso": 1.15, "americano": 1.15, "coldbrew": 0.8 }, "priceByDrink": {}, "starBonus": {}
+    }
+  }
+]

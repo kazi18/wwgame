@@ -1,37 +1,37 @@
 {
   "name": "excel_8w",
-  "source": "docs/datasimulation.xlsx（spec 7.3、17.1）",
+  "source": "xlsx/datasimulation.xlsx（spec 6.2）",
   "weeks": 8,
   "startGold": 1000,
   "baseTraffic": 7.2,
   "calendarNews": false,
   "allOnShift": true,
   "startDogs": [
-    { "id": "fx_teddy", "name": "旺财", "breed": "teddy", "trait": "workhorse", "shownTrait": "workhorse", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
-    { "id": "fx_tianyuan", "name": "豆豆", "breed": "tianyuan", "trait": "chill", "shownTrait": "chill", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
-    { "id": "fx_shiba", "name": "球球", "breed": "shiba", "trait": "eq_high", "shownTrait": "eq_high", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
-    { "id": "fx_dachs_short", "name": "毛毛", "breed": "dachs_short", "trait": "sly", "shownTrait": "shrewd", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 }
+    { "id": 1, "name": "旺财", "breed": "teddy",       "trait": "workhorse", "shown": "workhorse", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
+    { "id": 2, "name": "豆豆", "breed": "tianyuan",    "trait": "chill",     "shown": "chill",     "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
+    { "id": 3, "name": "球球", "breed": "shiba",       "trait": "eq_high",   "shown": "eq_high",   "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },
+    { "id": 4, "name": "毛毛", "breed": "dachs_short", "trait": "sly",       "shown": "shrewd",    "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 }
   ],
   "schedule": [
-    { "week": 3, "note": "柴犬 m = 1.5", "effect": { "type": "breedM", "breed": "shiba", "value": 1.5, "holdDays": 7 } },
-    { "week": 4, "note": "连续阴雨", "effect": { "type": "trafficMul", "value": 0.8, "days": 7 } },
-    { "week": 5, "note": "泰迪 m = 0.6", "effect": { "type": "breedM", "breed": "teddy", "value": 0.6, "holdDays": 7 } },
-    { "week": 6, "note": "初雪", "effect": { "type": "trafficMul", "value": 1.25, "days": 7 } }
+    { "week": 3, "note": "柴犬 m = 1.5",  "effect": { "type": "breedM",     "breed": "shiba", "value": 1.5,  "holdDays": 7 } },
+    { "week": 4, "note": "连续阴雨",      "effect": { "type": "trafficMul",                    "value": 0.8,  "days": 7 } },
+    { "week": 5, "note": "泰迪 m = 0.6",  "effect": { "type": "breedM",     "breed": "teddy", "value": 0.6,  "holdDays": 7 } },
+    { "week": 6, "note": "初雪",          "effect": { "type": "trafficMul",                    "value": 1.25, "days": 7 } }
   ],
   "tolerance": 0.005,
   "expected": {
     "weeks": [
-      { "week": 1, "revenue": 1052.30, "drinkCost": 313.84, "wages": 504.07, "profit": 234.39, "goldEnd": 1234.39 },
-      { "week": 2, "revenue": 1105.63, "drinkCost": 336.00, "wages": 504.07, "profit": 265.57, "goldEnd": 1499.95 },
-      { "week": 3, "revenue": 1242.82, "drinkCost": 377.69, "wages": 534.82, "profit": 330.32, "goldEnd": 1830.27 },
-      { "week": 4, "revenue": 1000.38, "drinkCost": 307.98, "wages": 526.22, "profit": 166.18, "goldEnd": 1996.45 },
-      { "week": 5, "revenue": 1155.31, "drinkCost": 355.68, "wages": 522.10, "profit": 277.54, "goldEnd": 2273.98 },
-      { "week": 6, "revenue": 1500.73, "drinkCost": 462.02, "wages": 559.45, "profit": 479.26, "goldEnd": 2753.24 },
-      { "week": 7, "revenue": 1224.90, "drinkCost": 377.11, "wages": 586.34, "profit": 261.46, "goldEnd": 3014.69 },
-      { "week": 8, "revenue": 1229.82, "drinkCost": 378.62, "wages": 589.27, "profit": 261.94, "goldEnd": 3276.63 }
+      { "week": 1, "revenue": 1052.30, "cost": 313.84, "wages": 504.07, "net": 234.39, "goldEnd": 1234.39 },
+      { "week": 2, "revenue": 1105.63, "cost": 336.00, "wages": 504.07, "net": 265.57, "goldEnd": 1499.95 },
+      { "week": 3, "revenue": 1242.82, "cost": 377.69, "wages": 534.82, "net": 330.32, "goldEnd": 1830.27 },
+      { "week": 4, "revenue": 1000.38, "cost": 307.98, "wages": 526.22, "net": 166.18, "goldEnd": 1996.45 },
+      { "week": 5, "revenue": 1155.31, "cost": 355.68, "wages": 522.10, "net": 277.54, "goldEnd": 2273.98 },
+      { "week": 6, "revenue": 1500.73, "cost": 462.02, "wages": 559.45, "net": 479.26, "goldEnd": 2753.24 },
+      { "week": 7, "revenue": 1224.90, "cost": 377.11, "wages": 586.34, "net": 261.46, "goldEnd": 3014.69 },
+      { "week": 8, "revenue": 1229.82, "cost": 378.62, "wages": 589.27, "net": 261.94, "goldEnd": 3276.63 }
     ],
-    "total": { "revenue": 9511.90, "drinkCost": 2908.94, "wages": 4326.33, "profit": 2276.63 },
-    "profitMarginPct": 23.9,
+    "total": { "revenue": 9511.90, "cost": 2908.94, "wages": 4326.33, "net": 2276.63 },
+    "netMarginPct": 23.9,
     "wageRatioPct": 45.5
   }
 }

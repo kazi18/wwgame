@@ -1,0 +1,27 @@
+[
+  {
+    "id": "eq_high", "nameKey": "trait.eq_high", "effectKey": "traitfx.eq_high",
+    "c": 1.4, "s": 1.2, "shown": "eq_high",
+    "effects": { "speedMul": 1, "moodCostMul": 1, "aura": true }
+  },
+  {
+    "id": "workhorse", "nameKey": "trait.workhorse", "effectKey": "traitfx.workhorse",
+    "c": 1.0, "s": 1.0, "shown": "workhorse",
+    "effects": { "speedMul": 1.2, "moodCostMul": 1.5, "aura": false }
+  },
+  {
+    "id": "chill", "nameKey": "trait.chill", "effectKey": "traitfx.chill",
+    "c": 0.9, "s": 0.85, "shown": "chill",
+    "effects": { "speedMul": 1, "moodCostMul": 1, "aura": false }
+  },
+  {
+    "id": "fragile", "nameKey": "trait.fragile", "effectKey": "traitfx.fragile",
+    "c": 1.1, "s": 0.9, "shown": "refined",
+    "effects": { "speedMul": 1, "moodCostMul": 1, "aura": false, "complaintMood": -30, "leaveChance": 0.3 }
+  },
+  {
+    "id": "sly", "nameKey": "trait.sly", "effectKey": "traitfx.sly",
+    "c": 1.1, "s": 1.5, "shown": "shrewd",
+    "effects": { "speedMul": 1, "moodCostMul": 1, "aura": false }
+  }
+]
