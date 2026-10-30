@@ -1,0 +1,22 @@
+{
+  "description": "wwgame minigame (spec 2.9)",
+  "compileType": "game",
+  "appid": "touristappid",
+  "projectname": "wwgame",
+  "libVersion": "2.32.3",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": false,
+    "postcss": false,
+    "minified": false,
+    "uglifyFileName": false,
+    "ignoreUploadUnusedFiles": true
+  },
+  "packOptions": {
+    "ignore": [
+      { "value": "wasi_imports.txt", "type": "file" }
+    ]
+  },
+  "condition": {}
+}

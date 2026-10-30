@@ -1,5 +1,6 @@
 {
   "game.title": "喵老板的汪汪咖啡馆",
+  "debug.clicks": "点击 {n} 次",
 
   "err.not_implemented": "这个功能还没做好",
   "err.wrong_phase": "现在不能这么做",
@@ -49,7 +50,7 @@
   "traitfx.eq_high": "同班其他狗心情每天 +2",
   "traitfx.workhorse": "出品速度 ×1.2；上班的心情消耗 ×1.5",
   "traitfx.chill": "无额外效果",
-  "traitfx.fragile": "被投诉时心情 −30；心情低时更容易请假",
+  "traitfx.fragile": "被投诉时心情 -30；心情低时更容易请假",
   "traitfx.sly": "抢功、挑拨、定期要求加薪",
 
   "drink.espresso": "意式浓缩",

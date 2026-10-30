@@ -10,6 +10,7 @@
 //   - 分层（铁律 7）：core 只依赖标准库；render 不依赖 app/cmd；app 不依赖 cmd；
 //     cmd/wwgame、cmd/wwgame-wasm 不直接依赖 core/render；render/app 不做 IO
 //   - minigame/game.js ≤ 300 行
+//   - cmd/wwgame 只用 Ebitengine 根包与 inpututil，不调用着色器 / 三角形绘制（2.10）
 package main
 
 import (
@@ -54,6 +55,17 @@ var coreForbidden = []string{
 	"math/rand", "crypto/rand", "time", "os", "io", "net", "syscall",
 	"unsafe", "reflect", "sync", "runtime", "fmt",
 }
+
+// 2.10：cmd/wwgame 只用 Ebitengine 的窗口、图像上传、绘制一张图、鼠标、键盘。
+const ebitenRoot = "github.com/hajimehoshi/ebiten/v2"
+
+var (
+	ebitenAllowedPkgs = map[string]bool{ebitenRoot: true, ebitenRoot + "/inpututil": true}
+	ebitenForbidden   = map[string]bool{
+		"NewShader": true, "DrawRectShader": true, "DrawTrianglesShader": true, "DrawTrianglesShader32": true,
+		"DrawTriangles": true, "DrawTriangles32": true,
+	}
+)
 
 // render / app 禁止的 IO 包（2.2）。
 var ioForbidden = []string{"os", "net", "io/ioutil", "syscall"}
@@ -109,6 +121,7 @@ func main() {
 		os.Exit(2)
 	}
 	c.checkImports()
+	c.checkEbitenAPI()
 	c.checkASCII()
 	c.checkCore()
 	c.checkGoMod()
@@ -252,6 +265,25 @@ func (c *checker) checkLayer(f goFile, p string, pos token.Pos) {
 		if hasPathPrefix(p, modulePath+"/internal/core") || hasPathPrefix(p, modulePath+"/internal/render") {
 			c.report(pos, "平台外壳只能调用 internal/app 的 Host 接口，不能 import %s（2.6）", p)
 		}
+		if hasPathPrefix(p, ebitenRoot) && !ebitenAllowedPkgs[p] {
+			c.report(pos, "cmd/wwgame 只能用 Ebitengine 的窗口、图像、鼠标、键盘，不能 import %s（2.10）", p)
+		}
+	}
+}
+
+// checkEbitenAPI：cmd/wwgame 不得调用 Ebitengine 的着色器 / 三角形绘制（2.10）。
+// 这些名字足够特殊，函数（ebiten.NewShader）与方法（img.DrawTriangles）一律按名字判定。
+func (c *checker) checkEbitenAPI() {
+	for _, f := range c.files {
+		if !under(f.dir, "cmd/wwgame") {
+			continue
+		}
+		ast.Inspect(f.ast, func(n ast.Node) bool {
+			if sel, ok := n.(*ast.SelectorExpr); ok && ebitenForbidden[sel.Sel.Name] {
+				c.report(sel.Pos(), "cmd/wwgame 禁止使用 Ebitengine 的 %s（2.10：只画一张图）", sel.Sel.Name)
+			}
+			return true
+		})
 	}
 }
 
