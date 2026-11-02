@@ -2,6 +2,8 @@
 package res
 
 //go:generate go run ../../tools/bakefont
+//go:generate go run ../../tools/winicon
+// tools/winicon 的产物在 cmd/wwgame/（Windows 图标）；cmd/wwgame 只在 windows 下编译，go generate 读不到那里的指令，所以挂在这里。
 
 import _ "embed"
 

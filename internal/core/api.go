@@ -17,11 +17,6 @@ func ValidateConfig(c *Config) []string {
 	return []string{ErrNotImplemented}
 }
 
-// CreateGame 开局（3.13）。S2 实现。
-func CreateGame(seed uint32, c *Config) GameState {
-	return GameState{}
-}
-
 // CanDo 判断操作是否允许（3.2、4.2）。S3 实现。
 func CanDo(s *GameState, a Action, c *Config) Reason {
 	return notImplemented()
@@ -34,10 +29,5 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 
 // AdvanceDay 脚本用：访客全选 default、全员上班，openShop → finishDay → nextDay。S3 实现。
 func AdvanceDay(s *GameState, c *Config) GameState {
-	return GameState{}
-}
-
-// Clone 深拷贝：切片、map 都复制。S2 实现。
-func (s *GameState) Clone() GameState {
 	return GameState{}
 }

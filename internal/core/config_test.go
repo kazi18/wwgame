@@ -434,6 +434,7 @@ func TestConfigBalance(t *testing.T) {
 		{"doorShibaLoyalty", b.DoorShibaLoyalty, 100},
 		{"namesMinPool", b.NamesMinPool, 40},
 		{"nameMaxLen", b.NameMaxLen, 3},
+		{"nameSuffixStart", b.NameSuffixStart, 2},
 	}
 	for _, x := range i {
 		eqi(t, x.key, x.got, x.want)

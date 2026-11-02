@@ -184,6 +184,7 @@ wwgame/
 ├─ resource/                    xlsx 导出的 xml（生成，进版本库）
 ├─ config/                      运行时配置 JSON（4.3）+ embed.go（//go:embed *.json）
 ├─ assets_src/                  像素素材 PNG（5.6）
+├─ icon/                        Windows 图标源图 wwgame.png（不受 5.5 调色板限制；tools/winicon 生成窗口图标与 exe 图标资源）
 ├─ fonts/                       像素字体源文件
 ├─ internal/
 │  ├─ core/                     规则内核（3、4）

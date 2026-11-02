@@ -5,11 +5,17 @@
 // 只用 Ebitengine 的窗口、图像上传、绘制一张图、鼠标、键盘；不用文字、矢量、着色器、音频。
 // 只调用 internal/app 的 Host 接口（2.6），不绘制任何像素：画面外只用 #1b1420 清屏。
 // 存档：exe 同目录下 save/save.json。
+// 图标：窗口 / 任务栏用内嵌的 icons/*.png（SetWindowIcon）；exe 文件图标来自 rsrc_windows_amd64.syso。
+// 两者都由 tools/winicon 从 icon/wwgame.png 生成。
 package main
 
 import (
+	"embed"
 	"errors"
+	"image"
 	"image/color"
+	"image/png"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -20,6 +26,30 @@ import (
 
 	"wwgame/internal/app"
 )
+
+//go:embed icons/*.png
+var iconFS embed.FS
+
+// windowIcons 解码内嵌的各尺寸图标，交给系统挑选合适的尺寸。
+func windowIcons() []image.Image {
+	paths, err := fs.Glob(iconFS, "icons/*.png")
+	if err != nil {
+		return nil
+	}
+	var out []image.Image
+	for _, p := range paths {
+		f, err := iconFS.Open(p)
+		if err != nil {
+			continue
+		}
+		img, err := png.Decode(f)
+		f.Close()
+		if err == nil {
+			out = append(out, img)
+		}
+	}
+	return out
+}
 
 const (
 	fbW, fbH     = 480, 270
@@ -144,6 +174,9 @@ func main() {
 		log.Fatal(err)
 	}
 	ebiten.SetWindowTitle(windowTitle)
+	if icons := windowIcons(); len(icons) > 0 {
+		ebiten.SetWindowIcon(icons)
+	}
 	ebiten.SetWindowSize(fbW*windowScale, fbH*windowScale)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowClosingHandled(true)

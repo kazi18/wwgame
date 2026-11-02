@@ -134,6 +134,7 @@
 
   "namesMinPool": 40,
   "nameMaxLen": 3,
+  "nameSuffixStart": 2,
 
   "drinkGroups": {
     "hot": ["espresso", "americano", "latte", "cappuccino", "mocha"],

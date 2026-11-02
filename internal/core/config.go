@@ -135,8 +135,9 @@ type Balance struct {
 	DoorShibaDays          int32   `json:"doorShibaDays"`
 	DoorShibaLoyalty       int32   `json:"doorShibaLoyalty"`
 
-	NamesMinPool int32 `json:"namesMinPool"`
-	NameMaxLen   int32 `json:"nameMaxLen"`
+	NamesMinPool    int32 `json:"namesMinPool"`
+	NameMaxLen      int32 `json:"nameMaxLen"`
+	NameSuffixStart int32 `json:"nameSuffixStart"` // 名字池用完时追加的序号从几开始（A11、A71）
 
 	DrinkGroups map[string][]Drink `json:"drinkGroups"` // hot / milk（只按键查找）
 	BreedGroups map[string][]Breed `json:"breedGroups"` // small

@@ -252,7 +252,11 @@ func buildWin(root string) error {
 	if err := goCmd(root, envWin, "build", "-trimpath", "-ldflags", "-H windowsgui", "-o", exeOut, "./cmd/wwgame"); err != nil {
 		return err
 	}
-	return printSize(root, exeOut)
+	if err := printSize(root, exeOut); err != nil {
+		return err
+	}
+	// exe 图标资源（rsrc_windows_amd64.syso）确实链接进去了（ASSUMPTIONS A73）
+	return goCmd(root, nil, "run", "./tools/winicon", "verify", exeOut)
 }
 
 func buildWasm(root string) error {
