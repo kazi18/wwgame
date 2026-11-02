@@ -13,7 +13,7 @@ const (
 	ActInvestigate     ActionType = "investigate"
 	ActFire            ActionType = "fire"
 	ActInviteCard      ActionType = "inviteCard"
-	ActExpandShop      ActionType = "expandShop"
+	ActDiscardCard     ActionType = "discardCard"
 	ActOpenShop        ActionType = "openShop"
 	ActFinishDay       ActionType = "finishDay"
 	ActNextDay         ActionType = "nextDay"
@@ -25,7 +25,7 @@ type Action struct {
 	Option         string     `json:"option"`         // answer
 	DogID          uint32     `json:"dogId"`          // answer（needDog）/ setShift / investigate / fire
 	ApplicantDogID uint32     `json:"applicantDogId"` // hire / keepCard / rejectApplicant
-	CardIndex      int32      `json:"cardIndex"`      // inviteCard
+	CardDogID      uint32     `json:"cardDogId"`      // inviteCard / discardCard（按 DogID 定位，不用下标，3.8）
 	Flag           bool       `json:"flag"`           // setShift：true = 上班；fire：true = 赔偿
 }
 
@@ -45,8 +45,6 @@ const (
 	ErrNoEvidence      = "err.no_evidence"
 	ErrLastDog         = "err.last_dog"
 	ErrNoCard          = "err.no_card"
-	ErrAlreadyExpanded = "err.already_expanded"
-	ErrNoMoney         = "err.no_money"
 	ErrVisitorsPending = "err.visitors_pending"
 	ErrNoStaff         = "err.no_staff"
 
@@ -91,3 +89,44 @@ const (
 	LostNoSkill = "noSkill"
 	LostBusy    = "busy"
 )
+
+// 访客台词键、账本备注键（config/lines.json）、立绘、标记（ASSUMPTIONS A80、A81）。
+const (
+	LineApplicant = "visit.applicant"
+	LineRaise     = "visit.raise"
+	LinePoach     = "visit.poach"
+	LineResign    = "visit.resign"
+	LineTopSeller = "visit.top_seller"
+	LineUnion     = "visit.union"
+	LineCrisis    = "visit.crisis"
+
+	NoteCardExpired    = "note.card_expired"
+	NoteCardDeclined   = "note.card_declined"
+	NoteRecruitToCard  = "note.recruit_to_card"
+	NoteRecruitLeft    = "note.recruit_left"
+	NoteFiredPaid      = "note.fired_paid"
+	NoteFiredUnpaid    = "note.fired_unpaid"
+	NoteStrike         = "note.strike"
+	NoteDogLeft        = "note.dog_left"
+	NoteCrisis         = "note.crisis"
+	NoteCrisisResolved = "note.crisis_resolved"
+	NoteSlyRevealed    = "note.sly_revealed"
+
+	SpriteDogPrefix  = "dog:"
+	SpriteFoxHunter  = "npc:fox_hunter"
+	SpriteUnionRep   = "npc:union_rep"
+	SpriteAccountant = "npc:owl_accountant"
+	VarName          = "name"
+	FlagGoodShop     = "good_shop"
+	FlagSlyRevealed  = "sly_revealed"
+	FlagStrike       = "strike"
+)
+
+// LineKeys 列出内核会写入状态的全部文本键（config_test 校验它们都在 lines.json 中）。
+func LineKeys() []string {
+	return []string{
+		LineApplicant, LineRaise, LinePoach, LineResign, LineTopSeller, LineUnion, LineCrisis,
+		NoteCardExpired, NoteCardDeclined, NoteRecruitToCard, NoteRecruitLeft, NoteFiredPaid, NoteFiredUnpaid,
+		NoteStrike, NoteDogLeft, NoteCrisis, NoteCrisisResolved, NoteSlyRevealed,
+	}
+}

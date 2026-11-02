@@ -63,20 +63,11 @@ func clampF64(v, lo, hi float64) float64 {
 	return v
 }
 
-// unlockedDrinks 返回当前已解锁的饮品（按 AllDrinks 顺序，3.4）：
-// unlockWeek ≤ 当前周；扩店后（shopLevel > 1）再加 balance.expandUnlockDrinks。
+// unlockedDrinks 返回当前已解锁的饮品（按 AllDrinks 顺序，3.4）：unlockWeek ≤ 当前周。
 func unlockedDrinks(s *GameState, c *Config) []Drink {
 	var out []Drink
 	for _, d := range AllDrinks {
-		def, ok := findDrink(c, d)
-		if !ok {
-			continue
-		}
-		if def.UnlockWeek != nil && *def.UnlockWeek <= s.Week {
-			out = append(out, d)
-			continue
-		}
-		if s.ShopLevel > 1 && slices.Contains(c.Balance.ExpandUnlockDrinks, d) {
+		if def, ok := findDrink(c, d); ok && def.UnlockWeek <= s.Week {
 			out = append(out, d)
 		}
 	}

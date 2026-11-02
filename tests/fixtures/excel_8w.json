@@ -5,6 +5,7 @@
   "startGold": 1000,
   "baseTraffic": 7.2,
   "calendarNews": false,
+  "lockedDrinks": ["coldbrew"],
   "allOnShift": true,
   "startDogs": [
     { "id": 1, "name": "旺财", "breed": "teddy",       "trait": "workhorse", "shown": "workhorse", "drinks": ["espresso", "americano", "latte"], "star": 1, "mood": 70, "loyalty": 60, "hiredWeek": 1 },

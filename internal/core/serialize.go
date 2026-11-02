@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"hash/fnv"
+	"unicode/utf8"
 )
 
 const (
@@ -62,17 +64,77 @@ func LoadConfig(files map[string][]byte) (Config, error) {
 	return c, nil
 }
 
-// ToJSON 序列化状态，只含 ASCII（非 ASCII 转义为 \uXXXX）。S3 实现。
+// ToJSON 序列化状态，只含 ASCII（非 ASCII 转义为 \uXXXX，超出 BMP 的用代理对）。
+// encoding/json 序列化 map 时按键排序，结果确定（D-5）。序列化失败（如出现 NaN）时返回 nil。
 func ToJSON(s *GameState) []byte {
-	return nil
+	b, err := json.Marshal(s)
+	if err != nil {
+		return nil
+	}
+	return asciiEscape(b)
 }
 
-// FromJSON 反序列化状态。S3 实现。
+// FromJSON 反序列化状态。
 func FromJSON(b []byte) (GameState, error) {
-	return GameState{}, errors.New(ErrNotImplemented)
+	var s GameState
+	if err := json.Unmarshal(b, &s); err != nil {
+		return GameState{}, err
+	}
+	return s, nil
 }
 
-// StateHash = FNV-1a 64 of ToJSON。S3 实现。
+// StateHash = FNV-1a 64 of ToJSON（B-3）。
 func StateHash(s *GameState) uint64 {
-	return 0
+	h := fnv.New64a()
+	_, _ = h.Write(ToJSON(s))
+	return h.Sum64()
+}
+
+const (
+	hexDigits      = "0123456789abcdef"
+	hexShift3      = 12
+	hexShift2      = 8
+	hexShift1      = 4
+	hexNibbleMask  = 0xf
+	surrogateBase  = 0x10000
+	surrogateHigh  = 0xd800
+	surrogateLow   = 0xdc00
+	surrogateShift = 10
+	surrogateMask  = 0x3ff
+	maxBMP         = 0xffff
+	escapeLen      = 6
+)
+
+func asciiEscape(b []byte) []byte {
+	ascii := true
+	for _, c := range b {
+		if c >= utf8.RuneSelf {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return b
+	}
+	out := make([]byte, 0, len(b)+len(b)/escapeLen)
+	put := func(u rune) {
+		out = append(out, '\\', 'u',
+			hexDigits[u>>hexShift3&hexNibbleMask], hexDigits[u>>hexShift2&hexNibbleMask],
+			hexDigits[u>>hexShift1&hexNibbleMask], hexDigits[u&hexNibbleMask])
+	}
+	for len(b) > 0 {
+		r, n := utf8.DecodeRune(b)
+		b = b[n:]
+		switch {
+		case r < utf8.RuneSelf:
+			out = append(out, byte(r))
+		case r > maxBMP:
+			r -= surrogateBase
+			put(surrogateHigh + (r>>surrogateShift)&surrogateMask)
+			put(surrogateLow + r&surrogateMask)
+		default:
+			put(r)
+		}
+	}
+	return out
 }

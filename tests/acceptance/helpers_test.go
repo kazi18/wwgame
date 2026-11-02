@@ -177,6 +177,68 @@ func setM(s *core.GameState, b core.Breed, m float64) {
 	s.BreedM[b] = core.BreedNews{M: m, HoldDaysLeft: 0}
 }
 
+// makeApplicant 造一位面试者狗（未入职：不上班、hiredWeek = 0、startsDay = 0），带线索 tell。
+func makeApplicant(id uint32, breed core.Breed, trait core.Trait, star int32, tell string) core.Dog {
+	d := makeDog(id, breed, trait, star)
+	d.Name = "A" + strconv.Itoa(int(id))
+	d.OnShift = false
+	d.HiredWeek = 0
+	d.StartsDay = 0
+	d.Tell = tell
+	return d
+}
+
+// makeState（#22–#25）：第 1 天早晨的局面，员工 = dogs、名片 = cards（意向度见各张）；
+// applicant 非空时作为当天的面试者，并放入一位面试者访客。只拼装 GameState，不调用规则。
+// 所有狗名写入 UsedNames（同局不重名，3.8）。
+func makeState(t *testing.T, cfg *core.Config, dogs []core.Dog, cards []core.Card, applicant *core.Dog) core.GameState {
+	t.Helper()
+	s := baseState(t, cfg, dogs...)
+	s.Cards = cards
+	s.Applicants = []core.Applicant{}
+	s.Visitors = []core.Visitor{}
+	s.UsedNames = []string{}
+	all := append([]core.Dog{}, dogs...)
+	for _, c := range cards {
+		all = append(all, c.Dog)
+	}
+	if applicant != nil {
+		all = append(all, *applicant)
+		s.Applicants = []core.Applicant{{Dog: *applicant, Tell: applicant.Tell}}
+		s.Visitors = []core.Visitor{{
+			ID: s.NextVisitorID, Kind: core.VisitorApplicant, Mandatory: true,
+			Sprite: "dog:" + string(applicant.Breed), DogID: applicant.ID,
+			Options:       []string{core.OptHire, core.OptKeepCard, core.OptReject},
+			DefaultOption: core.OptReject, ExpiresDay: s.Day, Tell: applicant.Tell,
+		}}
+		s.NextVisitorID++
+	}
+	for _, d := range all {
+		s.UsedNames = append(s.UsedNames, d.Name)
+		if d.ID >= s.NextDogID {
+			s.NextDogID = d.ID + 1
+		}
+	}
+	return s
+}
+
+// staffDogs 造 n 只当班员工，id 从 1 开始。
+func staffDogs(n int) []core.Dog {
+	breeds := []core.Breed{core.BreedTeddy, core.BreedTianyuan, core.BreedShiba, core.BreedCorgi, core.BreedGolden}
+	out := make([]core.Dog, 0, n)
+	for i := 0; i < n; i++ {
+		d := makeDog(uint32(i+1), breeds[i%len(breeds)], core.TraitChill, 1)
+		d.ContractWage = 100
+		out = append(out, d)
+	}
+	return out
+}
+
+// makeCard 造一张名片，狗 id = id。
+func makeCard(id uint32, breed core.Breed, trait core.Trait, intent int32) core.Card {
+	return core.Card{Dog: makeApplicant(id, breed, trait, 1, ""), Intent: intent, KeptDay: 1}
+}
+
 func findDerived(t *testing.T, d core.Derived, id uint32) core.DogDerived {
 	t.Helper()
 	for _, x := range d.Dogs {

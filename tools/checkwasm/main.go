@@ -266,7 +266,7 @@ func checkSize(root string) error {
 // ---------------------------------------------------------------- smoke
 
 // smokeSave 是一份合法存档（4.5），用来同时验证 ww_alloc / ww_init 的读档路径。
-const smokeSave = `{"version":2,"game":null,"ui":{"ledgerSeenDay":0,"newsSeenDay":0,"grain":true,"clicks":7}}`
+const smokeSave = `{"version":3,"game":null,"ui":{"ledgerSeenDay":0,"newsSeenDay":0,"grain":true,"clicks":7}}`
 
 func smoke(root string) error {
 	bin, info, err := loadInfo(root)
@@ -387,15 +387,20 @@ func smoke(root string) error {
 		return fmt.Errorf("framebuffer address moved: %#x -> %#x", fbPtr0, p)
 	}
 
-	h, err := g.call("ww_debug_sim_hash", i32(1), i32(1))
-	if err != nil {
-		return err
-	}
-	if nh := app.DebugSimHash(1, 1); h != nh {
-		return fmt.Errorf("ww_debug_sim_hash(1,1) = %#x, native %#x", h, nh)
+	// 规则内核跨平台一致（B-3 的预演；完整的 20 个种子在 S4 的 checkwasm hash）
+	const smokeSeeds, smokeWeeks = 3, 8
+	for seed := uint32(1); seed <= smokeSeeds; seed++ {
+		h, err := g.call("ww_debug_sim_hash", uint64(seed), i32(smokeWeeks))
+		if err != nil {
+			return err
+		}
+		nh := app.DebugSimHash(seed, smokeWeeks)
+		if h != nh || nh == 0 {
+			return fmt.Errorf("ww_debug_sim_hash(%d,%d) = %#x, native %#x", seed, smokeWeeks, h, nh)
+		}
 	}
 
-	fmt.Printf("[checkwasm] smoke OK: %d steps + 200 frames; framebuffer, blit rect and save identical to native\n", len(steps))
+	fmt.Printf("[checkwasm] smoke OK: %d steps + 200 frames; framebuffer, blit rect and save identical to native; sim hash identical for seeds 1-%d x %d weeks\n", len(steps), smokeSeeds, smokeWeeks)
 	return nil
 }
 

@@ -12,7 +12,7 @@ import (
 func TestCreateGameBasics(t *testing.T) {
 	c := loadTestConfig(t)
 	s := CreateGame(20261030, c)
-	if s.Phase != PhaseMorning || s.Day != 1 || s.Week != 1 || s.ShopLevel != 1 {
+	if s.Phase != PhaseMorning || s.Day != 1 || s.Week != 1 {
 		t.Fatalf("开局阶段不对：%+v", s)
 	}
 	if s.Gold != 1000 || s.Tension != 50 || s.HasYesterday {
@@ -42,8 +42,8 @@ func TestCreateGameBasics(t *testing.T) {
 	if s.RngState == s.Seed {
 		t.Error("开局应消耗了随机数")
 	}
-	if len(s.Visitors) != 0 {
-		t.Error("第 1 天早晨不应有访客（面试者第 2–7 天到）")
+	if len(s.Visitors) != 0 || len(s.Applicants) != 0 || len(s.Cards) != 0 {
+		t.Error("第 1 天早晨不应有访客 / 面试者 / 名片（3.13）")
 	}
 }
 
@@ -63,77 +63,66 @@ func TestCreateGameDeterministic(t *testing.T) {
 	}
 }
 
-func TestApplicantsWeek1(t *testing.T) {
+// 每日面试者（3.8）：按 AdvanceDay 跑 500 局的前 2 周，逐个检查生成的面试者。
+func TestDailyApplicants(t *testing.T) {
 	c := loadTestConfig(t)
-	unlocked := []Drink{DrinkEspresso, DrinkAmericano, DrinkLatte}
-	counts := map[int]int{}
+	seen := 0
 	for seed := uint32(0); seed < 500; seed++ {
 		s := CreateGame(seed, c)
-		n := len(s.Applicants)
-		counts[n]++
-		if n < 2 || n > 4 {
-			t.Fatalf("seed %d 面试者 %d 人", seed, n)
-		}
-		perDay := map[int32]int{}
 		names := map[string]bool{s.Dogs[0].Name: true}
-		nextID := s.Dogs[0].ID
-		for _, a := range s.Applicants {
-			d := a.Dog
-			if a.ArrivalDay < 2 || a.ArrivalDay > 7 {
-				t.Fatalf("seed %d 到达日 %d", seed, a.ArrivalDay)
+		for day := 0; day < 13; day++ {
+			s = AdvanceDay(&s, c)
+			if len(s.Applicants) > 1 {
+				t.Fatalf("seed %d 第 %d 天面试者 %d 位", seed, s.Day, len(s.Applicants))
 			}
-			perDay[a.ArrivalDay]++
-			if perDay[a.ArrivalDay] > 2 {
-				t.Fatalf("seed %d 第 %d 天来了 %d 位", seed, a.ArrivalDay, perDay[a.ArrivalDay])
-			}
-			if names[d.Name] {
-				t.Fatalf("seed %d 重名 %s", seed, d.Name)
-			}
-			names[d.Name] = true
-			if d.ID != nextID+1 {
-				t.Fatalf("seed %d 狗 id 不连续：%d", seed, d.ID)
-			}
-			nextID = d.ID
-			if len(d.Drinks) < 2 || len(d.Drinks) > 3 {
-				t.Fatalf("seed %d 第 1 周技能 %d 款", seed, len(d.Drinks))
-			}
-			prev := -1
-			for _, x := range d.Drinks {
-				if !slices.Contains(unlocked, x) || DrinkIndex(x) <= prev {
-					t.Fatalf("seed %d 技能 %v 未解锁或未按顺序", seed, d.Drinks)
+			for _, a := range s.Applicants {
+				d := a.Dog
+				seen++
+				if names[d.Name] {
+					t.Fatalf("seed %d 重名 %s", seed, d.Name)
 				}
-				prev = DrinkIndex(x)
-			}
-			for i, x := range AllDrinks {
-				st := d.Stars[i]
-				if dogKnows(&d, x) != (st > 0) || st > 3 {
-					t.Fatalf("seed %d 星级 %v 与技能 %v 不符", seed, d.Stars, d.Drinks)
+				names[d.Name] = true
+				if d.ID != s.NextDogID-1 {
+					t.Fatalf("seed %d 面试者 id %d，NextDogID %d", seed, d.ID, s.NextDogID)
 				}
-			}
-			if d.OnShift || d.HiredWeek != 0 || d.ContractWage != 0 {
-				t.Fatalf("面试者不应是入职状态：%+v", d)
-			}
-			if a.Tell != "" {
-				ok := false
-				for _, tl := range c.Tells {
-					ok = ok || tl.ID == a.Tell
+				unlocked := unlockedDrinks(&s, c)
+				want := 2
+				if len(unlocked) < want {
+					want = len(unlocked)
 				}
-				if !ok {
+				if len(d.Drinks) < want || len(d.Drinks) > 4 {
+					t.Fatalf("seed %d 第 %d 周技能 %d 款", seed, s.Week, len(d.Drinks))
+				}
+				prev := -1
+				for _, x := range d.Drinks {
+					if !slices.Contains(unlocked, x) || DrinkIndex(x) <= prev {
+						t.Fatalf("seed %d 技能 %v 未解锁或未按顺序", seed, d.Drinks)
+					}
+					prev = DrinkIndex(x)
+				}
+				for i, x := range AllDrinks {
+					st := d.Stars[i]
+					if dogKnows(&d, x) != (st > 0) || st > 3 {
+						t.Fatalf("seed %d 星级 %v 与技能 %v 不符", seed, d.Stars, d.Drinks)
+					}
+				}
+				if d.OnShift || d.HiredWeek != 0 || d.ContractWage != 0 {
+					t.Fatalf("面试者不应是入职状态：%+v", d)
+				}
+				if d.Tell != a.Tell {
+					t.Fatalf("Dog.Tell %q ≠ Applicant.Tell %q", d.Tell, a.Tell)
+				}
+				if a.Tell != "" && !slices.ContainsFunc(c.Tells, func(tl TellDef) bool { return tl.ID == a.Tell }) {
 					t.Fatalf("未知线索 %s", a.Tell)
 				}
 			}
 		}
-		if s.NextDogID != nextID+1 {
-			t.Fatalf("NextDogID = %d, want %d", s.NextDogID, nextID+1)
-		}
 		if len(s.UsedNames) != len(names) {
-			t.Fatalf("UsedNames %d 个，实际用了 %d 个", len(s.UsedNames), len(names))
+			t.Fatalf("seed %d：UsedNames %d 个，实际用了 %d 个", seed, len(s.UsedNames), len(names))
 		}
 	}
-	for n := 2; n <= 4; n++ {
-		if counts[n] < 120 || counts[n] > 215 {
-			t.Errorf("面试者人数 %d 出现 %d 次（500 局），不够均匀：%v", n, counts[n], counts)
-		}
+	if seen < 2500 {
+		t.Errorf("500 局 × 13 天只出现 %d 位面试者，应约 3250", seen)
 	}
 }
 
@@ -267,26 +256,6 @@ func TestNamesExhausted(t *testing.T) {
 	}
 	if utf8.RuneCountInString(s.UsedNames[0]) > 3 {
 		t.Error("名字过长")
-	}
-}
-
-func TestArrivalDayCapacity(t *testing.T) {
-	r := Rng{State: 1}
-	perDay := map[int32]int32{}
-	for i := 0; i < 12; i++ {
-		d, ok := pickArrivalDay(&r, perDay, 2, 7, 2)
-		if !ok {
-			t.Fatalf("第 %d 位应还有空位", i)
-		}
-		perDay[d]++
-	}
-	if _, ok := pickArrivalDay(&r, perDay, 2, 7, 2); ok {
-		t.Error("每天都满 2 位后不应再分到日子")
-	}
-	for d := int32(2); d <= 7; d++ {
-		if perDay[d] != 2 {
-			t.Errorf("第 %d 天 %d 位", d, perDay[d])
-		}
 	}
 }
 

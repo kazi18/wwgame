@@ -34,7 +34,8 @@ const (
 	brOut       = "minigame/wwgame.wasm.br"
 	brQuality   = 11
 	brWindow    = 24
-	acceptTotal = 20
+	acceptTotal = 25
+	debugTag    = "wwdebug" // 测试时启用 core 的不变式检查（ASSUMPTIONS A97）
 )
 
 var (
@@ -201,11 +202,11 @@ func test(root string, opts options) error {
 			pkgs = append(pkgs, p)
 		}
 	}
-	if err := goCmd(root, nil, append([]string{"test"}, pkgs...)...); err != nil {
+	if err := goCmd(root, nil, append([]string{"test", "-tags", debugTag}, pkgs...)...); err != nil {
 		return err
 	}
 
-	cmd := exec.Command("go", "test", "-count=1", "-v", "./tests/acceptance")
+	cmd := exec.Command("go", "test", "-count=1", "-tags", debugTag, "-v", "./tests/acceptance")
 	cmd.Dir = root
 	cmd.Env = env(nil)
 	var buf bytes.Buffer

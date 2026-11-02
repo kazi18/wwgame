@@ -51,7 +51,7 @@ func Derive(s *GameState, c *Config) Derived {
 			dd.EfficiencyLow = dd.Efficiency < c.UI.EffWarn
 		}
 		out.Dogs = append(out.Dogs, dd)
-		if onShift(d) {
+		if onShift(s, d) {
 			out.ShiftAttrSum += dd.Attr
 		}
 	}
@@ -91,13 +91,20 @@ func deriveDog(s *GameState, d *Dog, weeks int32, shift int32, c *Config) DogDer
 	return dd
 }
 
-// onShift：当班且未请假（3.6）。
-func onShift(d *Dog) bool { return d.OnShift && !d.OnLeave }
+// onShift：当班 = 排了班、未请假、不在调查中、已到上班日（3.6、3.9；ASSUMPTIONS A76）。
+func onShift(s *GameState, d *Dog) bool {
+	return d.OnShift && canWork(s, d)
+}
+
+// canWork：今天能上班（未请假、不在调查中、已到上班日）。
+func canWork(s *GameState, d *Dog) bool {
+	return !d.OnLeave && !d.Investigating && d.StartsDay <= s.Day
+}
 
 func shiftCount(s *GameState) int32 {
 	var n int32
 	for i := range s.Dogs {
-		if onShift(&s.Dogs[i]) {
+		if onShift(s, &s.Dogs[i]) {
 			n++
 		}
 	}
@@ -153,7 +160,7 @@ func attr(s *GameState, d *Dog, shift int32, c *Config) float64 {
 	for _, m := range d.AttrMods {
 		a *= m.Mul
 	}
-	if d.Trait == TraitSly && onShift(d) && shift == 1 {
+	if d.Trait == TraitSly && onShift(s, d) && shift == 1 {
 		a *= c.Balance.SlySoloAttrMul
 	}
 	return a
@@ -232,9 +239,29 @@ func trafficMul(s *GameState, c *Config) float64 {
 	return mul
 }
 
-// effectActive：已到生效日且剩余天数 > 0（S5 的效果引擎可能细化）。
+// effectActive：已到生效日，且剩余天数 > 0 或为永久（permanentDays，如工会谈判的客流 ×1.1，A85）。
 func effectActive(e *Effect, day int32) bool {
-	return e.StartsDay <= day && e.DaysLeft > 0
+	return e.StartsDay <= day && (e.DaysLeft > 0 || e.DaysLeft == permanentDays)
+}
+
+// effectsMul 返回 typ 类效果中、目标覆盖饮品 d 的全部生效效果之积（demandMul / costMul，3.12）。
+// Target：空 = 全部饮品；饮品 id；或 balance.drinkGroups 的组名（hot / milk）。
+func effectsMul(s *GameState, typ string, d Drink, c *Config) float64 {
+	mul := 1.0
+	for i := range s.Effects {
+		e := &s.Effects[i]
+		if e.Type == typ && effectActive(e, s.Day) && targetsDrink(e.Target, d, c) {
+			mul *= e.Value
+		}
+	}
+	return mul
+}
+
+func targetsDrink(target string, d Drink, c *Config) bool {
+	if target == "" || target == string(d) {
+		return true
+	}
+	return slices.Contains(c.Balance.DrinkGroups[target], d)
 }
 
 // expectedTraffic = baseTraffic × DetPow(Σattr / refAttr, trafficElasticity) × trafficMul（3.6）。
@@ -246,4 +273,9 @@ func expectedTraffic(attrSum, mul float64, c *Config) float64 {
 	return b.BaseTraffic * DetPow(attrSum/b.RefAttr, b.TrafficElasticity) * mul
 }
 
-const effTrafficMul = "trafficMul"
+const (
+	effTrafficMul = "trafficMul"
+	effDemandMul  = "demandMul"
+	effCostMul    = "costMul"
+	permanentDays = -1 // Effect.DaysLeft / Mod.DaysLeft = -1：永久，不递减
+)

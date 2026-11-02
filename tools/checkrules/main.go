@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build/constraint"
 	"go/constant"
 	"go/importer"
 	"go/parser"
@@ -96,10 +97,39 @@ var readonlyVars = map[string]bool{
 }
 
 type goFile struct {
-	rel  string // 相对仓库根目录，正斜杠
-	dir  string
-	ast  *ast.File
-	fset *token.FileSet
+	rel        string // 相对仓库根目录，正斜杠
+	dir        string
+	ast        *ast.File
+	fset       *token.FileSet
+	constraint constraint.Expr // //go:build 约束；nil = 无
+}
+
+// buildTagged：internal/core 中允许带 //go:build 约束的文件（不变式检查的开关，ASSUMPTIONS A97）。
+// 类型检查按"不带任何自定义 tag"的构建选取文件，所以 invariants_on.go（wwdebug）不参与类型检查。
+var buildTagged = map[string]bool{
+	"internal/core/invariants_on.go":  true,
+	"internal/core/invariants_off.go": true,
+}
+
+// inDefaultBuild：不带任何自定义 tag 时该文件是否参与构建。
+func (f goFile) inDefaultBuild() bool {
+	return f.constraint == nil || f.constraint.Eval(func(string) bool { return false })
+}
+
+func fileConstraint(f *ast.File) constraint.Expr {
+	for _, g := range f.Comments {
+		if g.Pos() > f.Package {
+			break
+		}
+		for _, cm := range g.List {
+			if constraint.IsGoBuild(cm.Text) {
+				if e, err := constraint.Parse(cm.Text); err == nil {
+					return e
+				}
+			}
+		}
+	}
+	return nil
 }
 
 type checker struct {
@@ -175,7 +205,7 @@ func (c *checker) load() error {
 		if err != nil {
 			return err
 		}
-		c.files = append(c.files, goFile{rel: rel, dir: pathDir(rel), ast: f, fset: c.fset})
+		c.files = append(c.files, goFile{rel: rel, dir: pathDir(rel), ast: f, fset: c.fset, constraint: fileConstraint(f)})
 		return nil
 	})
 }
@@ -368,7 +398,7 @@ func (im *srcImporter) Import(path string) (*types.Package, error) {
 func (c *checker) filesIn(dir string) []*ast.File {
 	var out []*ast.File
 	for _, f := range c.files {
-		if f.dir == dir {
+		if f.dir == dir && f.inDefaultBuild() {
 			out = append(out, f.ast)
 		}
 	}
@@ -386,6 +416,9 @@ func (c *checker) checkCore() {
 	for _, f := range c.files {
 		if under(f.dir, coreDir) {
 			dirs[f.dir] = true
+			if f.constraint != nil && !buildTagged[f.rel] {
+				c.reportFile(f.rel, "internal/core 中只有不变式开关文件可以带 //go:build 约束（A97）")
+			}
 		}
 	}
 	var sorted []string

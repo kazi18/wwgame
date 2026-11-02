@@ -91,17 +91,20 @@ type Dog struct {
 	Week          WeekStat          `json:"week"`
 	AttrMods      []Mod             `json:"attrMods"`
 	SpeedMods     []Mod             `json:"speedMods"`
+	Tell          string            `json:"tell"` // 面试时露出的线索；名片、入职后原样保留（3.8，ASSUMPTIONS A95）
 }
 
+// Applicant 只存当天的面试者，最多 1 个（3.8）。Tell 与 Dog.Tell 相同。
 type Applicant struct {
-	Dog        Dog    `json:"dog"`
-	ArrivalDay int32  `json:"arrivalDay"`
-	Tell       string `json:"tell"`
+	Dog  Dog    `json:"dog"`
+	Tell string `json:"tell"`
 }
 
+// Card 名片 = 面试时的完整 Dog 记录，ID 不变、字段冻结；只有 Intent 会变（3.8）。
 type Card struct {
-	Dog    Dog   `json:"dog"`
-	Intent int32 `json:"intent"`
+	Dog     Dog   `json:"dog"`
+	Intent  int32 `json:"intent"`
+	KeptDay int32 `json:"keptDay"`
 }
 
 type Visitor struct {
@@ -197,12 +200,11 @@ type GameState struct {
 	Day              int32               `json:"day"`
 	Week             int32               `json:"week"`
 	Gold             float64             `json:"gold"`
-	ShopLevel        int32               `json:"shopLevel"`
-	Dogs             []Dog               `json:"dogs"`
-	Cards            []Card              `json:"cards"`
-	Applicants       []Applicant         `json:"applicants"`
-	Visitors         []Visitor           `json:"visitors"` // 今天还没答复的访客，按上门顺序
-	BreedM           map[Breed]BreedNews `json:"breedM"`   // 遍历时先 sortedKeys（D-5）
+	Dogs             []Dog               `json:"dogs"`       // len ≤ staffCap(5)，不变式（3.8）
+	Cards            []Card              `json:"cards"`      // len ≤ cardCap(5)，不变式；按收下顺序
+	Applicants       []Applicant         `json:"applicants"` // len ≤ 1；只在当天早晨非空
+	Visitors         []Visitor           `json:"visitors"`   // 今天还没答复的访客，按上门顺序
+	BreedM           map[Breed]BreedNews `json:"breedM"`     // 遍历时先 sortedKeys（D-5）
 	LastHotBreed     Breed               `json:"lastHotBreed"`
 	Tension          int32               `json:"tension"`
 	UnionRage        int32               `json:"unionRage"`
@@ -219,4 +221,11 @@ type GameState struct {
 	SeenTells        []string            `json:"seenTells"`
 	UsedNames        []string            `json:"usedNames"`
 	Ending           string              `json:"ending"` // "" / complete / bankrupt
+
+	// 以下字段 4.1 没有，S3 的规则需要（ASSUMPTIONS A75）。
+	Queue          []Visitor  `json:"queue"`          // 顺延到之后早晨的访客 + 周结算生成的访客，按上门顺序
+	StrikeDaysLeft int32      `json:"strikeDaysLeft"` // 工会硬扛后剩余的罢工营业日
+	ShiftLog       [][]uint32 `json:"shiftLog"`       // 本周每个营业日当班的狗 id（抢功用）
+	MoodLog        []float64  `json:"moodLog"`        // 最近几天营业后的全店平均心情（前兆 ②）
+	WeekAcc        WeekReport `json:"weekAcc"`        // 本周已结束各天的营收 / 成本 / 事件收支 / 工资累计
 }

@@ -190,14 +190,14 @@ func TestConfigDrinks(t *testing.T) {
 		id                            Drink
 		name                          string
 		cost, price, baseTime, weight float64
-		unlock                        *int32
+		unlock                        int32
 	}{
-		{"espresso", "意式浓缩", 4, 15, 4, 15, ptr(int32(1))},
-		{"americano", "美式", 5, 18, 4, 25, ptr(int32(1))},
-		{"latte", "拿铁", 8, 25, 6, 30, ptr(int32(1))},
-		{"cappuccino", "卡布奇诺", 8, 25, 6, 20, ptr(int32(2))},
-		{"mocha", "摩卡", 10, 30, 6, 10, ptr(int32(4))},
-		{"coldbrew", "冷萃", 12, 38, 8, 10, nil},
+		{"espresso", "意式浓缩", 4, 15, 4, 15, 1},
+		{"americano", "美式", 5, 18, 4, 25, 1},
+		{"latte", "拿铁", 8, 25, 6, 30, 1},
+		{"cappuccino", "卡布奇诺", 8, 25, 6, 20, 2},
+		{"mocha", "摩卡", 10, 30, 6, 10, 4},
+		{"coldbrew", "冷萃", 12, 38, 8, 10, 6}, // v2.2：第 6 周解锁
 	}
 	if len(c.Drinks) != len(want) {
 		t.Fatalf("饮品数 = %d, want %d", len(c.Drinks), len(want))
@@ -215,12 +215,9 @@ func TestConfigDrinks(t *testing.T) {
 		eqf(t, string(w.id)+".price", g.Price, w.price)
 		eqf(t, string(w.id)+".baseTime", g.BaseTime, w.baseTime)
 		eqf(t, string(w.id)+".orderWeight", g.OrderWeight, w.weight)
-		if (g.UnlockWeek == nil) != (w.unlock == nil) || (g.UnlockWeek != nil && *g.UnlockWeek != *w.unlock) {
-			t.Errorf("%s.unlockWeek 不符", w.id)
+		if g.UnlockWeek != w.unlock {
+			t.Errorf("%s.unlockWeek = %d, want %d", w.id, g.UnlockWeek, w.unlock)
 		}
-	}
-	if !reflect.DeepEqual(c.Balance.ExpandUnlockDrinks, []Drink{"coldbrew"}) {
-		t.Errorf("expandUnlockDrinks = %v, want [coldbrew]", c.Balance.ExpandUnlockDrinks)
 	}
 	if !reflect.DeepEqual(c.Balance.DrinkGroups["hot"], []Drink{"espresso", "americano", "latte", "cappuccino", "mocha"}) {
 		t.Errorf("drinkGroups.hot = %v", c.Balance.DrinkGroups["hot"])
@@ -337,7 +334,7 @@ func TestConfigBalance(t *testing.T) {
 		{"topSellerM", b.TopSellerM, 1.3},
 		{"topSellerRaise", b.TopSellerRaise, 0.2},
 		{"unionTrafficMul", b.UnionTrafficMul, 1.1},
-		{"expandCost", b.ExpandCost, 3000},
+		{"applicantChance", b.ApplicantChance, 0.5},
 		{"slySteal", b.SlySteal, 0.1},
 		{"slyIncite", b.SlyIncite, 0.3},
 		{"evidenceBoardRatio", b.EvidenceBoardRatio, 0.05},
@@ -355,7 +352,7 @@ func TestConfigBalance(t *testing.T) {
 		{"fadeThreshold", b.FadeThreshold, 1.5},
 		{"fadeChance", b.FadeChance, 0.5},
 		{"crisisWageMul", b.CrisisWageMul, 0.85},
-		{"jailbreakChance", b.JailbreakChance, 0.25},
+		{"jailbreakChance", b.JailbreakChance, 0.08},
 		{"jailbreakWageMul", b.JailbreakWageMul, 0.4},
 		{"jailbreakCaughtChance", b.JailbreakCaughtChance, 0.3},
 		{"jailbreakFine", b.JailbreakFine, 500},
@@ -390,12 +387,8 @@ func TestConfigBalance(t *testing.T) {
 		{"loyaltyUnderpay", b.LoyaltyUnderpay, -10},
 		{"rageUnderpay", b.RageUnderpay, 10},
 		{"loyaltyRefuseRaise", b.LoyaltyRefuseRaise, -15},
-		{"applicantsMin", b.ApplicantsMin, 2},
-		{"applicantsMax", b.ApplicantsMax, 4},
-		{"arrivalDayMin", b.ArrivalDayMin, 1},
-		{"arrivalDayMax", b.ArrivalDayMax, 7},
-		{"firstWeekArrivalDayMin", b.FirstWeekArrivalDayMin, 2},
-		{"maxApplicantsPerDay", b.MaxApplicantsPerDay, 2},
+		{"staffCap", b.StaffCap, 5},
+		{"cardCap", b.CardCap, 5},
 		{"skillCountMin", b.SkillCountMin, 2},
 		{"skillCountMax", b.SkillCountMax, 4},
 		{"intentKeep", b.IntentKeep, 100},
@@ -410,7 +403,6 @@ func TestConfigBalance(t *testing.T) {
 		{"strikeDays", b.StrikeDays, 3},
 		{"rageAfterStrike", b.RageAfterStrike, 50},
 		{"unionFlyerEvery", b.UnionFlyerEvery, 50},
-		{"maxShopLevel", b.MaxShopLevel, 2},
 		{"evidenceComplaints", b.EvidenceComplaints, 2},
 		{"evidenceComplaintDays", b.EvidenceComplaintDays, 7},
 		{"evidenceMoodDays", b.EvidenceMoodDays, 3},
@@ -445,8 +437,6 @@ func TestConfigBalance(t *testing.T) {
 	}{
 		{"startDrinks", b.StartDrinks, []Drink{"espresso", "americano", "latte"}},
 		{"starCups", b.StarCups, []int32{60, 120}},
-		{"staffCap", b.StaffCap, []int32{4, 6}},
-		{"cardCap", b.CardCap, []int32{3, 5}},
 		{"starChances", b.StarChances, []float64{0.70, 0.25, 0.05}},
 		{"calendar", b.Calendar, []CalendarEntry{{4, 1, "NEWS_VALENTINE"}, {8, 1, "NEWS_SPRING"}}},
 	}
@@ -503,12 +493,12 @@ func TestConfigLinesAndNames(t *testing.T) {
 	c := loadTestConfig(t)
 	errKeys := []string{
 		ErrWrongPhase, ErrNoVisitor, ErrBadOption, ErrNeedDog, ErrNotToday, ErrStaffFull, ErrCardsFull,
-		ErrNoDog, ErrOnLeave, ErrNotStarted, ErrNoEvidence, ErrLastDog, ErrNoCard, ErrAlreadyExpanded,
-		ErrNoMoney, ErrVisitorsPending, ErrNoStaff, ErrNotImplemented,
+		ErrNoDog, ErrOnLeave, ErrNotStarted, ErrNoEvidence, ErrLastDog, ErrNoCard,
+		ErrVisitorsPending, ErrNoStaff, ErrNotImplemented,
 		OptHire, OptKeepCard, OptReject, OptRaiseAccept, OptRaiseRefuse, OptPoachRetain, OptPoachFarewell,
 		OptTopKeep, OptTopRelease, OptUnionNegotiate, OptUnionResist, OptConfirm, OptOK,
 	}
-	for _, k := range errKeys {
+	for _, k := range append(errKeys, LineKeys()...) {
 		if c.Lines[k] == "" {
 			t.Errorf("lines.json 缺少 %s", k)
 		}

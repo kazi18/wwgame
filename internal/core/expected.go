@@ -58,6 +58,7 @@ type Fixture struct {
 	StartGold    float64        `json:"startGold"`
 	BaseTraffic  float64        `json:"baseTraffic"`
 	CalendarNews bool           `json:"calendarNews"`
+	LockedDrinks []Drink        `json:"lockedDrinks"` // 始终不解锁的饮品（3.14；对账夹具为 coldbrew）
 	AllOnShift   bool           `json:"allOnShift"`
 	StartDogs    []FixtureDog   `json:"startDogs"`
 	Schedule     []FixtureEvent `json:"schedule"`

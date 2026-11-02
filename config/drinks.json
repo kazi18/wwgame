@@ -4,5 +4,5 @@
   { "id": "latte",      "nameKey": "drink.latte",      "cost": 8,  "price": 25, "baseTime": 6, "orderWeight": 30, "unlockWeek": 1 },
   { "id": "cappuccino", "nameKey": "drink.cappuccino", "cost": 8,  "price": 25, "baseTime": 6, "orderWeight": 20, "unlockWeek": 2 },
   { "id": "mocha",      "nameKey": "drink.mocha",      "cost": 10, "price": 30, "baseTime": 6, "orderWeight": 10, "unlockWeek": 4 },
-  { "id": "coldbrew",   "nameKey": "drink.coldbrew",   "cost": 12, "price": 38, "baseTime": 8, "orderWeight": 10, "unlockWeek": null }
+  { "id": "coldbrew",   "nameKey": "drink.coldbrew",   "cost": 12, "price": 38, "baseTime": 8, "orderWeight": 10, "unlockWeek": 6 }
 ]

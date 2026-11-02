@@ -1,4 +1,4 @@
-# 《喵老板的汪汪咖啡馆》开发规格书 · v2.1（AI 实现用）
+# 《喵老板的汪汪咖啡馆》开发规格书 · v2.2（AI 实现用）
 
 > **项目名**：`wwgame`　**游戏名**：喵老板的汪汪咖啡馆
 > **目标平台**：微信小游戏（主）+ Windows 桌面 demo（测试用）
@@ -45,6 +45,7 @@
 
 | 版本 | 变化 |
 |---|---|
+| v2.2 | **人事规则重写**（3.8）：编制全程固定 5、名片夹固定 5，开局 1 只狗；面试改为"从第 2 天起每天早晨按概率判定，每天最多 1 位"，编制满了也照常面试；名片 = 该狗的完整档案（同一个 `DogID`，邀请入职后属性、性格完全一致）；新增 `discardCard`（随时丢弃名片）；所有入职途径统一走 `joinDog`。**扩店删除**（冷萃改为第 6 周解锁），`ShopLevel`、`expandShop`、condition 键 `shopLevel` 一并删除。`inviteCard` 改用 `CardDogID` 定位。周结算第 8 步改为空步。验收 #18 重写，新增 #21–#25。迁移见 7.8 第二段提示词 |
 | v2.1 | **逻辑语言从 C++17 改为 Go 1.24**：微信端用 wasip1 reactor（`go:wasmexport`），Windows 端用 Ebitengine；构建改为 `go run ./tools/build`，不再需要 CMake、Visual Studio、emsdk、Node.js；确定性规则新增 Go 特有的 map 遍历与 FMA 约束（2.7）；新增门禁 B-8（每帧堆分配） |
 | v2.0 | **技术栈从 TypeScript + React 改为 C++17 全栈 + 微信小游戏 / Windows 双平台**（第 2 节）。文档按"给 AI 实现"重排：规则合并为单一来源（第 3 节），设计背景移入附录 A。音效延后。验收用例新增 #19–#20，新增构建门禁 B-1–B-7。开发阶段重排为 S0–S10 |
 | v1.1 | 像素风柜台第一视角；一天流程改为"账本 → 晨报 → 访客 → 排班 → 开店 → 打烊"；面试分散到各天早晨 + 识人线索 |
@@ -89,7 +90,7 @@
 |---|---|
 | 员工 | 8 品种、5 性格、心情、忠诚、按饮品的熟练度 |
 | 经营 | 6 款固定售价饮品；按狗分配客人、单独记业绩 |
-| 人事 | 编制 4 → 6、名片夹与意向度、裁员赔偿、挖角、销冠跳槽、狗狗工会 |
+| 人事 | 编制固定 5（开局 1 只）、每日概率面试、名片夹 5 张与意向度、裁员赔偿、挖角、销冠跳槽、狗狗工会 |
 | 晨报与事件 | 3 类标签、紧张度、11 条品种新闻、20 条事件、2 条事件链 |
 | 界面 | 昨日账本、汪汪晨报、柜台访客、员工列表、识狗手册、结算页 |
 | 平台 | 微信小游戏（横屏）、Windows 桌面 demo |
@@ -104,6 +105,7 @@
 | 传闻标签、电台难度选择、小费、指名排队 | 删除 / 延后 |
 | 事件链「对面的猫咖」「灰帽投资人」 | 延后 |
 | **贷款** | 延后。经营危机只有"缩短营业"（3.13） |
+| **扩店** | 删除（v2.2）。编制与名片夹全程固定 5，不存在店铺等级；冷萃按周数解锁（3.4） |
 | 店内全景视角、顾客落座、讨价还价 | 延后。首版只做柜台第一视角 |
 | **音效与音乐** | 延后（v2.0 新增）。代码里不出现音频接口 |
 | 多人、社交、排行榜、分享、广告、内购、登录 | 延后。首版不调用任何微信开放能力（存档用本地存储） |
@@ -415,12 +417,12 @@ morning ──openShop──▶ open ──finishDay──▶ evening ──next
 
 | 阶段 | 允许的操作（4.2） | 推进条件 |
 |---|---|---|
-| `morning` | `answer`、`hire`、`keepCard`、`rejectApplicant`、`setShift`、`investigate`、`fire`、`inviteCard`、`expandShop`、`openShop` | `openShop`：`when=morning` 且 `mandatory` 的访客全部已答复，且至少 1 只狗上班 |
-| `open` | `finishDay` | `openShop` 时已一次算完全天营业，结果在 `today`（含动画用的 `timeline`） |
-| `evening` | `answer`、`nextDay` | `nextDay`：`when=evening` 的访客全部已答复 |
+| `morning` | `answer`、`hire`、`keepCard`、`rejectApplicant`、`setShift`、`investigate`、`fire`、`inviteCard`、`discardCard`、`openShop` | `openShop`：`when=morning` 且 `mandatory` 的访客全部已答复，且至少 1 只狗上班 |
+| `open` | `finishDay`、`discardCard` | `openShop` 时已一次算完全天营业，结果在 `today`（含动画用的 `timeline`） |
+| `evening` | `answer`、`discardCard`、`nextDay` | `nextDay`：`when=evening` 的访客全部已答复 |
 | `ended` | 无 | |
 
-- 新录用 / 邀请成功的狗**第二天**开始上班；扩店第二天生效；裁员当场生效。
+- 新录用 / 邀请成功的狗**第二天**开始上班；裁员当场生效，编制当场空出。
 - **不存在"离开阶段时自动按默认结算"**。`default` 只在两种情况下使用：玩家选了带 `isDefault` 的选项（如「请回」）；访客被顺延到过期（3.10）。
 - 狗在周中辞职，编制当场空出，第二天早晨起可补人。
 
@@ -444,7 +446,7 @@ morning ──openShop──▶ open ──finishDay──▶ evening ──next
 | 5 | 重算所有狗的 `expectedWage`；忠诚变化（3.7）；生成加薪请求访客（3.8） |
 | 6 | 判定销冠跳槽、工会怒气 ≥ 100，满足的生成访客（3.8） |
 | 7 | 按周数解锁饮品（3.4） |
-| 8 | 生成下一周的面试者并分配到达日（3.8） |
+| 8 | 空步（v2.2 起面试者改为每天早晨生成，见 3.8）。保留编号，`step08` 为空函数，避免后续步骤改号 |
 | 9 | 危机检查（3.13），进入危机时生成会计访客 |
 | 10 | 生成周报存入 `history`；判定结局（3.13） |
 
@@ -496,7 +498,7 @@ morning ──openShop──▶ open ──finishDay──▶ evening ──next
 | `latte` | 拿铁 | 8 | 25 | 6 | 30 | 1 |
 | `cappuccino` | 卡布奇诺 | 8 | 25 | 6 | 20 | 2 |
 | `mocha` | 摩卡 | 10 | 30 | 6 | 10 | 4 |
-| `coldbrew` | 冷萃 | 12 | 38 | 8 | 10 | `null`（扩店后解锁） |
+| `coldbrew` | 冷萃 | 12 | 38 | 8 | 10 | 6【默认】 |
 
 - 点单只在**已解锁**饮品之间按权重比例抽取。
 - **升星**：按饮品分别累计。`cups[d]` 达到 60 时升到 2★，达到 120 时升到 3★（`cfg:balance.starCups = [60, 120]`）。
@@ -567,14 +569,23 @@ for i in 1..customers:
 
 ### 3.8 人事
 
-**编制**（`cfg:balance.staffCap = [4, 6]`、`cardCap = [3, 5]`，下标为 `shopLevel − 1`）
+**编制与名片夹**（全程固定，不随任何条件变化）
 
-**面试者生成**（周结算第 8 步；`CreateGame` 时生成第 1 周的面试者，到达日限定第 2–7 天）
+| 项 | 值 | 说明 |
+|---|---|---|
+| 员工上限 | 5（`cfg:balance.staffCap`） | `len(Dogs) ≤ 5` 是全局不变式。请假、调查中、`startsDay > day`（已录用未上岗）的狗**都占编制** |
+| 名片上限 | 5（`cfg:balance.cardCap`） | `len(Cards) ≤ 5` 是全局不变式 |
+| 开局员工 | 1 只（3.13） | |
+
+**面试者生成**（每天早晨生成访客队列时判定，3.10）
 
 | 项 | 规则 |
 |---|---|
-| 人数 | 每周 2–4 人，等概率 |
-| 到达日 | 该周第 1–7 天中随机（第 1 周为 2–7），同一天最多 2 位 |
+| 触发 | 从**第 2 天**起，每天早晨掷一次：`rng() < 0.5`（`cfg:balance.applicantChance`【默认】）→ 当天来 1 位面试者。**每天最多 1 位**。第 1 天不判定 |
+| 不受编制影响 | 员工已满 5 只、名片也满 5 张时**照常判定、照常上门** |
+| 不掷骰的唯一情况 | 当天早晨的访客队列（顺延的旧访客 + 周结算生成的访客）已满 `maxVisitors`。此时**不调用 rng**，当天没有面试者 |
+| ID | 生成时立即分配 `DogID = NextDogID++`。之后收名片、录用、邀请**全程沿用这个 ID** |
+| 停留 | 只在当天早晨作为访客出现，`Mandatory = true`；**不顺延、不跨天**。被答复后从 `Applicants` 移除 |
 | 品种 | 按当前人气 `p` 加权抽取 |
 | 性格 | 5 种等概率；金毛先以 50% 概率直接定为 `eq_high` |
 | 表面性格 | 玻璃心 → `refined`，阴险 → `shrewd`，其余如实 |
@@ -583,11 +594,44 @@ for i in 1..customers:
 | 名字 | 从 `config/names.json` 抽，**同局所有狗不重名**（开局狗、员工、面试者、名片、越狱狗）；池子用完时名字后加数字【默认】 |
 | 期望工资 | 按 3.5 计算（`weeksEmployed = 0`） |
 
-**面试操作**：只能在面试者到访当天早晨、它作为访客时操作。`hire`（有空编制，合同工资 = 当时 `expectedWage`，第二天上班）/ `keepCard`（名片夹未满，`intent = 100`）/ `rejectApplicant`（请回，之后不再出现）。三者都会答复掉该访客。
+**面试操作**：只能在面试者到访当天早晨、它作为访客时操作。三个选项**始终显示**，不可用的置灰并显示 `CanDo` 原因；三者都会答复掉该访客。
+
+| 操作 | 前置条件 | 结果 |
+|---|---|---|
+| `hire` 录用 | `len(Dogs) < 5` | 走 `joinDog`（见下），第二天上班 |
+| `keepCard` 收名片 | `len(Cards) < 5` | 追加一张名片 `{Dog: 面试者的完整 Dog, Intent: 100, KeptDay: day}`，排在名片夹末尾 |
+| `rejectApplicant` 请回 | 无 | 它离开，之后不再出现 |
+
+| 当前状态 | 可选操作 |
+|---|---|
+| 员工 < 5 | 录用 / 收名片（名片 < 5 时）/ 请回 |
+| 员工 = 5，名片 < 5 | 收名片 / 请回 |
+| 员工 = 5，名片 = 5 | **只能请回** |
+
+**名片 = 该狗的完整档案**
+
+- 名片保存的是面试者的**完整 `Dog` 记录**，不是摘要：`ID`、名字、品种、真实性格 `Trait`、表面性格 `Shown`、会做的饮品、每款星级、`Tell`，与面试时**逐字段相同**。
+- 名片在夹子里期间这些字段**冻结**：不升星、不改性格、不改名字。只有 `Intent` 会变（见下）。期望工资是派生值（3.5），名片夹里显示的期望工资按**当前**人气实时算。
+- 名片用 `DogID` 定位（`inviteCard`、`discardCard` 都带 `CardDogID`），**不用下标**——丢弃一张后其他名片的定位不变。
+- 名片里的狗不会再以面试者身份出现；它的名字始终占用（丢弃后也不回收，保证同局不重名）。
 
 **名片意向度**（周结算第 3 步）：每周 −15（`intentWeekly`）；该品种 `m ≥ 1.3` 时再 −10（`intentHot`）；店里发生罢工或"裁员不赔"时一次性 −20（`intentScandal`）；降到 0 名片作废（账本 notes 记一笔）。
 
-**邀请名片**（`inviteCard`，有空编制）：`rng() × 100 < intent` → 入职，合同工资按当时 `expectedWage`，第二天上班；否则名片作废。
+**邀请名片**（`inviteCard`，早晨，`len(Dogs) < 5`）：`rng() × 100 < intent` → 走 `joinDog`，入职的就是名片里那只狗（同一 `ID`、全部冻结字段原样带入），名片移除；否则它拒绝，名片作废（账本 notes 记一笔）。
+
+**丢弃名片**（`discardCard`，`morning` / `open` / `evening` 均可）：直接移除该名片，**无任何其他影响**（不扣金币、不影响其他名片意向度、不加工会怒气）。二次确认只在界面层做（5.3），core 收到即执行。
+
+**入职统一规则 `joinDog(dog)`**（录用、邀请名片、事件招到的狗**必须**都走这一个函数，不得各写一套）
+
+```
+前置：len(Dogs) < staffCap（调用方已用 CanDo 或下面的兜底保证）
+dog.Mood = startMood；dog.Loyalty = startLoyalty；dog.ContractWage = 当时 expectedWage
+dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清零
+保留：ID、Name、Breed、Trait、Shown、Drinks、Stars、Tell（来自面试者或名片，原样不变）
+追加到 Dogs 末尾
+```
+
+**事件招人时编制已满的兜底**（`door_shiba` 的"门神"、越狱狗"劝它自首"后归来）：员工 < 5 → `joinDog`；员工 = 5 且名片 < 5 → 自动收成名片（`Intent = 100`，账本 notes 记一笔）；两者都满 → 它离开，账本 notes 记一笔。
 
 **加薪请求**（周结算第 5 步）：`expectedWage > contractWage × 1.05`（`raiseThreshold`）时生成访客「它想加薪」：同意 → `contractWage = expectedWage`；拒绝（默认）→ 忠诚 −15。
 
@@ -598,8 +642,6 @@ for i in 1..customers:
 **销冠跳槽**（周结算第 6 步）：本周个人营收第 1 且 `m ≥ 1.3` → 访客「猎头来挖销冠」：合同工资 +20% 留下 / 放走（默认）。
 
 **狗狗工会**：怒气 ≥ 100 → 访客「工会代表」：谈判（所有合同工资提到 ≥ 期望工资，怒气清零，永久客流 ×1.1，设 `flag.good_shop`）/ 硬扛（默认，接下来 3 天罢工停业：`openShop` 后客流为 0；怒气降到 50；触发意向度 −20）。
-
-**扩店**（`expandShop`，早晨，`gold ≥ 3000` 且 `shopLevel = 1`）：扣 3000（`expandCost`），第二天生效：编制 4 → 6、名片夹 3 → 5、解锁冷萃。
 
 ### 3.9 阴险狗、玻璃心与识人线索
 
@@ -646,10 +688,11 @@ for i in 1..customers:
 **访客队列（每天早晨生成）**
 
 ```
-顺序 = 顺延的旧访客 → 周结算生成的访客 → 今天到达的面试者 → 今天抽到的带 options 的机会 / 预警事件
+顺序 = 顺延的旧访客 → 周结算生成的访客 → 今天的面试者（0 或 1 位，按 3.8 判定）→ 今天抽到的带 options 的机会 / 预警事件
 每天最多 3 位 when=morning 的访客（cfg:ui.maxVisitors）；第 4 位起顺延到第二天
+前两类已占满 3 位时，当天不做面试判定（不调用 rng，3.8）
+面试者永不顺延：它要么当天上门，要么当天不生成
 顺延的事件访客若已过期（expiresDay < 今天）：按 default 结算，账本 notes 记一笔，不再上门
-面试者被顺延时 arrivalDay 改为第二天；跨周仍未上门则作废
 ```
 
 ### 3.11 新闻乘数
@@ -697,7 +740,7 @@ for i in 1..customers:
 | `dogStat` | `target`（`all` / `random` / `selected` / `top`）、`stat`（`mood` / `loyalty` / `attr` / `speed`）、`delta` 或 `mul`、可选 `days` | 改狗属性 |
 | `gold` | `value` | 一次性加减金币（计入 `today.eventGold`） |
 
-**condition**（只允许这些键，全部为"与"；未知键 `ValidateConfig` 报错）：`weekGte`、`weekLte`、`anyDogLoyaltyLt`、`hasDrink`、`shopLevel`、`flag`、`notFlag`、`minStaff`。
+**condition**（只允许这些键，全部为"与"；未知键 `ValidateConfig` 报错）：`weekGte`、`weekLte`、`anyDogLoyaltyLt`、`hasDrink`、`flag`、`notFlag`、`minStaff`。（v2.2 删除 `shopLevel`）
 
 **判定型选项**：`check: { stat: attr | avgStar | shiftAvgStar, gte: N }`，配合 `pass` / `fail` 效果列表；`attr`、`avgStar` 取 `answer.dogId` 指定的狗（选项 `needDog: true`），`shiftAvgStar` 取当天当班狗平均星级。
 
@@ -721,14 +764,14 @@ for i in 1..customers:
 | `EVT_ROMANCE` | info | 办公室恋情 | scripted `romance`：两只狗同班时速度 ×1.15；之后 30% 分手，两只心情 −40 |
 | `EVT_NAP` | info | 猫老板打盹被拍上新闻 | trafficMul 1.1，2 天 |
 | `EVT_SQUIRREL` | info | 松鼠出没 | 当天全员 speed ×0.8 |
-| `EVT_DOOR_SHIBA` | opportunity | 门口的神秘柴犬 | scripted `door_shiba`：连续 7 天出现，第 7 天「给它一碗水」→ 招到隐藏员工"门神"（忠诚 100） |
+| `EVT_DOOR_SHIBA` | opportunity | 门口的神秘柴犬 | scripted `door_shiba`：连续 7 天出现，第 7 天「给它一碗水」→ 招到隐藏员工"门神"（忠诚 100）；入职按 3.8「事件招人时编制已满的兜底」 |
 | `EVT_NONE` | info | 无事件 | 无（只参与资讯抽取） |
 
 **事件链**
 
 | 链 | 入口 | 发展 | 结局（访客选项） |
 |---|---|---|---|
-| 越狱狗 `jailbreak` | 第 3–6 周的某次周结算，若未设 `flag.jailbreak_seen`，25% 概率加入一位特殊面试者：品种随机、劳模、会全部已解锁饮品且全 3★、期望工资 × 0.4；录用时设 `jailbreak_hired` 与 `jailbreak_week` | 第 `jailbreak_week + 2..4` 周某天，晨报"警方寻找走失嫌疑犬"，警犬上门 | 包庇（默认：之后 30% 概率被查，罚 500）/ 举报（+300 悬赏，它离开）/ 劝它自首（离开 2 周后回来，忠诚 100）。罚款、悬赏、离开周数均为【默认】 |
+| 越狱狗 `jailbreak` | 第 3–6 周，某天早晨面试判定命中（3.8）且未设 `flag.jailbreak_seen` 时，以 8%（`cfg:balance.jailbreakChance`【默认】）概率把当天的面试者换成这位特殊面试者（同样只占当天 1 个面试名额）：品种随机、劳模、会全部已解锁饮品且全 3★、期望工资 × 0.4；录用时设 `jailbreak_hired` 与 `jailbreak_week` | 第 `jailbreak_week + 2..4` 周某天，晨报"警方寻找走失嫌疑犬"，警犬上门 | 包庇（默认：之后 30% 概率被查，罚 500）/ 举报（+300 悬赏，它离开）/ 劝它自首（离开 2 周后回来，忠诚 100；离开期间不占编制，回来时按 3.8「事件招人时编制已满的兜底」）。罚款、悬赏、离开周数均为【默认】。越狱狗被收成名片时**不设** `jailbreak_hired`，链条暂停；之后通过 `inviteCard` 入职时才设 `jailbreak_hired`，`jailbreak_week` = 入职当周；名片被丢弃或作废则链条结束 |
 | 狗狗工会 `union` | 裁员不赔，或有狗合同工资 < 期望 × 80%（怒气累积，3.7、3.8） | 怒气每满 50 上一次晨报传单【默认】 | 怒气 ≥ 100 时工会代表上门（3.8） |
 
 ### 3.13 开局、经济、危机与结局
@@ -740,10 +783,11 @@ for i in 1..customers:
 | 资金 | 1000（`startGold`） |
 | 种子 | 开局页输入整数；留空时界面用当前时间生成（只在 app 层，core 只接收结果） |
 | 员工 | 1 只，品种按 `p` 加权、性格与名字按 3.8 规则随机；会浓缩、美式、拿铁，全 1★（泰迪套用品种特点） |
-| 第 1 周面试者 | 按 3.8 生成，到达日 2–7 |
+| 名片夹 | 空 |
+| 面试 | 第 1 天没有面试者；从第 2 天起每天早晨按 3.8 判定 |
 | 第 1 天早晨 | 不显示账本，改为「开业须知」 |
 
-**金币进出**：进账 = 饮品营收、💡 事件奖励；支出 = 工资（周结算）、饮品成本、裁员赔偿、⚠️ 事件损失、事件选项花费、扩店。
+**金币进出**：进账 = 饮品营收、💡 事件奖励；支出 = 工资（周结算）、饮品成本、裁员赔偿、⚠️ 事件损失、事件选项花费。
 
 **经营危机**：周结算后 `gold < 0` → 设 `crisis = {weeksLeft: 2}`，第二天早晨会计猫头鹰上门（唯一选项「确认」）：接下来 14 天营业时长 ×0.75、所有合同工资 ×0.85、每只狗忠诚 −10。之后每次周结算 `weeksLeft − 1`；期间 `gold ≥ 0` 则解除。连续 2 次周结算仍 `gold < 0` → `ended`（结局 `bankrupt`："猫老板回老家了"）。
 
@@ -762,6 +806,7 @@ for i in 1..customers:
 第 w 周工资    = 用第 w 周的 m 与星级算出的 expectedWage（weeksEmployed = w − 1）；不走合同工资与加薪
 新闻 m         = 夹具在第 w 周第 1 天设置，holdDays = 7，本周结算时开始回落
 节日新闻       = 由夹具 calendarNews 决定（对账夹具为 false）
+饮品解锁       = 夹具的 lockedDrinks 中的饮品始终不解锁（对账夹具为 ["coldbrew"]，与 Excel 一致；v2.2 冷萃改为第 6 周解锁后必须这样，否则 #10 对不上）
 ```
 
 ---
@@ -808,8 +853,8 @@ type Dog struct {
 	AttrMods, SpeedMods []Mod
 }
 
-type Applicant struct { Dog Dog; ArrivalDay int32; Tell string }
-type Card struct { Dog Dog; Intent int32 }
+type Applicant struct { Dog Dog; Tell string }               // 只存当天的面试者，最多 1 个（3.8）
+type Card struct { Dog Dog; Intent int32; KeptDay int32 }   // Dog 是面试时的完整记录，ID 不变、字段冻结（3.8）
 
 type Visitor struct {
 	ID        uint32
@@ -856,10 +901,9 @@ type GameState struct {
 	Phase     Phase
 	Day, Week int32
 	Gold      float64
-	ShopLevel int32
-	Dogs       []Dog
-	Cards      []Card
-	Applicants []Applicant
+	Dogs       []Dog                                        // len ≤ staffCap(5)，不变式
+	Cards      []Card                                       // len ≤ cardCap(5)，不变式；按收下顺序
+	Applicants []Applicant                                  // len ≤ 1；只在当天早晨非空
 	Visitors   []Visitor                                    // 今天还没答复的访客，按上门顺序
 	BreedM     map[Breed]BreedNews                          // 遍历时先 sortedKeys（D-5）
 	LastHotBreed Breed                                      // "" = 无
@@ -890,7 +934,7 @@ type Action struct {
 	Option         string   // answer
 	DogID          uint32   // answer（needDog）/ setShift / investigate / fire
 	ApplicantDogID uint32   // hire / keepCard / rejectApplicant
-	CardIndex      int32    // inviteCard
+	CardDogID      uint32   // inviteCard / discardCard（按 DogID 定位，不用下标）
 	Flag           bool     // setShift：true = 上班；fire：true = 赔偿
 }
 ```
@@ -904,8 +948,8 @@ type Action struct {
 | `setShift` | morning | 狗存在；请假或调查中的狗不能设为上班（`err.on_leave`）；`startsDay > day` 的狗不能上班（`err.not_started`） |
 | `investigate` | morning | 3 个前兆都满足（`err.no_evidence`） |
 | `fire` | morning | 狗存在；至少保留 1 只（`err.last_dog`） |
-| `inviteCard` | morning | 名片存在；有空编制 |
-| `expandShop` | morning | `shopLevel == 1`（`err.already_expanded`）；`gold ≥ 3000`（`err.no_money`） |
+| `inviteCard` | morning | 名片存在（`err.no_card`）；`len(Dogs) < 5`（`err.staff_full`） |
+| `discardCard` | morning / open / evening | 名片存在（`err.no_card`） |
 | `openShop` | morning | 早晨必答访客已答复（`err.visitors_pending`，变量 `n`）；至少 1 只上班（`err.no_staff`） |
 | `finishDay` | open | — |
 | `nextDay` | evening | 晚间访客已答复（`err.visitors_pending`） |
@@ -960,12 +1004,12 @@ type Action struct {
 ### 4.5 存档格式
 
 ```json
-{ "version": 2, "game": { ...ToJSON(GameState)... }, "ui": { "ledgerSeenDay": 12, "newsSeenDay": 12, "grain": true } }
+{ "version": 3, "game": { ...ToJSON(GameState)... }, "ui": { "ledgerSeenDay": 12, "newsSeenDay": 12, "grain": true } }
 ```
 
 - 由 app 层组装：`game` 来自 `core.ToJSON`，`ui` 是不影响规则的界面状态（账本 / 晨报看过没有、颗粒质感开关）。
 - 整个字符串只含 ASCII，长度 < 512KB（#19）。
-- `version` 不匹配时丢弃存档、回到开局页，不做迁移。
+- `version` 不匹配时丢弃存档、回到开局页，不做迁移。（v2.2 起为 3：删除 `ShopLevel`、`Applicant.ArrivalDay`，`Card` 新增 `KeptDay`）
 - 写存档时机：每次 `Apply` 成功后标记为待写，平台层在下一帧写入。
 
 ---
@@ -996,9 +1040,9 @@ type Action struct {
 │  面试时简历小卡 220,30,96,110                  │ 今日事项 320,154,160,60   │
 ├──────────────────────────────────────────────┼───────────────────────────┤
 │ 对话框 0,190,320,80                           │ 行动区 320,214,160,56     │
-│  名牌 + 3 行台词 + 最多 3 个选项按钮（横排）    │  名片夹/手册/店铺 + 主按钮 │
+│  名牌 + 3 行台词 + 最多 3 个选项按钮（横排）    │  名片夹/手册 + 主按钮      │
 └──────────────────────────────────────────────┴───────────────────────────┘
-弹窗（账本 / 晨报 / 员工详情 / 名片夹 / 识狗手册 / 店铺 / 设置 / 结算）：居中 240×180，背景压暗 50%
+弹窗（账本 / 晨报 / 员工详情 / 名片夹 / 识狗手册 / 设置 / 结算 / 丢弃名片确认）：居中 240×180，背景压暗 50%
 ```
 
 调试：Windows 按 `F1` 或启动参数 `--show-regions`，每个区域画 1 像素框并标出 `x,y,w,h`。
@@ -1009,16 +1053,15 @@ type Action struct {
 |---|---|---|
 | 顶栏 | 「第 X 周 · 周 X（第 N 天）」、阶段（早晨 / 营业中 / 打烊）、金币（变化时滚动）、齿轮 | 齿轮 → 设置：颗粒质感开关、新游戏（二次确认） |
 | 柜台场景 | 早晨：当前访客站在柜台前；营业：小客人进门 → 走到吧台 → 狗出品 → 头顶飘 `+25`；打烊：画面变暗 | 点击场景无反应 |
-| 员工列表 | 标题「员工 3/4」；每行：16×16 头像、名字（≤ 3 字）、状态（上班薄荷 / 休息灰 / 请假红）、心情条 24×3（< 30 变红）、6 个 8×8 饮品格（不会做 = 灰框；1★ / 2★ / 3★ = 奶油 / 焦糖 / 金） | 早晨点名字 = `setShift` 切换；点头像 = 员工详情（性格（表面）、合同工资、期望工资、忠诚、本周杯数、人效比、投诉数、「调查」「裁员」按钮） |
+| 员工列表 | 标题「员工 n/5」（开局 1/5）；最多 5 行，空位显示虚线框「空位」；每行：16×16 头像、名字（≤ 3 字）、状态（上班薄荷 / 休息灰 / 请假红）、心情条 24×3（< 30 变红）、6 个 8×8 饮品格（不会做 = 灰框；1★ / 2★ / 3★ = 奶油 / 焦糖 / 金） | 早晨点名字 = `setShift` 切换；点头像 = 员工详情（性格（表面）、合同工资、期望工资、忠诚、本周杯数、人效比、投诉数、「调查」「裁员」按钮） |
 | 今日事项 | 晨报条目（📰 蓝 / 💡 金 / ⚠️ 红，一行一条，超出截断）+「访客 1/3」 | 点条目 = 重开晨报 |
-| 对话框 | 名牌（如「小柴 · 面试」）；台词打字机效果；面试者的小动作单独一行灰字；选项按钮最多 3 个 | 点对话框 = 立即显示全文；点选项 = `answer` 或面试操作；没有访客时显示猫老板的一句闲话 |
-| 行动区 | 小按钮：名片夹（2/3）、识狗手册、店铺；主按钮：早晨「开店」/ 营业「×1 ×2 ×4 跳过」/ 打烊「进入下一天」 | 主按钮不可点时，下方显示 `CanDo` 返回的原因文本 |
+| 对话框 | 名牌（如「小柴 · 面试」）；台词打字机效果；面试者的小动作单独一行灰字；选项按钮最多 3 个。面试者固定 3 个按钮「录用」「收名片」「请回」，不可用的置灰，下方一行显示 `CanDo` 原因（如「员工已满 5/5」「名片夹已满 5/5」） | 点对话框 = 立即显示全文；点选项 = `answer` 或面试操作；没有访客时显示猫老板的一句闲话 |
+| 行动区 | 小按钮：名片夹（n/5）、识狗手册；主按钮：早晨「开店」/ 营业「×1 ×2 ×4 跳过」/ 打烊「进入下一天」 | 主按钮不可点时，下方显示 `CanDo` 返回的原因文本 |
 | 简历小卡 | 品种、表面性格、会做的饮品与星级、期望周薪 | — |
 | 昨日账本 | 第 1 页：客人数（流失：没人会做 x / 忙不过来 y）、营收、饮品成本、事件收支、工资（仅发薪日后）、**昨日净利**（24px）、当前金币、每只狗的杯数和营收、请假名单、notes。第 2 页（仅发薪日后）：周报、个人看板（人效比 < 2.0 标红）、排行榜（按 `boardRevenue`） | 「知道了」/ 翻页 |
 | 汪汪晨报 | 报头「汪汪晨报 · 第 N 期」、头条（品种新闻优先）、1–2 条小新闻（带标签图标）、署名「主播：鹦鹉喳喳」；无事时头条「今天风平浪静，适合晒太阳」 | 「收起」 |
-| 名片夹 | 每张：名字、品种、表面性格、技能、期望工资、意向度条 | 有空编制时「邀请」 |
+| 名片夹 | 标题「名片夹 n/5」；最多 5 张，按收下顺序排列；每张：名字、品种、表面性格、技能与星级（与面试时完全相同）、期望工资（按当前人气）、意向度条、收下于第几天 | 「邀请」（仅早晨可点，不可点时显示 `CanDo` 原因）；「丢弃」（早晨 / 营业 / 打烊都可点，先弹二次确认「丢掉 xx 的名片？丢掉后它不会再来」） |
 | 识狗手册 | 阴险、玻璃心各 3 条线索；见过的显示文本，没见过的显示「？？？」 | 翻页 |
-| 店铺 | 扩店：价格、效果、按钮（不满足时显示原因） | 「扩店」 |
 | 开局页 | 标题、种子数字键盘（0–9、清除、随机、开始）、「继续游戏」（有存档时） | 不调用系统键盘 |
 | 结算页 | 结局标题、8 周总净利、最佳员工、发生过的事件链、是否揭穿阴险狗 | 「再来一局」 |
 
@@ -1072,7 +1115,7 @@ Title ─开始─▶ [Day N 早晨]
 | `drink_<drinkId>.png` | 8×8 | 1 | 6 | 饮品图标 |
 | `ui_panel.png` | 24×24（九宫格，边 8） | 1 | 1 | 面板 / 弹窗边框 |
 | `ui_button.png` | 24×12 | 3（常态 / 按下 / 禁用） | 1 | 按钮（九宫格） |
-| `ui_icons.png` | 8×8 × 12 | 1 | 1 | 金币、心情、星、📰、💡、⚠️、齿轮、名片、手册、店铺、锁、箭头 |
+| `ui_icons.png` | 8×8 × 12 | 1 | 1 | 金币、心情、星、📰、💡、⚠️、齿轮、名片、手册、垃圾桶（丢弃名片）、锁、箭头 |
 | `paper_news.png` / `paper_ledger.png` | 240×180 | 1 | 2 | 晨报、账本底图 |
 
 `tools/packassets`：检查尺寸与帧数；所有不透明像素必须是 5.5 的 16 色之一（否则报错并列出坐标）；输出 4 位索引图集。
@@ -1138,13 +1181,18 @@ Title ─开始─▶ [Day N 早晨]
 | 15 | `go run ./tools/checkrules`（验收测试里用 `os/exec` 调用） | 通过（规则见 6.3 的 B-7） |
 | 16 | `morning` 还有必答访客时发 `openShop`；`evening` 还有晚间访客时发 `nextDay` | 都返回 `err.visitors_pending`，状态不变；答复完后成功 |
 | 17 | 从第 1 天跑到第 7 天 `evening`，发 `nextDay` | 进入第 8 天 `morning`；`yesterday.wages` = 第 1 周 Σ`contractWage`；`gold` 已扣；`history` 多 1 条 |
-| 18 | 某面试者 `arrivalDay = 3` | 只在第 3 天早晨出现在 `visitors`；`rejectApplicant` 后之后都不出现；任何一天早晨 `when=morning` 的访客 ≤ 3 |
+| 18 | 固定种子 1–20，每天对面试者选"请回"，跑满 56 天 | 第 1 天没有面试者；每天早晨面试者 ≤ 1 位；面试者只在当天出现、次日 `Applicants` 为空；任何一天早晨 `when=morning` 的访客 ≤ 3；在"顺延 + 周结算访客 < 3"的天数里，出现面试者的比例在 0.5 ± 0.05 |
 | 19 | 种子 1–20 各跑 8 周（`AdvanceDay`） | 全程不 panic；存档 JSON 全是 ASCII，长度 < 512KB |
 | 20 | `ValidateConfig(正式配置)`；再注入一个未知 condition 键 | 前者返回空；后者返回包含该键名的错误 |
+| 21 | `CreateGame(seed=任意)` | `len(Dogs) = 1`；`len(Cards) = 0`；`len(Applicants) = 0`；GameState 里没有 `ShopLevel` 字段；`staffCap = cardCap = 5` |
+| 22 | 构造：员工 5 只、名片 2 张，当天有面试者 X（阴险，表面 `shrewd`） | `CanDo(hire)` = `err.staff_full`；`keepCard` 成功；新名片的 `Dog` 与 X **逐字段相等**（`reflect.DeepEqual`，含 `ID`、`Trait`、`Shown`、`Stars`、`Tell`）；`len(Cards) = 3` |
+| 23 | 构造：员工 5 只、名片 5 张，当天有面试者 | `hire` = `err.staff_full`；`keepCard` = `err.cards_full`，两者状态均不变；`rejectApplicant` 成功；之后 `openShop` 成功 |
+| 24 | 构造：员工 4 只，名片里有 X（intent 100）；`inviteCard{CardDogID: X.ID}` | 成功；次日 `Dogs` 里有 `ID = X.ID` 的狗，其 `Name`、`Breed`、`Trait`、`Shown`、`Drinks`、`Stars`、`Tell` 与名片一致；`HiredWeek` = 当周、`StartsDay` = 次日；`len(Cards)` −1；员工满 5 时同一操作返回 `err.staff_full` |
+| 25 | 名片 3 张 A、B、C：在 `evening` 丢弃 B；再对 B 发 `discardCard` 和 `inviteCard`；`ended` 阶段发 `discardCard`；另跑种子 1–20 共 56 天（`AdvanceDay`） | 丢弃后剩 A、C 且顺序不变，金币 / 意向度 / 工会怒气不变；再操作 B 返回 `err.no_card`；`ended` 返回 `err.wrong_phase`；全程每天都满足 `len(Dogs) ≤ 5`、`len(Cards) ≤ 5`，B 的名字之后没有再出现在任何面试者身上 |
 
 ### 6.2 Excel 对账夹具（`tests/fixtures/excel_8w.json`）
 
-**配置**：`startDogs` = 4 只：泰迪·劳模、田园犬·佛系、柴犬·高情商、短毛腊肠·阴险（表面 `shrewd`）；每只会浓缩、美式、拿铁，全 1★（不套用泰迪特点）；心情 / 忠诚 70 / 60；`hiredWeek = 1`。全员每天上班；开局资金 1000；`baseTraffic = 7.2`；`calendarNews = false`；其余取默认。
+**配置**：`startDogs` = 4 只：泰迪·劳模、田园犬·佛系、柴犬·高情商、短毛腊肠·阴险（表面 `shrewd`）；每只会浓缩、美式、拿铁，全 1★（不套用泰迪特点）；心情 / 忠诚 70 / 60；`hiredWeek = 1`。全员每天上班；开局资金 1000；`baseTraffic = 7.2`；`calendarNews = false`；`lockedDrinks = ["coldbrew"]`；其余取默认。（夹具的 4 只开局狗只用于对账，不受 3.13"开局 1 只"约束，也不经过面试）
 
 **排入的新闻与事件**（该周第 1 天生效，持续 7 天）：第 3 周 柴犬 m = 1.5；第 4 周 trafficMul 0.8；第 5 周 泰迪 m = 0.6；第 6 周 trafficMul 1.25。
 
@@ -1263,7 +1311,7 @@ Title ─开始─▶ [Day N 早晨]
 | S0 | 仓库骨架、配置文件、**先写全部验收测试** | 能编译；配置一致性测试通过；20 条验收测试都存在且失败（未实现）；你人工核对期望值 |
 | S1 | **双平台空壳**：渲染测试图，Windows 窗口 + 微信开发者工具都能显示和点击 | B-1、B-2、B-4、B-5、B-7 通过；M-2 中"显示与点击"部分通过 |
 | S2 | 随机数、detmath、派生公式、新闻乘数、开局 | #01–#07、#12 通过 |
-| S3 | 状态机、单日营业、周结算、人事、访客队列、存档往返 | #08、#09、#11、#13、#14、#16–#19 通过 |
+| S3 | 状态机、单日营业、周结算、人事（含每日面试、名片、`joinDog`）、访客队列、存档往返 | #08、#09、#11、#13、#14、#16–#19、#22–#25 通过 |
 | S4 | 期望值模式、`ww_sim`、跨平台哈希 | #10、B-3 通过 |
 | S5 | 事件引擎、晨报、事件访客、scripted、识人线索 | 事件单元测试、#15、#20 通过 |
 | S6 | **静态布局**（假数据，截图给你确认） | 8 张截图；你回复"布局确认" |
@@ -1291,9 +1339,9 @@ Title ─开始─▶ [Day N 早晨]
 2. 按 4.3 写 config/ 下全部手写 JSON，数值照抄第 3 节表格；lines.json 先放 4.2 表里的错误原因键和事件文本键；ui.json 放 5.2 坐标。config/embed.go：package config，//go:embed *.json。
 3. tools/names（resource/name.xml → config/names.json，规则见 4.3，挂到 //go:generate）；tools/checkrules（6.3 B-7）；tools/build（先实现 all 中的 generate、vet、test、checkrules 四步，其余步骤留 TODO 并打印"未实现"）。tools/xlsx2xml.py 保持原样。
 4. internal/core：按 4.1、4.2 写 state.go、action.go；按 2.5 写全部函数签名，函数体返回零值或 Reason{Key: "err.not_implemented"}。
-5. tests/acceptance/：把 6.1 的 20 条用例全部写好，函数名 TestA01_xxx … TestA20_xxx；tests/fixtures/excel_8w.json 按 6.2 写。
-6. internal/core/config_test.go：逐项核对 config 与第 3 节表格（品种 8、性格 5、饮品 6、新闻 11 条的每个数值）。
-门禁：go build ./... 通过；config_test 通过；20 条验收测试全部存在且失败；go run ./tools/checkrules 通过。
+5. tests/acceptance/：把 6.1 的 25 条用例全部写好，函数名 TestA01_xxx … TestA25_xxx；tests/fixtures/excel_8w.json 按 6.2 写。#22–#25 需要"构造状态"的，在 tests/acceptance/helpers_test.go 写 makeState(dogs, cards, applicant) 辅助函数，只拼装 GameState，不调用规则。
+6. internal/core/config_test.go：逐项核对 config 与第 3 节表格（品种 8、性格 5、饮品 6、新闻 11 条的每个数值；staffCap = 5、cardCap = 5、applicantChance = 0.5、冷萃 unlockWeek = 6）。
+门禁：go build ./... 通过；config_test 通过；25 条验收测试全部存在且失败；go run ./tools/checkrules 通过。
 交付时列出每条验收测试的期望值，方便我核对。
 ```
 
@@ -1322,9 +1370,9 @@ Title ─开始─▶ [Day N 早晨]
 2. core/detmath.go：DetExp、DetLog、DetPow（D-2），单元测试对比已知值，相对误差 < 1e-12。
 3. core/derive.go：avgStar、skillCoef、attr、expectedWage、serveTime（3.5）；Derived 结构给界面用。
 4. core/news.go：新闻设置、每天 HoldDaysLeft 递减、周结算回落、截断（3.11）；名片意向度周变化（3.8）；心情 / 忠诚截断工具；sortedKeys。
-5. CreateGame（3.13 开局，名字去重，第 1 周面试者）；GameState.Clone。
-不实现营业、周结算流程和事件。
-门禁：#01–#07、#12 通过；之前的门禁仍通过。
+5. CreateGame（3.13 开局：1 只狗、名片夹空、没有面试者、名字去重）；GameState.Clone。
+不实现营业、周结算流程、面试和事件。
+门禁：#01–#07、#12、#21 通过；之前的门禁仍通过。
 ```
 
 **S3 · 状态机、营业与结算**
@@ -1334,11 +1382,16 @@ Title ─开始─▶ [Day N 早晨]
 1. core/actions.go：CanDo 与 Apply，按 3.2 阶段表和 4.2 前置条件校验，错误返回 Reason，不改状态。
 2. core/day.go：早晨步骤①–⑥、openShop（3.6 逐客分配并入账、写 Timeline）、finishDay、晚间访客。
 3. core/week.go：周结算 10 步，每步一个函数，函数名带步骤号（step01PayWages …）。
-4. core/visitors.go：访客队列（3.10）：面试者按到达日上门、每日上限 3、顺延与过期、Mandatory 校验。
-5. 人事全部规则（3.8）、阴险狗与玻璃心（3.9）、危机与结局（3.13）。
+4. core/visitors.go：访客队列（3.10）：每日上限 3、事件访客顺延与过期、Mandatory 校验；面试判定（3.8：第 2 天起、每天最多 1 位、队列已满时不调用 rng、不顺延）。
+5. core/staff.go：人事全部规则（3.8）。硬性要求：
+   a. 只有一个入职函数 joinDog；hire、inviteCard、事件招人都调用它，不得另写入职逻辑。
+   b. 名片存面试者的完整 Dog，inviteCard / discardCard 按 CardDogID 查找，不用下标。
+   c. staffCap、cardCap 只从 config 读；len(Dogs) ≤ 5、len(Cards) ≤ 5 在 Apply 末尾用 debugAssertInvariants 检查（仅测试构建启用）。
+   d. 事件招人编制已满时按 3.8 的兜底：转名片 → 再满则离开。
+   阴险狗与玻璃心（3.9）、危机与结局（3.13）。
 6. AdvanceDay、core/serialize.go（ToJSON 全 ASCII、FromJSON）、StateHash。
 晨报本阶段返回空列表；事件访客留到 S5。
-门禁：#08、#09、#11、#13、#14、#16–#19 通过；另写 internal/core/week_test.go，至少覆盖：裁员不赔怒气 +40；危机后连续 2 次周结算为负进入 ended；工会硬扛 3 天客流为 0。
+门禁：#08、#09、#11、#13、#14、#16–#19、#22–#25 通过；另写 internal/core/week_test.go，至少覆盖：裁员不赔怒气 +40；危机后连续 2 次周结算为负进入 ended；工会硬扛 3 天客流为 0。
 ```
 
 **S4 · 期望值模式与跨平台哈希**
@@ -1459,8 +1512,21 @@ docs/spec.md 已升级到 v2.1：技术栈改为 Go 1.24 + 微信小游戏（was
 先不要写代码。请：
 1. 列出可以保留的文件：xlsx/、resource/、tools/xlsx2xml.py、config 下的 JSON 数据（按 spec 4.3 核对字段名）、docs/ASSUMPTIONS.md（逐条核对是否仍然适用）、assets_src/、fonts/。
 2. 列出要删除的文件：旧语言的全部源码、构建脚本与依赖清单（package.json / CMakeLists.txt 等）、旧测试（验收用例按 spec 6.1 用 Go 重写，期望值不变）。
-3. 列出新旧验收用例的对应关系（#01–#20）。
+3. 列出新旧验收用例的对应关系（#01–#25）。
 我确认清单后，从 S0 开始执行；保留的文件不要重写。
+```
+
+如果仓库已经是 Go 版（v2.1），只是要同步 **v2.2 的人事规则变更**，单独开一个会话发：
+
+```
+docs/spec.md 已从 v2.1 升级到 v2.2，变更只涉及人事规则，清单见 spec 0.4 的 v2.2 一行。这次是规格变更，tests/acceptance/ 中 #18 重写、#21–#25 新增，这 6 条以 spec 6.1 为准，其余用例的期望值不变。
+先不要写代码。请按下面的顺序列出影响清单，等我确认：
+1. config：staffCap / cardCap 从数组改为整数 5；新增 applicantChance、jailbreakChance；drinks.json 冷萃 unlockWeek = 6；删除 expandCost；tests/fixtures/excel_8w.json 加 lockedDrinks: ["coldbrew"]，RunExpected 按 3.14 读取它（保证 #10 不变）。
+2. core 要删除的：ShopLevel、expandShop 及其 Reason 键、condition 键 shopLevel、Applicant.ArrivalDay、周结算第 8 步的面试者生成（改为空函数 step08，保留编号）。
+3. core 要新增 / 修改的：每日面试判定（3.8、3.10）；Card 存完整 Dog + KeptDay；inviteCard 改用 CardDogID；新增 discardCard（morning / open / evening）；唯一入职函数 joinDog；事件招人的满员兜底（door_shiba、jailbreak）；存档 version 改为 3。
+4. app 要改的：员工列表 n/5 与空位框、名片夹 n/5 与「丢弃」二次确认、面试对话框固定 3 个按钮且置灰显示 CanDo 原因、删除店铺按钮和店铺弹窗。
+5. 测试：先写 #18、#21–#25（确认它们在旧实现上失败），再改实现。列出会受影响的已有单元测试。
+约束：不改 #18、#21–#25 以外任何验收用例的期望值；不实现 spec 没写的过渡逻辑（旧存档直接丢弃，见 4.5）；改完后 go test ./... 与 go run ./tools/checkrules 全部通过。
 ```
 
 ### 7.9 AI 生成代码的常见失败模式
@@ -1476,7 +1542,9 @@ docs/spec.md 已升级到 v2.1：技术栈改为 Go 1.24 + 微信小游戏（was
 | wasm 内存增长后画面花屏 | 玩一段时间后画面错乱 | 长时间运行 | 每帧重取 `memory.buffer`（2.9） |
 | GC 掉帧 | 营业动画周期性卡顿 | B-8；真机试玩 | 预分配缓冲；每帧分配 ≤ 20 |
 | 平台层越权 | game.js 或 cmd/wwgame 里出现绘制或规则判断 | B-7；代码审查 | 铁律 7、10 |
-| 规则写进界面 | 按钮自己判断"有没有空编制" | `internal/app` 里出现 `ShopLevel`、`staffCap` 判断 | 一律用 `CanDo` |
+| 规则写进界面 | 按钮自己判断"有没有空编制" | `internal/app` 里出现 `staffCap`、`cardCap`、`len(s.Dogs)`、`len(s.Cards)` 判断 | 一律用 `CanDo` |
+| 名片入职变成了"新狗" | 邀请后 ID / 性格 / 星级与名片不一致，或阴险狗邀请后变成劳模 | #22、#24 | 3.8：只走 `joinDog`，名片存完整 `Dog`，按 `CardDogID` 定位 |
+| 编制被绕过 | 事件招人后出现第 6 只狗 | #25 的不变式检查 | 3.8「事件招人时编制已满的兜底」 |
 | 中文写死在代码里 | 新增文字后缺字 | B-5、B-7 | 铁律 8；5.8 |
 | 画面发糊 | 文字边缘发虚 | 改窗口尺寸看边缘 | 整数倍 + 最近邻（5.1） |
 | 布局自由发挥 | 员工列表跑到左边 | 截图与 5.2 对比 | S6 先确认布局 |
@@ -1589,7 +1657,8 @@ docs/spec.md 已升级到 v2.1：技术栈改为 Go 1.24 + 微信小游戏（was
 | 宿舍 | 首版不验证"养成" |
 | 品种 20 → 8、性格 8 → 5、饮品 9 → 6 | 社牛与高情商重复；傲娇需要熟客系统；戏精与"网上走红"重复；其余放进内容更新 |
 | 熟练度 5★ → 3★ | 3 档足够区分新手和高手 |
-| 店铺星级 | 解锁改为按周数和扩店，少一套数值 |
+| 店铺星级 | 解锁改为按周数，少一套数值 |
+| 扩店（v2.2） | 编制固定 5 后扩店只剩"解锁冷萃"，3000 金币换一款 10% 点单权重的饮品不值；"满员 → 收名片 → 等时机替换"本身就是用人决策，不需要再用扩店缓解满员 |
 | 传闻标签 | 有趣但增加理解成本，等晨报验证后再加 |
 | 指名排队 | 效果与"单狗 40% 上限"重复 |
 | 贷款 | 首版危机只保留"缩短营业"，少一套还款规则 |

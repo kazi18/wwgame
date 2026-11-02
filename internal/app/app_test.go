@@ -131,7 +131,7 @@ func TestClicksAndSave(t *testing.T) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
-	if string(f["version"]) != "2" || string(f["game"]) != "null" {
+	if string(f["version"]) != "3" || string(f["game"]) != "null" {
 		t.Errorf("存档 = %s", data)
 	}
 	SaveAck()
@@ -147,7 +147,7 @@ func TestClicksAndSave(t *testing.T) {
 		t.Error("读档再存档，内容应相同")
 	}
 
-	mustInit(t, bytes.Replace(data, []byte(`"version":2`), []byte(`"version":1`), 1))
+	mustInit(t, bytes.Replace(data, []byte(`"version":3`), []byte(`"version":2`), 1))
 	if st.ui.Clicks != 0 {
 		t.Errorf("版本不符应丢弃存档，clicks = %d", st.ui.Clicks)
 	}

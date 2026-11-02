@@ -49,39 +49,31 @@ type Balance struct {
 	RageUnderpay       int32   `json:"rageUnderpay"`
 	LoyaltyRefuseRaise int32   `json:"loyaltyRefuseRaise"`
 
-	StaffCap               []int32   `json:"staffCap"`
-	CardCap                []int32   `json:"cardCap"`
-	ApplicantsMin          int32     `json:"applicantsMin"`
-	ApplicantsMax          int32     `json:"applicantsMax"`
-	ArrivalDayMin          int32     `json:"arrivalDayMin"`
-	ArrivalDayMax          int32     `json:"arrivalDayMax"`
-	FirstWeekArrivalDayMin int32     `json:"firstWeekArrivalDayMin"`
-	MaxApplicantsPerDay    int32     `json:"maxApplicantsPerDay"`
-	SkillCountMin          int32     `json:"skillCountMin"`
-	SkillCountMax          int32     `json:"skillCountMax"`
-	StarChances            []float64 `json:"starChances"`
-	IntentKeep             int32     `json:"intentKeep"`
-	IntentWeekly           int32     `json:"intentWeekly"`
-	IntentHotM             float64   `json:"intentHotM"`
-	IntentHot              int32     `json:"intentHot"`
-	IntentScandal          int32     `json:"intentScandal"`
-	RaiseThreshold         float64   `json:"raiseThreshold"`
-	FirePayMul             float64   `json:"firePayMul"`
-	RageFireNoPay          int32     `json:"rageFireNoPay"`
-	PoachLoyaltyLt         int32     `json:"poachLoyaltyLt"`
-	PoachDelayDays         int32     `json:"poachDelayDays"`
-	PoachRetainRaise       float64   `json:"poachRetainRaise"`
-	PoachRetainLoyalty     int32     `json:"poachRetainLoyalty"`
-	TopSellerM             float64   `json:"topSellerM"`
-	TopSellerRaise         float64   `json:"topSellerRaise"`
-	UnionRageTrigger       int32     `json:"unionRageTrigger"`
-	UnionTrafficMul        float64   `json:"unionTrafficMul"`
-	StrikeDays             int32     `json:"strikeDays"`
-	RageAfterStrike        int32     `json:"rageAfterStrike"`
-	UnionFlyerEvery        int32     `json:"unionFlyerEvery"`
-	ExpandCost             float64   `json:"expandCost"`
-	MaxShopLevel           int32     `json:"maxShopLevel"`
-	ExpandUnlockDrinks     []Drink   `json:"expandUnlockDrinks"`
+	StaffCap           int32     `json:"staffCap"`        // 编制，全程固定（3.8）
+	CardCap            int32     `json:"cardCap"`         // 名片夹，全程固定
+	ApplicantChance    float64   `json:"applicantChance"` // 第 2 天起每天早晨来 1 位面试者的概率
+	SkillCountMin      int32     `json:"skillCountMin"`
+	SkillCountMax      int32     `json:"skillCountMax"`
+	StarChances        []float64 `json:"starChances"`
+	IntentKeep         int32     `json:"intentKeep"`
+	IntentWeekly       int32     `json:"intentWeekly"`
+	IntentHotM         float64   `json:"intentHotM"`
+	IntentHot          int32     `json:"intentHot"`
+	IntentScandal      int32     `json:"intentScandal"`
+	RaiseThreshold     float64   `json:"raiseThreshold"`
+	FirePayMul         float64   `json:"firePayMul"`
+	RageFireNoPay      int32     `json:"rageFireNoPay"`
+	PoachLoyaltyLt     int32     `json:"poachLoyaltyLt"`
+	PoachDelayDays     int32     `json:"poachDelayDays"`
+	PoachRetainRaise   float64   `json:"poachRetainRaise"`
+	PoachRetainLoyalty int32     `json:"poachRetainLoyalty"`
+	TopSellerM         float64   `json:"topSellerM"`
+	TopSellerRaise     float64   `json:"topSellerRaise"`
+	UnionRageTrigger   int32     `json:"unionRageTrigger"`
+	UnionTrafficMul    float64   `json:"unionTrafficMul"`
+	StrikeDays         int32     `json:"strikeDays"`
+	RageAfterStrike    int32     `json:"rageAfterStrike"`
+	UnionFlyerEvery    int32     `json:"unionFlyerEvery"`
 
 	SlySteal                float64 `json:"slySteal"`
 	SlyIncite               float64 `json:"slyIncite"`
@@ -199,7 +191,7 @@ type DrinkDef struct {
 	Price       float64 `json:"price"`
 	BaseTime    float64 `json:"baseTime"`
 	OrderWeight float64 `json:"orderWeight"`
-	UnlockWeek  *int32  `json:"unlockWeek"` // null = 扩店后解锁（balance.expandUnlockDrinks）
+	UnlockWeek  int32   `json:"unlockWeek"` // 第几周起可点单（3.4）
 }
 
 // NewsDef 品种新闻（3.11）。Targets：品种 id，或 small / random2 / lastHot。

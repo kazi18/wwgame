@@ -5,8 +5,8 @@ import (
 	"unicode/utf8"
 )
 
-// 存档（spec 4.5）：{"version":2,"game":...,"ui":{...}}，整个字符串只含 ASCII。
-const saveVersion = 2
+// 存档（spec 4.5）：{"version":3,"game":...,"ui":{...}}，整个字符串只含 ASCII。
+const saveVersion = 3 // v2.2（4.5）
 
 // uiState 是不影响规则的界面状态。Clicks 只给 S1 测试画面用（ASSUMPTIONS A47）。
 type uiState struct {

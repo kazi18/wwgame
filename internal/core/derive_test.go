@@ -29,7 +29,7 @@ func testDog(id uint32, b Breed, tr Trait, star int32, drinks ...Drink) Dog {
 }
 
 func testState(dogs ...Dog) GameState {
-	return GameState{Week: 1, Day: 1, ShopLevel: 1, Dogs: dogs, BreedM: map[Breed]BreedNews{}}
+	return GameState{Week: 1, Day: 1, Dogs: dogs, BreedM: map[Breed]BreedNews{}}
 }
 
 func TestAttrModifiers(t *testing.T) {

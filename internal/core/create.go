@@ -7,11 +7,11 @@ import (
 
 // 开局（spec 3.13）与狗 / 面试者生成（3.8、3.9）。
 //
-// 随机数抽取顺序固定（ASSUMPTIONS A61），改动会改变同一种子的结果：
-//   开局狗：品种 → [金毛判定] → 性格 → 名字
-//   每位面试者：人数（每周一次）→ 品种 → [金毛判定] → 性格 → 名字 → 技能数 → 选饮品 → 逐款星级 → 线索 → 到达日
+// 随机数抽取顺序固定（ASSUMPTIONS A61、A94），改动会改变同一种子的结果：
+//   开局狗：品种 → [金毛判定] → 性格 → 名字（第 1 天没有面试者）
+//   每天早晨（第 2 天起）：面试判定 → [命中时] 品种 → [金毛判定] → 性格 → 名字 → 技能数 → 选饮品 → 逐款星级 → 线索
 
-// CreateGame 开局：第 1 周第 1 天早晨（3.2、3.13）。
+// CreateGame 开局：第 1 周第 1 天早晨（3.2、3.13）。员工 1 只，名片夹空，没有面试者。
 func CreateGame(seed uint32, c *Config) GameState {
 	b := &c.Balance
 	s := GameState{
@@ -23,7 +23,6 @@ func CreateGame(seed uint32, c *Config) GameState {
 		Day:           1,
 		Week:          1,
 		Gold:          b.StartGold,
-		ShopLevel:     1,
 		Dogs:          []Dog{},
 		Cards:         []Card{},
 		Applicants:    []Applicant{},
@@ -38,6 +37,9 @@ func CreateGame(seed uint32, c *Config) GameState {
 		Flags:         map[string]int32{},
 		SeenTells:     []string{},
 		UsedNames:     []string{},
+		Queue:         []Visitor{},
+		ShiftLog:      [][]uint32{},
+		MoodLog:       []float64{},
 	}
 	for _, br := range c.Breeds {
 		s.BreedM[br.ID] = BreedNews{M: 1}
@@ -60,8 +62,6 @@ func CreateGame(seed uint32, c *Config) GameState {
 		d.ContractWage = expectedWage(&s, &d, 0, c) // A42
 		s.Dogs = append(s.Dogs, d)
 	}
-
-	generateApplicants(&s, &r, s.Week, b.FirstWeekArrivalDayMin, c)
 	s.RngState = r.State
 	return s
 }
@@ -160,39 +160,17 @@ func applyStarBonus(d *Dog, c *Config) {
 	}
 }
 
-// generateApplicants 生成第 week 周的面试者（3.8）：人数 applicantsMin–applicantsMax 等概率；
-// 到达日在该周第 minDay–arrivalDayMax 天，同一天最多 maxApplicantsPerDay 位（A63）。
-// CreateGame 与周结算第 8 步共用。直接修改 s。
-func generateApplicants(s *GameState, r *Rng, week, minDay int32, c *Config) {
-	b := &c.Balance
-	n := r.IntRange(b.ApplicantsMin, b.ApplicantsMax)
-	perDay := map[int32]int32{}
-	unlocked := unlockedDrinksAt(s, week, c)
-	for i := int32(0); i < n; i++ {
-		d := newDog(s, r, c)
-		d.Drinks = pickSkills(r, unlocked, c)
-		for _, drink := range d.Drinks {
-			d.Stars[DrinkIndex(drink)] = pickStar(r, c)
-		}
-		applyStarBonus(&d, c)
-		tell := pickTell(d.Trait, r, c)
-		day, ok := pickArrivalDay(r, perDay, minDay, b.ArrivalDayMax, b.MaxApplicantsPerDay)
-		if !ok {
-			continue
-		}
-		perDay[day]++
-		s.Applicants = append(s.Applicants, Applicant{
-			Dog:        d,
-			ArrivalDay: (week-1)*b.DaysPerWeek + day,
-			Tell:       tell,
-		})
+// newApplicant 生成一位面试者（3.8）：品种 → [金毛判定] → 性格 → 名字 → 技能数 → 选饮品 → 逐款星级 → 线索
+// （A61、A94）。ID 立即从 NextDogID 分配，之后收名片、录用全程沿用。
+func newApplicant(s *GameState, r *Rng, c *Config) Applicant {
+	d := newDog(s, r, c)
+	d.Drinks = pickSkills(r, unlockedDrinks(s, c), c)
+	for _, drink := range d.Drinks {
+		d.Stars[DrinkIndex(drink)] = pickStar(r, c)
 	}
-}
-
-// unlockedDrinksAt 返回第 week 周已解锁的饮品（周结算第 8 步生成的是下一周的面试者）。
-func unlockedDrinksAt(s *GameState, week int32, c *Config) []Drink {
-	tmp := GameState{Week: week, ShopLevel: s.ShopLevel}
-	return unlockedDrinks(&tmp, c)
+	applyStarBonus(&d, c)
+	d.Tell = pickTell(d.Trait, r, c)
+	return Applicant{Dog: d, Tell: d.Tell}
 }
 
 // pickSkills：从已解锁饮品中不重复抽 skillCountMin–skillCountMax 款（超过已解锁款数时取全部，A63），
@@ -256,18 +234,4 @@ func pickTell(trait Trait, r *Rng, c *Config) string {
 		return ""
 	}
 	return ids[r.NextInt(len(ids))]
-}
-
-// pickArrivalDay：在 [minDay, maxDay] 中还没满 perDayMax 位的日子里等概率抽一天（周内第几天）。
-func pickArrivalDay(r *Rng, perDay map[int32]int32, minDay, maxDay, perDayMax int32) (int32, bool) {
-	var days []int32
-	for d := minDay; d <= maxDay; d++ {
-		if perDay[d] < perDayMax {
-			days = append(days, d)
-		}
-	}
-	if len(days) == 0 {
-		return 0, false
-	}
-	return days[r.NextInt(len(days))], true
 }

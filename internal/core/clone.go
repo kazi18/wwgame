@@ -12,11 +12,7 @@ func (s *GameState) Clone() GameState {
 	out.Dogs = cloneEach(s.Dogs, cloneDog)
 	out.Cards = cloneEach(s.Cards, func(c Card) Card { c.Dog = cloneDog(c.Dog); return c })
 	out.Applicants = cloneEach(s.Applicants, func(a Applicant) Applicant { a.Dog = cloneDog(a.Dog); return a })
-	out.Visitors = cloneEach(s.Visitors, func(v Visitor) Visitor {
-		v.Vars = maps.Clone(v.Vars)
-		v.Options = slices.Clone(v.Options)
-		return v
-	})
+	out.Visitors = cloneEach(s.Visitors, cloneVisitor)
 	out.BreedM = maps.Clone(s.BreedM)
 	out.Effects = slices.Clone(s.Effects)
 	out.Cooldowns = maps.Clone(s.Cooldowns)
@@ -27,7 +23,17 @@ func (s *GameState) Clone() GameState {
 	out.Flags = maps.Clone(s.Flags)
 	out.SeenTells = slices.Clone(s.SeenTells)
 	out.UsedNames = slices.Clone(s.UsedNames)
+	out.Queue = cloneEach(s.Queue, cloneVisitor)
+	out.ShiftLog = cloneEach(s.ShiftLog, slices.Clone[[]uint32])
+	out.MoodLog = slices.Clone(s.MoodLog)
+	out.WeekAcc.PerDog = slices.Clone(s.WeekAcc.PerDog)
 	return out
+}
+
+func cloneVisitor(v Visitor) Visitor {
+	v.Vars = maps.Clone(v.Vars)
+	v.Options = slices.Clone(v.Options)
+	return v
 }
 
 // cloneEach 复制切片并对每个元素做深拷贝；nil 保持 nil。
