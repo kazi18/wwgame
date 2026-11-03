@@ -124,4 +124,11 @@ func wwDebugSimHash(seed uint32, weeks int32) uint64 {
 	return app.DebugSimHash(seed, weeks)
 }
 
+// ww_debug_sim_hash_days：同上，按天数推进；只给 checkwasm hash 定位差异用，game.js 不调用（A110）。
+//
+//go:wasmexport ww_debug_sim_hash_days
+func wwDebugSimHashDays(seed uint32, days int32) uint64 {
+	return app.DebugSimHashDays(seed, days)
+}
+
 func main() {}

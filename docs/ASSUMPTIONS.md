@@ -108,7 +108,7 @@
 | A90 | 4.2（Q1） | `openShop` 的 `err.no_staff` 只在"有狗能上班却一只都没排班"时返回；没有一只狗能上班（全部请假 / 调查中 / 未到上班日，或店里没狗）时允许空店营业，当天客人为 0，避免卡死 | — |
 | A91 | 3.4（Q3） | 升星：星级 = max(当前星级, 1 + 累计杯数达到的 `starCups` 阈值个数)，上限 `maxStar`。面试时就是 2★ 的狗要做到 120 杯才升 3★ | `balance.starCups`、`maxStar` |
 | A92 | 2.5 | `AdvanceDay`：morning → 访客全选默认（面试者请回）→ 能上班的狗全部排班 → openShop → finishDay → 晚间访客全选默认 → nextDay；从 open / evening 进入时从当前步骤接着走；ended 原样返回（深拷贝）。注意：按默认玩法从不录用，全程只有开局的 1 只狗，S10 批量统计时要记住这一点 | — |
-| A93 | 6.3 B-3（预演） | `checkwasm smoke` 额外比较种子 1–3、各 8 周的 `ww_debug_sim_hash` 与原生结果（S4 的 `checkwasm hash` 扩展到 20 个种子） | — |
+| A93 | 6.3 B-3（预演） | **[S4 作废：跨平台哈希改由 `checkwasm hash`（B-3）覆盖种子 1–20，smoke 不再比较]** `checkwasm smoke` 额外比较种子 1–3、各 8 周的 `ww_debug_sim_hash` 与原生结果（S4 的 `checkwasm hash` 扩展到 20 个种子） | — |
 
 ## v2.2 新增（A94 起，章节号为 spec v2.2）
 
@@ -125,3 +125,16 @@
 | A102 | 2.5、6.5（Q1） | `AdvanceDay` 仍按 2.5"全选默认"，面试者一律请回，所以用它跑出来的局全程只有开局的 1 只狗。S10 批量模拟若需要"会招人"的玩家，在 `cmd/sim` 中另写策略，不改内核规则 | — |
 | A103 | 6.1 #18（E2） | #18 的面试者出现比例只统计第 2 天起、早晨队列中非面试者访客 < 3 的那些天 | — |
 | A104 | 6.1 #25（E5） | 验收辅助函数 `makeState` 拼装状态时，把员工、名片、面试者的名字全部写进 `UsedNames`（3.8"同局不重名"，丢弃的名片名字也不回收） | — |
+
+## S4 新增（A105 起）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A105 | 3.14（E1） | 期望值模式不逐日递减：夹具效果在该周第 1 天生效，每周结算时客流效果与新闻的剩余天数一次减 `daysPerWeek`，减到 ≤ 0 的效果移除、新闻按 `DecayBreedNews` 回落。所以 `holdDays = 7` 的新闻当周结算就回落（与 Excel 一致），14 天的到第 2 周结算才回落 | `balance.daysPerWeek` |
+| A106 | 3.14（E2） | 期望值模式的星级 = 夹具初始星级 + 截至上周的累计杯数（小数）达到的 `starCups` 阈值个数，上限 `maxStar`，所有饮品同一星级。初始 1★ 时等同 3.14 的 `floor(累计 / 60)` | `balance.starCups`、`maxStar` |
+| A107 | 3.14（E3、E4） | 期望值模式的客单价 / 单杯成本 = 已解锁且不在 `lockedDrinks` 中的饮品按 `orderWeight` 加权平均；不计品种售价加成、点单权重或成本乘数效果。夹具效果只支持 `breedM` 与 `trafficMul`，`allOnShift` 必须为 true，否则 `RunExpected` 返回空报告（`ww_sim expected` 报错）。`startGold`、`baseTraffic` 覆盖在配置副本上；`mood`、`loyalty`、`tolerance` 不参与计算 | — |
+| A108 | 3.14 | 个人周杯数 = 周客流 × (`nominateRatio` × attr / Σattr + (1 − `nominateRatio`) / 当班数)，上限 = 周客流 × `capRatio`；超出部分在未超限的狗之间**等分**，只平摊一轮。杯数只用于星级，营收按店铺层面的周客流 × 客单价计算 | `balance.nominateRatio`、`capRatio` |
+| A109 | 6.1 #10（E5） | `ExpectedReport.NetMarginPct` / `WageRatioPct` 按 8 周合计计算（23.93% / 45.48%）；`ww_sim expected` 表格中的每周比例按当周计算 | — |
+| A110 | 2.6、7.5 S4（Q1） | 新增调试导出 `ww_debug_sim_hash_days(seed uint32, days int32) uint64` 与 `app.DebugSimHashDays`（按天数推进），`game.js` 不调用；`DebugSimHash(seed, weeks)` = `DebugSimHashDays(seed, weeks × daysPerWeek)`。`checkwasm hash` 发现某种子 8 周哈希不同时，用它二分查找第一个不同的天（状态一旦不同，之后的哈希都不同） | — |
+| A111 | 6.3 B-3（E6） | `checkwasm hash`：先调 `_initialize`，再 `ww_init(0, 0)`（无存档）；原生一侧在同一进程里 `app.Init(nil)`。种子 1–20 各跑 8 周（`AdvanceDay`，全选默认）。挂在 `tools/build all` 的 smoke 之后。已用临时注入的偏差验证能报出"种子 5、第 23 天" | — |
+| A112 | 2.4 | `ww_sim random --seed N --weeks W`：用 `AdvanceDay` 跑完后打印每周周报、当前天数 / 阶段 / 结局 / 金币 / 狗数 / 名片数和最终哈希；`hash` 只输出 `%016x`；`expected` 用严格解析读夹具（未知字段报错）；`batch` 留到 S10 | — |

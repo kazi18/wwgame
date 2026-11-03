@@ -131,9 +131,17 @@ func DebugSimHash(seed uint32, weeks int32) uint64 {
 	if !st.ready {
 		return 0
 	}
+	return DebugSimHashDays(seed, weeks*st.cfg.Balance.DaysPerWeek)
+}
+
+// DebugSimHashDays 同 DebugSimHash，但按天数推进（AdvanceDay 调用 days 次，已结束则停），
+// 供 checkwasm hash 定位第一个不同的天（ASSUMPTIONS A110）。
+func DebugSimHashDays(seed uint32, days int32) uint64 {
+	if !st.ready {
+		return 0
+	}
 	cfg := &st.cfg
 	s := core.CreateGame(seed, cfg)
-	days := weeks * cfg.Balance.DaysPerWeek
 	for i := int32(0); i < days && s.Phase != core.PhaseEnded; i++ {
 		s = core.AdvanceDay(&s, cfg)
 	}

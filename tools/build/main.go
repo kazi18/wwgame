@@ -1,6 +1,6 @@
 // Command build 一键构建与门禁（spec 2.4、6.3）。
 //
-//	go run ./tools/build all  [--accept=require|report]   generate → vet → test → checkrules → win → wasm（B-2、smoke、B-4）
+//	go run ./tools/build all  [--accept=require|report]   generate → vet → test → checkrules → win → wasm（B-2、smoke、B-3、B-4）
 //	go run ./tools/build win                               只出 Windows exe
 //	go run ./tools/build wasm                              只出微信包并跑 B-2、smoke、B-4
 //
@@ -84,6 +84,7 @@ func main() {
 			{"wasm", "微信 wasm + brotli", buildWasm},
 			{"checkwasm imports", "B-2", checkwasm("imports")},
 			{"checkwasm smoke", "wasm 与原生逐字节一致", checkwasm("smoke")},
+			{"checkwasm hash", "B-3 种子 1–20 × 8 周 StateHash 与原生一致", checkwasm("hash")},
 			{"checkwasm size", "B-4", checkwasm("size")},
 		}
 	case "win":

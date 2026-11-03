@@ -4,7 +4,7 @@
 //	                                             game.js 与 smoke 为每一项提供桩函数；2.6 的导出齐全
 //	go run ./tools/checkwasm size                B-4：minigame/ ≤ 3.5MB，只含允许的文件
 //	go run ./tools/checkwasm smoke               用 wazero 按 game.js 的顺序调用 wasm，帧缓冲与存档必须和原生逐字节相同（ASSUMPTIONS A53）
-//	go run ./tools/checkwasm hash                B-3（S4 实现）
+//	go run ./tools/checkwasm hash                B-3：种子 1–20 各跑 8 周，wasm 的 ww_debug_sim_hash 与原生逐个相等
 //
 // 读 build/wwgame.wasm（未压缩）；.wasm.br 的往返由 tools/build 校验。
 package main
@@ -40,6 +40,7 @@ var requiredExports = []string{
 	"ww_alloc", "ww_free", "ww_init", "ww_set_viewport", "ww_frame", "ww_framebuffer",
 	"ww_blit_x", "ww_blit_y", "ww_blit_w", "ww_blit_h", "ww_pointer",
 	"ww_save_dirty", "ww_save_ptr", "ww_save_len", "ww_save_ack", "ww_debug_sim_hash",
+	"ww_debug_sim_hash_days", // 调试用，定位第一个不同的天（ASSUMPTIONS A110）
 }
 
 // allowedFiles 是 minigame/ 中允许出现的文件（ASSUMPTIONS A55）；ignoredFiles 允许存在但不计入大小。
@@ -68,7 +69,7 @@ func main() {
 	case "smoke":
 		err = smoke(root)
 	case "hash":
-		err = fmt.Errorf("hash (B-3): not implemented yet (S4)")
+		err = checkHash(root)
 	default:
 		usage()
 	}
@@ -387,20 +388,7 @@ func smoke(root string) error {
 		return fmt.Errorf("framebuffer address moved: %#x -> %#x", fbPtr0, p)
 	}
 
-	// 规则内核跨平台一致（B-3 的预演；完整的 20 个种子在 S4 的 checkwasm hash）
-	const smokeSeeds, smokeWeeks = 3, 8
-	for seed := uint32(1); seed <= smokeSeeds; seed++ {
-		h, err := g.call("ww_debug_sim_hash", uint64(seed), i32(smokeWeeks))
-		if err != nil {
-			return err
-		}
-		nh := app.DebugSimHash(seed, smokeWeeks)
-		if h != nh || nh == 0 {
-			return fmt.Errorf("ww_debug_sim_hash(%d,%d) = %#x, native %#x", seed, smokeWeeks, h, nh)
-		}
-	}
-
-	fmt.Printf("[checkwasm] smoke OK: %d steps + 200 frames; framebuffer, blit rect and save identical to native; sim hash identical for seeds 1-%d x %d weeks\n", len(steps), smokeSeeds, smokeWeeks)
+	fmt.Printf("[checkwasm] smoke OK: %d steps + 200 frames; framebuffer, blit rect and save identical to native\n", len(steps))
 	return nil
 }
 

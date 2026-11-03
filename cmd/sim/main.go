@@ -1,6 +1,6 @@
 // Command sim 是命令行工具 ww_sim（spec 2.4）：expected / random / batch / hash / screenshot。
 //
-// S1 只实现 screenshot（只支持 title）；其余子命令在后续阶段实现。
+// screenshot 只支持 title（S1）；expected / random / hash 在 S4 实现；batch 在 S10。
 // cmd/ 下不得出现非 ASCII 字符串字面量（B-7），所以输出全部用英文。
 package main
 
@@ -33,8 +33,14 @@ func main() {
 	switch os.Args[1] {
 	case "screenshot":
 		err = screenshot(os.Args[2:])
-	case "expected", "random", "batch", "hash":
-		err = fmt.Errorf("%s: not implemented yet", os.Args[1])
+	case "expected":
+		err = expectedCmd(os.Args[2:], os.Stdout)
+	case "random":
+		err = randomCmd(os.Args[2:], os.Stdout)
+	case "hash":
+		err = hashCmd(os.Args[2:], os.Stdout)
+	case "batch":
+		err = fmt.Errorf("%s: not implemented yet (S10)", os.Args[1])
 	default:
 		usage()
 	}
@@ -46,7 +52,10 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "usage: ww_sim screenshot <screen> <out.png>")
-	fmt.Fprintln(os.Stderr, "       ww_sim expected|random|batch|hash ...   (not implemented yet)")
+	fmt.Fprintln(os.Stderr, "       ww_sim expected --fixture <json>")
+	fmt.Fprintln(os.Stderr, "       ww_sim random --seed N --weeks W")
+	fmt.Fprintln(os.Stderr, "       ww_sim hash --seed N --weeks W      (16 hex digits)")
+	fmt.Fprintln(os.Stderr, "       ww_sim batch ...                    (not implemented yet)")
 	os.Exit(exitUsage)
 }
 
