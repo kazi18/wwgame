@@ -19,6 +19,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -144,6 +146,14 @@ func (g *shell) Layout(outsideW, outsideH int) (int, int) {
 	return w, h
 }
 
+func parseSeed(s string, seed *uint32, ok *bool) {
+	v, err := strconv.ParseUint(s, 10, 32)
+	if err != nil {
+		return
+	}
+	*seed, *ok = uint32(v), true
+}
+
 func savePath() string {
 	exe, err := os.Executable()
 	if err != nil {
@@ -177,13 +187,24 @@ func writeSave(path string, data []byte) error {
 
 func main() {
 	g := &shell{img: ebiten.NewImage(fbW, fbH), savePath: savePath()}
-	for _, a := range os.Args[1:] {
-		if a == "--show-regions" {
+	seed, hasSeed := uint32(0), false
+	args := os.Args[1:]
+	for i := 0; i < len(args); i++ {
+		switch {
+		case args[i] == "--show-regions":
 			g.showRegions = true
+		case strings.HasPrefix(args[i], "--seed="):
+			parseSeed(strings.TrimPrefix(args[i], "--seed="), &seed, &hasSeed)
+		case args[i] == "--seed" && i+1 < len(args):
+			i++
+			parseSeed(args[i], &seed, &hasSeed)
 		}
 	}
 	if err := app.Init(readSave(g.savePath)); err != nil {
 		log.Fatal(err)
+	}
+	if hasSeed {
+		app.StartSeed(seed) // 2.10：跳过开局页直接开局（A154）
 	}
 	app.DebugScreen("", g.showRegions)
 	ebiten.SetWindowTitle(windowTitle)

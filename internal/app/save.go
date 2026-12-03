@@ -1,45 +1,62 @@
 package app
 
+// 存档（spec 4.5）：{"version":3,"game":{...ToJSON(GameState)...},"ui":{...}}，只含 ASCII。
+// S7 起 game 是正式对局；损坏 / 版本不符 / game 为 null 一律整份丢弃（ASSUMPTIONS A145）。
+
 import (
 	"encoding/json"
 	"unicode/utf8"
+
+	"wwgame/internal/core"
 )
 
-// 存档（spec 4.5）：{"version":3,"game":...,"ui":{...}}，整个字符串只含 ASCII。
 const saveVersion = 3 // v2.2（4.5）
 
-// uiState 是不影响规则的界面状态。Clicks 只给 S1 测试画面用（ASSUMPTIONS A47）。
+// uiState 是不影响规则的界面状态（账本 / 晨报看过没有、颗粒质感开关）。
 type uiState struct {
 	LedgerSeenDay int32 `json:"ledgerSeenDay"`
 	NewsSeenDay   int32 `json:"newsSeenDay"`
 	Grain         bool  `json:"grain"`
-	Clicks        int32 `json:"clicks"`
 }
 
 func defaultUI() uiState { return uiState{Grain: true} }
 
 type saveFile struct {
 	Version int32           `json:"version"`
-	Game    json.RawMessage `json:"game"` // S1：null（core.ToJSON 在 S3 实现，S7 接入）
+	Game    json.RawMessage `json:"game"`
 	UI      uiState         `json:"ui"`
 }
 
 var jsonNull = json.RawMessage("null")
 
-// parseSave 解析存档；为空、格式错误或 version 不匹配时丢弃，返回默认界面状态（4.5：不做迁移）。
-func parseSave(b []byte) (uiState, bool) {
+// parseSave 解析存档；为空 / 格式错误 / 版本不符 / game 缺失或损坏时丢弃，回到开局页。
+func parseSave(b []byte) (core.GameState, uiState, bool) {
 	if len(b) == 0 {
-		return defaultUI(), false
+		return core.GameState{}, defaultUI(), false
 	}
 	var f saveFile
 	if err := json.Unmarshal(b, &f); err != nil || f.Version != saveVersion {
-		return defaultUI(), false
+		return core.GameState{}, defaultUI(), false
 	}
-	return f.UI, true
+	if len(f.Game) == 0 || string(f.Game) == "null" {
+		return core.GameState{}, defaultUI(), false
+	}
+	game, err := core.FromJSON(f.Game)
+	if err != nil || game.Phase == "" {
+		return core.GameState{}, defaultUI(), false
+	}
+	return game, f.UI, true
 }
 
-func encodeSave(ui uiState) []byte {
-	b, err := json.Marshal(saveFile{Version: saveVersion, Game: jsonNull, UI: ui})
+// encodeSave 由 app 层组装：game 来自 core.ToJSON，ui 是不影响规则的界面状态。
+func encodeSave(game *core.GameState, ui uiState) []byte {
+	raw := jsonNull
+	if game != nil {
+		if b := core.ToJSON(game); len(b) > 0 {
+			raw = b
+		}
+	}
+	b, err := json.Marshal(saveFile{Version: saveVersion, Game: raw, UI: ui})
 	if err != nil {
 		return nil
 	}

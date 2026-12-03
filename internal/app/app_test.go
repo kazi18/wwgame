@@ -98,27 +98,26 @@ func TestDtClamp(t *testing.T) {
 	}
 }
 
-func TestClicksAndSave(t *testing.T) {
+// S7（4.5、A145）：正式对局存档往返、ASCII、版本不符 / 损坏丢弃、Apply 后 dirty。
+func TestFlowSaveRoundTrip(t *testing.T) {
 	mustInit(t, nil)
+	if st.flow.screen != scrTitle || st.flow.hasGame {
+		t.Fatal("无存档时应停在开局页")
+	}
 	SetViewport(1334, 750, 0, 0, 1334, 750)
-	if SaveDirty() {
-		t.Fatal("新开局不应有待写存档")
+	if !StartSeed(20261203) {
+		t.Fatal("StartSeed 失败")
+	}
+	if !st.flow.hasGame || st.flow.screen != scrMorning || st.flow.popup != popIntro {
+		t.Fatalf("开局后 = %+v", st.flow)
 	}
 	Pointer(pointerDown, 10, 10) // 画面外
-	Pointer(pointerUp, 10, 10)
-	if SaveDirty() || st.ui.Clicks != 0 {
-		t.Fatal("画面外的点击不应计数")
+	if st.clicks != 0 {
+		t.Error("画面外的点击不应计数")
 	}
-	Pointer(pointerDown, 400, 300)
-	Pointer(pointerMove, 410, 310)
-	Pointer(pointerUp, 410, 310)
-	Pointer(pointerMove, 500, 320)
 	Pointer(pointerDown, 500, 320)
-	if st.ui.Clicks != 2 || !SaveDirty() {
-		t.Fatalf("clicks = %d dirty = %v, want 2 true", st.ui.Clicks, SaveDirty())
-	}
-	if !st.hasPtr || st.ptrX != (500-187)/2 || st.ptrY != (320-105)/2 || !st.ptrDown {
-		t.Errorf("指针 = (%d,%d) down=%v", st.ptrX, st.ptrY, st.ptrDown)
+	if !SaveDirty() || st.ptrX != (500-187)/2 || st.ptrY != (320-105)/2 {
+		t.Errorf("画面内点击：dirty=%v ptr=(%d,%d)", SaveDirty(), st.ptrX, st.ptrY)
 	}
 
 	data := append([]byte(nil), SaveData()...)
@@ -131,8 +130,8 @@ func TestClicksAndSave(t *testing.T) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
-	if string(f["version"]) != "3" || string(f["game"]) != "null" {
-		t.Errorf("存档 = %s", data)
+	if string(f["version"]) != "3" || len(f["game"]) < 2 || string(f["game"][0]) != "{" {
+		t.Errorf("存档应含正式对局：%s", data[:minBytes(len(data), 120)])
 	}
 	SaveAck()
 	if SaveDirty() {
@@ -140,21 +139,32 @@ func TestClicksAndSave(t *testing.T) {
 	}
 
 	mustInit(t, data)
-	if st.ui.Clicks != 2 {
-		t.Errorf("读档后 clicks = %d, want 2", st.ui.Clicks)
+	if !st.flow.hasGame || st.flow.game.Day != 1 || st.flow.screen != scrMorning || st.flow.popup != popIntro {
+		t.Errorf("读档恢复：day=%d screen=%s popup=%s", st.flow.game.Day, st.flow.screen, st.flow.popup)
 	}
 	if !bytes.Equal(SaveData(), data) {
-		t.Error("读档再存档，内容应相同")
+		t.Error("读档再存档，内容应相同（M-3）")
 	}
 
 	mustInit(t, bytes.Replace(data, []byte(`"version":3`), []byte(`"version":2`), 1))
-	if st.ui.Clicks != 0 {
-		t.Errorf("版本不符应丢弃存档，clicks = %d", st.ui.Clicks)
+	if st.flow.hasGame || st.flow.screen != scrTitle {
+		t.Error("版本不符应丢弃存档并回开局页")
 	}
 	mustInit(t, []byte("{garbage"))
-	if st.ui.Clicks != 0 || !st.ui.Grain {
+	if st.flow.hasGame || !st.ui.Grain {
 		t.Errorf("损坏的存档应丢弃，ui = %+v", st.ui)
 	}
+	mustInit(t, []byte(`{"version":3,"game":null,"ui":{"grain":true}}`))
+	if st.flow.hasGame {
+		t.Error("game:null 应视为无存档（A145）")
+	}
+}
+
+func minBytes(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 func TestASCIIJSON(t *testing.T) {
@@ -171,6 +181,9 @@ func TestASCIIJSON(t *testing.T) {
 
 func TestTestScreenDraws(t *testing.T) {
 	mustInit(t, nil)
+	if !DebugScreen("test", false) {
+		t.Fatal("S1 测试画面的调试通道应可用")
+	}
 	SetViewport(960, 540, 0, 0, 960, 540)
 	Frame(16)
 	if fb.At(0, 0) != render.Gold || fb.At(render.W-1, render.H-1) != render.Gold {

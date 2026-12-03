@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"wwgame/internal/app"
 )
@@ -61,26 +62,48 @@ func usage() {
 // screenshot 通过 Host 接口出图：Init → DebugScreen → SetViewport(960×540) → Frame(0)，
 // 再把帧缓冲按 2 倍最近邻放大写成 PNG（ASSUMPTIONS A49、A136）。
 func screenshot(args []string) error {
-	if len(args) != 2 && len(args) != 3 {
-		return errors.New("usage: screenshot <screen> <out.png> [--show-regions]")
-	}
-	showRegions := false
-	if len(args) == 3 {
-		if args[2] != flagShowRegions {
-			return fmt.Errorf("unknown option %q", args[2])
-		}
-		showRegions = true
+	if len(args) < 2 || len(args) > 5 {
+		return errors.New("usage: screenshot <screen> <out.png> [--show-regions] [--seed N]")
 	}
 	name, out := args[0], args[1]
+	showRegions := false
+	seed, hasSeed := uint32(0), false
+	for i := 2; i < len(args); i++ {
+		switch args[i] {
+		case flagShowRegions:
+			showRegions = true
+		case "--seed":
+			if i+1 >= len(args) {
+				return errors.New("--seed needs a number")
+			}
+			i++
+			v, err := strconv.ParseUint(args[i], 10, 32)
+			if err != nil {
+				return fmt.Errorf("bad seed %q", args[i])
+			}
+			seed, hasSeed = uint32(v), true
+		default:
+			return fmt.Errorf("unknown option %q", args[i])
+		}
+	}
 	if err := app.Init(nil); err != nil {
 		return err
+	}
+	if hasSeed {
+		app.StartSeed(seed)
 	}
 	if !app.DebugScreen(name, showRegions) {
 		return fmt.Errorf("unknown screen %q", name)
 	}
 	w, h := int32(fbW*shotScale), int32(fbH*shotScale)
 	app.SetViewport(w, h, 0, 0, w, h)
-	app.Frame(0)
+	frames := 1
+	if name == "flow" {
+		frames = 20 // 让打字机 / 访客走入动画走完，便于人工验收
+	}
+	for i := 0; i < frames; i++ {
+		app.Frame(100)
+	}
 	img := upscale(app.Framebuffer(), shotScale)
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return err

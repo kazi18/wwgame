@@ -1,0 +1,236 @@
+package app
+
+// S7 一天流程状态机（spec 5.4、3.2；ASSUMPTIONS A144、A148、A149）。
+// app 层只调用 core.CreateGame / Derive / CanDo / Apply，不自行计算规则（铁律 7）。
+
+import (
+	"strconv"
+	"strings"
+
+	"wwgame/internal/app/screens"
+	"wwgame/internal/core"
+)
+
+const (
+	scrTitle   = "title"
+	scrMorning = "morning"
+	scrOpen    = "open"
+	scrEvening = "evening"
+	scrEnded   = "ended"
+
+	popIntro    = "intro"
+	popLedger   = "ledger"
+	popNews     = "news"
+	popSettings = "settings"
+	popNewGame  = "newgame"
+	popCards    = "cards"
+	popBook     = "book"
+	popDog      = "dog"
+	popDiscard  = "discard"
+	popPickDog  = "pickdog"
+
+	vpWalkIn = iota
+	vpTyping
+	vpWaiting
+	vpWalkOut
+)
+
+// flowState 全是 UI 状态，不进 GameState、不进存档（A149）。
+type flowState struct {
+	game    core.GameState
+	derived core.Derived
+	hasGame bool
+	seed    uint32
+	digits  string
+	hasSave bool
+
+	screen string
+	popup  string
+	page   int
+
+	dogIndex   int
+	cardIndex  int
+	lastReason string
+	pickAction core.Action
+	pickIDs    []uint32
+
+	visitorIndex int
+	visitorPhase int
+	visitorMs    int64
+	typeMs       int64
+	typeChars    int
+	leaveMs      int64
+
+	playMs    int64
+	playSpeed int
+
+	view *screens.View
+}
+
+func (f *flowState) fmt(tpl string, kv map[string]string) string {
+	return screens.Format(tpl, kv)
+}
+
+func (f *flowState) line(key string) string { return st.cfg.Lines[key] }
+
+func (f *flowState) n(v int) string { return strconv.Itoa(v) }
+
+// reasonText 把 CanDo 的 Reason 变成可显示文本（A147、A152）。
+func (f *flowState) reasonText(r core.Reason) string {
+	if r.OK() {
+		return ""
+	}
+	vars := r.Vars
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	switch r.Key {
+	case core.ErrStaffFull:
+		vars["n"] = f.n(len(f.game.Dogs))
+		vars["m"] = f.n(int(st.cfg.Balance.StaffCap))
+		return f.fmt(f.line("ui.reason.staff_full"), vars)
+	case core.ErrCardsFull:
+		vars["n"] = f.n(len(f.game.Cards))
+		vars["m"] = f.n(int(st.cfg.Balance.CardCap))
+		return f.fmt(f.line("ui.reason.cards_full"), vars)
+	}
+	return f.fmt(f.line(r.Key), vars)
+}
+
+// applyAction 是唯一的规则入口：CanDo → Apply → 重建 ViewModel → dirty=true（4.5）。
+func applyAction(a core.Action) bool {
+	f := &st.flow
+	if !f.hasGame {
+		return false
+	}
+	if r := core.CanDo(&f.game, a, &st.cfg); !r.OK() {
+		f.lastReason = f.reasonText(r)
+		return false
+	}
+	next, r := core.Apply(&f.game, a, &st.cfg)
+	if !r.OK() {
+		return false
+	}
+	f.game = next
+	f.derived = core.Derive(&next, &st.cfg)
+	f.lastReason = ""
+	f.visitorIndex, f.visitorPhase, f.visitorMs, f.typeMs, f.typeChars, f.leaveMs = 0, vpWalkIn, 0, 0, 0, 0
+	if a.Type == core.ActOpenShop {
+		f.playMs, f.playSpeed = 0, 1
+	}
+	st.dirty = true
+	syncScreen()
+	if a.Type == core.ActNextDay && f.screen == scrMorning {
+		openMorningPopups()
+	}
+	buildView()
+	return true
+}
+
+// syncScreen 由 GameState.Phase 推导画面（5.4）。
+func syncScreen() {
+	f := &st.flow
+	switch f.game.Phase {
+	case core.PhaseOpen:
+		f.screen = scrOpen
+	case core.PhaseEvening:
+		f.screen = scrEvening
+	case core.PhaseEnded:
+		f.screen, f.popup = scrEnded, ""
+	default:
+		f.screen = scrMorning
+	}
+}
+
+// openMorningPopups：第 1 天开业须知；否则账本 → 晨报（M-3 依赖 ui.*SeenDay）。
+func openMorningPopups() {
+	f := &st.flow
+	day := f.game.Day
+	switch {
+	case day == 1:
+		f.popup = popIntro
+	case st.ui.LedgerSeenDay < day:
+		f.popup = popLedger
+	case st.ui.NewsSeenDay < day:
+		f.popup = popNews
+	default:
+		f.popup = ""
+	}
+	f.page = 0
+}
+
+// restorePopups 读档后按 ui.*SeenDay 恢复弹窗，保证账本 / 晨报不重复弹（M-3）。
+func restorePopups() {
+	f := &st.flow
+	day := f.game.Day
+	switch {
+	case day == 1 && st.ui.LedgerSeenDay < day && st.ui.NewsSeenDay < day:
+		f.popup = popIntro
+	case st.ui.LedgerSeenDay < day:
+		f.popup = popLedger
+	case st.ui.NewsSeenDay < day:
+		f.popup = popNews
+	default:
+		f.popup = ""
+	}
+	f.page = 0
+}
+
+// startGame 开新局（开局页「开始」或 --seed）。
+func startGame(seed uint32) {
+	st.flow = flowState{
+		hasGame: true, seed: seed, screen: scrMorning, playSpeed: 1,
+	}
+	st.flow.game = core.CreateGame(seed, &st.cfg)
+	st.flow.derived = core.Derive(&st.flow.game, &st.cfg)
+	st.ui.LedgerSeenDay, st.ui.NewsSeenDay = 0, 0
+	st.dirty = true
+	openMorningPopups()
+	buildView()
+}
+
+// StartSeed 是 --seed N 的入口（A154）：跳过开局页直接开局。只由 cmd/wwgame / cmd/sim 调用。
+func StartSeed(seed uint32) bool {
+	if !st.ready {
+		return false
+	}
+	startGame(seed)
+	return true
+}
+
+// randomSeed 用 clockMs + 指针坐标 + 点击计数做固定整数哈希（A155），不引入系统随机。
+func randomSeed() uint32 {
+	h := uint32(st.clockMs&0xffffffff) ^ uint32(st.ptrX)*2654435761 ^ uint32(st.ptrY)*2246822519
+	h ^= uint32(len(st.flow.digits)) * 3266489917
+	h ^= h >> 16
+	h *= 2246822519
+	h ^= h >> 13
+	return h
+}
+
+// seedValue 解析数字键盘当前输入。
+func (f *flowState) seedValue() uint32 {
+	if f.digits == "" {
+		return f.seed
+	}
+	v, err := strconv.ParseUint(f.digits, 10, 32)
+	if err != nil {
+		return 0
+	}
+	return uint32(v)
+}
+
+// hitPrefix 取 ID 的冒号前缀（仅输入事件用，不在 Frame 里调用）。
+func hitPrefix(id string) string {
+	if i := strings.IndexByte(id, ':'); i >= 0 {
+		return id[:i]
+	}
+	return id
+}
+
+func hitArg(id string) string {
+	if i := strings.IndexByte(id, ':'); i >= 0 {
+		return id[i+1:]
+	}
+	return ""
+}

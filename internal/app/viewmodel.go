@@ -1,0 +1,365 @@
+package app
+
+// S7 ViewModel 构造（ASSUMPTIONS A146、A147）：只在 Init / 读档 / Apply / UI 操作时调用，
+// 把 core.GameState + core.Derive + core.CanDo + Lines 变成一帧只读的 screens.View。
+// Frame 不调用本文件，保证每帧 0 堆分配（B-8）。
+
+import (
+	"strconv"
+	"strings"
+
+	"wwgame/internal/app/screens"
+	"wwgame/internal/core"
+	"wwgame/internal/render"
+)
+
+type viewBuilder struct {
+	v    *screens.View
+	hits []screens.Hit
+}
+
+func (b *viewBuilder) hit(id, label string, r screens.Rect, a core.Action) {
+	h := screens.Hit{ID: id, R: r, Label: label, Draw: true}
+	if a.Type != "" && st.flow.hasGame {
+		if reason := core.CanDo(&st.flow.game, a, &st.cfg); !reason.OK() {
+			h.Disabled, h.Reason = true, st.flow.reasonText(reason)
+		}
+	}
+	b.hits = append(b.hits, h)
+}
+
+func (b *viewBuilder) plain(id string, r screens.Rect) {
+	b.hits = append(b.hits, screens.Hit{ID: id, R: r})
+}
+
+// hidden 是不画按钮、但仍由 CanDo 判定可用性的命中区（员工名字切换排班）。
+func (b *viewBuilder) hidden(id string, r screens.Rect, a core.Action) {
+	b.hit(id, "", r, a)
+	b.hits[len(b.hits)-1].Draw = false
+}
+
+// money 取整 + 千分位（5.8：数字格式化在 app 层）。
+func money(v float64) string {
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	s := strconv.Itoa(int(v))
+	if len(s) > 3 {
+		var out strings.Builder
+		first := len(s) % 3
+		if first == 0 {
+			first = 3
+		}
+		out.WriteString(s[:first])
+		for i := first; i < len(s); i += 3 {
+			out.WriteByte(',')
+			out.WriteString(s[i : i+3])
+		}
+		s = out.String()
+	}
+	if neg {
+		return "-" + s
+	}
+	return s
+}
+
+func (f *flowState) fmtKey(key string, kv map[string]string) string {
+	return screens.Format(f.line(key), kv)
+}
+
+// newsTitle 把 NewsItem.ID 映射到 lines.json 的标题键。
+func (f *flowState) newsTitle(id string) string {
+	for i := range st.cfg.News {
+		if st.cfg.News[i].ID == id {
+			return f.line(st.cfg.News[i].TitleKey)
+		}
+	}
+	for i := range st.cfg.Events {
+		if st.cfg.Events[i].ID == id {
+			return f.line(st.cfg.Events[i].TitleKey)
+		}
+	}
+	return f.line("ui.news.item")
+}
+
+func starsOf(d *core.Dog) []int {
+	out := make([]int, 0, core.DrinkCount)
+	for i := 0; i < core.DrinkCount; i++ {
+		out = append(out, int(d.Stars[i]))
+	}
+	return out
+}
+
+func (f *flowState) currentVisitor() (core.Visitor, bool) {
+	wantEvening := f.screen == scrEvening
+	i := 0
+	for _, v := range f.game.Visitors {
+		if v.Evening != wantEvening {
+			continue
+		}
+		if i == f.visitorIndex {
+			return v, true
+		}
+		i++
+	}
+	return core.Visitor{}, false
+}
+
+func (f *flowState) weekdayName() string {
+	d := (f.game.Day-1)%st.cfg.Balance.DaysPerWeek + 1
+	return f.line("ui.weekday." + f.n(int(d)))
+}
+
+func (f *flowState) visitorLabel(v core.Visitor) string {
+	if v.Kind == core.VisitorApplicant && len(f.game.Applicants) > 0 {
+		return f.fmtKey("ui.dialog.name", map[string]string{"n": f.game.Applicants[0].Dog.Name})
+	}
+	key := "ui.visitor." + v.Kind
+	if f.line(key) == "" {
+		key = "ui.visitor.default"
+	}
+	return f.line(key)
+}
+
+func (f *flowState) dialogText(v core.Visitor, has bool) string {
+	if !has {
+		return f.line("ui.dialog.idle")
+	}
+	vars := v.Vars
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	return screens.Format(f.line(v.LineKey), vars)
+}
+
+// buildView 构造并缓存一帧的 ViewModel。
+func buildView() {
+	f := &st.flow
+	l := st.dbg.Layout
+	v := &screens.View{Screen: f.screen, TypeChars: f.typeChars}
+	b := &viewBuilder{v: v}
+
+	if !f.hasGame {
+		buildTitleView(f, b, l)
+		st.dbg.View = v
+		f.view = v
+		return
+	}
+	if f.screen == scrEnded {
+		buildEndingView(f, v, b, l)
+		st.dbg.View = v
+		f.view = v
+		return
+	}
+	g := &f.game
+	v.TopWeek = f.fmtKey("ui.top.week", map[string]string{
+		"w": f.n(int(g.Week)), "d": f.weekdayName(), "n": f.n(int(g.Day)),
+	})
+	v.TopPhase = f.line("ui.phase." + f.screen)
+	v.TopGold = f.fmtKey("ui.top.gold", map[string]string{"n": money(g.Gold)})
+	v.StaffTitle = f.fmtKey("ui.staff.title", map[string]string{
+		"n": f.n(len(g.Dogs)), "m": f.n(int(st.cfg.Balance.StaffCap)),
+	})
+	v.TodayTitle = f.line("ui.today.title")
+	v.CardsText = f.fmtKey("ui.action.cards", map[string]string{
+		"n": f.n(len(g.Cards)), "m": f.n(int(st.cfg.Balance.CardCap)),
+	})
+
+	// 员工列表
+	for _, d := range g.Dogs {
+		status, col := f.line("ui.staff.rest"), render.Gray
+		if d.OnLeave || d.Investigating {
+			status, col = f.line("ui.staff.leave"), render.Tomato
+		} else if d.OnShift {
+			status, col = f.line("ui.staff.on"), render.DarkMint
+		}
+		v.Staff = append(v.Staff, screens.ViewStaff{
+			Name: d.Name, Status: status, Breed: string(d.Breed),
+			Mood: int(d.Mood), StatusColor: col, Stars: starsOf(&d),
+		})
+	}
+
+	// 今日事项
+	for i, item := range g.Newspaper {
+		if i >= 3 {
+			break
+		}
+		v.News = append(v.News, screens.ViewNews{Tag: item.Tag, Text: f.newsTitle(item.ID)})
+	}
+	visitors := 0
+	for _, x := range g.Visitors {
+		if x.Evening == (f.screen == scrEvening) {
+			visitors++
+		}
+	}
+	v.VisitorsText = f.fmtKey("ui.today.visitors", map[string]string{
+		"n": f.n(visitors), "m": f.n(int(st.cfg.UI.MaxVisitors)),
+	})
+
+	// 当前访客 / 打字机 / 简历小卡
+	cur, has := f.currentVisitor()
+	v.DialogName = f.visitorLabel(cur)
+	v.DialogText = f.dialogText(cur, has)
+	if has {
+		v.TypeChars = f.typeChars
+	} else {
+		v.TypeChars = -1 // 没有访客时闲话直接全文
+	}
+	if has {
+		v.ShowVisitor = true
+		v.VisitorBreed = strings.TrimPrefix(cur.Sprite, core.SpriteDogPrefix)
+		if v.VisitorBreed == cur.Sprite {
+			v.VisitorBreed = "npc"
+		}
+		v.VisitorX = l.VisitorCounterX
+		if f.visitorPhase == vpWalkIn || f.visitorPhase == vpWalkOut {
+			v.VisitorX = l.VisitorDoorX
+		}
+		v.DialogTell = cur.Tell
+		if cur.Kind == core.VisitorApplicant && len(g.Applicants) > 0 && len(f.derived.Applicants) > 0 {
+			a := &g.Applicants[0].Dog
+			v.ShowResume = true
+			v.Resume = &screens.ViewResume{
+				Breed: f.line(breedKey(a.Breed)), Trait: f.line(shownKey(a.Shown)),
+				Wage:  f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
+				Stars: starsOf(a),
+			}
+		}
+	}
+	v.Evening = f.screen == scrEvening
+	v.OpenPlayback = f.screen == scrOpen
+	v.PlayText = f.line("ui.action.playing")
+
+	// 命中区 / 按钮
+	buildMainHits(f, b, l, v, cur, has)
+	v.Hits = b.hits
+
+	if f.popup != "" {
+		pb := &viewBuilder{v: v}
+		v.Popup, v.PopupHits = buildPopup(f, pb, l)
+	}
+	st.dbg.View = v
+	f.view = v
+}
+
+func breedKey(b core.Breed) string { return "breed." + string(b) }
+
+func shownKey(s core.Shown) string {
+	if s == core.ShownRefined || s == core.ShownShrewd {
+		return "shown." + string(s)
+	}
+	return "trait." + string(s)
+}
+
+// buildMainHits 生成主画面的按钮与命中区；按钮可否点击与原因全部来自 CanDo。
+func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.View, cur core.Visitor, has bool) {
+	b.plain("gear", screens.HitRect(screens.GearRect(l), l))
+	icons := screens.StaffIconRects(l, len(v.Staff))
+	names := screens.StaffNameRects(l, len(v.Staff))
+	for i := range v.Staff {
+		b.plain("dog:"+f.n(i), screens.HitRect(icons[i], l))
+		id := f.game.Dogs[i].ID
+		b.hidden("staff:"+f.n(i), screens.HitRect(names[i], l),
+			core.Action{Type: core.ActSetShift, DogID: id, Flag: !f.game.Dogs[i].OnShift})
+	}
+	newsRects := screens.NewsRowRects(l, len(v.News))
+	for i := range v.News {
+		b.plain("news:"+f.n(i), screens.HitRect(newsRects[i], l))
+	}
+	b.plain("dialog", screens.Rect{
+		X: l.Dialog.X, Y: l.Dialog.Y + 2,
+		W: l.Dialog.W, H: l.Dialog.H - l.MinHit - 8,
+	})
+
+	cardsR, bookR := screens.ActionSmallRects(l)
+	b.hit("cards", v.CardsText, cardsR, core.Action{})
+	b.hit("book", f.line("ui.action.handbook"), bookR, core.Action{})
+
+	switch f.screen {
+	case scrMorning:
+		main := screens.ActionMainRect(l)
+		h := b.hitReason("open", f.line("ui.action.open"), main,
+			core.Action{Type: core.ActOpenShop})
+		v.MainReason = h
+	case scrEvening:
+		main := screens.ActionMainRect(l)
+		h := b.hitReason("next", f.line("ui.action.next"), main,
+			core.Action{Type: core.ActNextDay})
+		v.MainReason = h
+	case scrOpen:
+		rects := screens.SpeedRects(l)
+		keys := [4]string{"ui.action.x1", "ui.action.x2", "ui.action.x4", "ui.action.skip"}
+		speeds := [4]int{1, 2, 4}
+		if len(l.PlaySpeeds) >= 3 {
+			speeds = [4]int{l.PlaySpeeds[0], l.PlaySpeeds[1], l.PlaySpeeds[2]}
+		}
+		for i := 0; i < 4; i++ {
+			id := "speed:" + f.n(speeds[0])
+			if i < 3 {
+				id = "speed:" + f.n(speeds[i])
+			} else {
+				id = "skip"
+			}
+			b.hit(id, f.line(keys[i]), rects[i], core.Action{})
+		}
+	}
+
+	// 对话框选项 / 面试固定三按钮 / needDog 选狗
+	if has {
+		if cur.Kind == core.VisitorApplicant && len(f.game.Applicants) > 0 {
+			dogID := f.game.Applicants[0].Dog.ID
+			rects := screens.DialogOptionRects(l, 3)
+			keys := [3]string{"opt.hire", "opt.keep_card", "opt.reject"}
+			acts := [3]core.ActionType{core.ActHire, core.ActKeepCard, core.ActRejectApplicant}
+			for i := 0; i < 3; i++ {
+				h := b.hitReason(string(acts[i]), f.line(keys[i]), rects[i],
+					core.Action{Type: acts[i], ApplicantDogID: dogID})
+				if h != "" && v.DialogReason == "" {
+					v.DialogReason = h
+				}
+			}
+		} else {
+			n := len(cur.Options)
+			if n > l.DialogMaxOptions {
+				n = l.DialogMaxOptions
+			}
+			rects := screens.DialogOptionRects(l, n)
+			for i := 0; i < n; i++ {
+				opt := cur.Options[i]
+				id := "opt:" + f.n(i)
+				act := core.Action{Type: core.ActAnswer, VisitorID: cur.ID, Option: opt}
+				if optionWantsDog(cur.EventID, opt) {
+					// needDog 选项先弹"选一只狗"，CanDo 的 err.need_dog 不应把按钮置灰（A157）。
+					id, act = "pick:"+f.n(i), core.Action{}
+				}
+				b.hit(id, f.line(opt), rects[i], act)
+			}
+		}
+	}
+}
+
+// hitReason 在 hit 之后回传禁用原因（供 5.3 的下方一行显示）。
+func (b *viewBuilder) hitReason(id, label string, r screens.Rect, a core.Action) string {
+	b.hit(id, label, r, a)
+	if len(b.hits) > 0 {
+		return b.hits[len(b.hits)-1].Reason
+	}
+	return ""
+}
+
+// optionWantsDog 查事件配置里的 needDog（A157）。
+func optionWantsDog(eventID, option string) bool {
+	for i := range st.cfg.Events {
+		e := &st.cfg.Events[i]
+		if e.ID != eventID {
+			continue
+		}
+		for j := range e.Options {
+			if e.Options[j].LabelKey == option && e.Options[j].NeedDog {
+				return true
+			}
+		}
+	}
+	return false
+}

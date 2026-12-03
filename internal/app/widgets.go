@@ -1,0 +1,252 @@
+package app
+
+// S7 即时模式输入（spec 5.4、5.9；ASSUMPTIONS A146、A157）：
+// 命中表由 buildView 预建，Pointer 只遍历，不分配；弹窗打开时下层不响应点击。
+
+import (
+	"strings"
+
+	"wwgame/internal/app/screens"
+	"wwgame/internal/core"
+)
+
+// hitTest 从后往前遍历（按钮优先于纯命中区）；弹窗打开时只看弹窗按钮。
+func hitTest(x, y int) (screens.Hit, bool) {
+	v := st.dbg.View
+	if v == nil {
+		return screens.Hit{}, false
+	}
+	hits := v.Hits
+	if v.Popup != nil {
+		hits = v.PopupHits
+	}
+	l := st.dbg.Layout
+	for i := len(hits) - 1; i >= 0; i-- {
+		r := screens.HitRect(hits[i].R, l)
+		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
+			return hits[i], true
+		}
+	}
+	return screens.Hit{}, false
+}
+
+// click 处理一次单击；Disabled 的按钮只显示 CanDo 原因，不触发 Apply。
+func click(x, y int) {
+	h, ok := hitTest(x, y)
+	if !ok {
+		return
+	}
+	if h.Disabled {
+		st.flow.lastReason = h.Reason
+		return
+	}
+	f := &st.flow
+	if f.popup != "" {
+		popupClick(h.ID)
+		return
+	}
+	switch hitPrefix(h.ID) {
+	case "dialog":
+		f.typeChars = -1
+		if st.dbg.View != nil {
+			st.dbg.View.TypeChars = -1
+		}
+	case "open":
+		applyAction(core.Action{Type: core.ActOpenShop})
+	case "next":
+		applyAction(core.Action{Type: core.ActNextDay})
+	case "skip":
+		applyAction(core.Action{Type: core.ActFinishDay})
+	case "speed":
+		f.playSpeed = atoi(hitArg(h.ID))
+	case "cards":
+		f.popup, f.page = popCards, 0
+		buildView()
+	case "book":
+		f.popup, f.page = popBook, 0
+		buildView()
+	case "gear":
+		f.popup = popSettings
+		buildView()
+	case "news":
+		f.popup = popNews
+		buildView()
+	case "dog":
+		f.dogIndex = atoi(hitArg(h.ID))
+		f.popup = popDog
+		buildView()
+	case "staff":
+		i := atoi(hitArg(h.ID))
+		if i < len(f.game.Dogs) {
+			d := &f.game.Dogs[i]
+			applyAction(core.Action{Type: core.ActSetShift, DogID: d.ID, Flag: !d.OnShift})
+		}
+	case "opt":
+		i := atoi(hitArg(h.ID))
+		cur, has := f.currentVisitor()
+		if has && i < len(cur.Options) {
+			applyAction(core.Action{Type: core.ActAnswer, VisitorID: cur.ID, Option: cur.Options[i]})
+		}
+	case "pick":
+		i := atoi(hitArg(h.ID))
+		cur, has := f.currentVisitor()
+		if has && i < len(cur.Options) {
+			f.pickAction = core.Action{Type: core.ActAnswer, VisitorID: cur.ID, Option: cur.Options[i]}
+			f.pickIDs = shiftableDogIDs(f)
+			f.popup = popPickDog
+			buildView()
+		}
+	case "hire", "keepCard", "rejectApplicant":
+		if len(f.game.Applicants) > 0 {
+			id := f.game.Applicants[0].Dog.ID
+			applyAction(core.Action{Type: core.ActionType(h.ID), ApplicantDogID: id})
+		}
+	case "seed":
+		seedClick(hitArg(h.ID))
+	case "start":
+		startGame(f.seedValue())
+	case "again":
+		backToTitle()
+	}
+}
+
+func seedClick(arg string) {
+	f := &st.flow
+	switch arg {
+	case "clear":
+		f.digits = ""
+	case "rand":
+		f.digits = num(int(randomSeed()))
+	default:
+		if len(f.digits) < 10 && len(arg) == 1 && arg[0] >= '0' && arg[0] <= '9' {
+			f.digits += arg
+		}
+	}
+	buildView()
+}
+
+// popupClick 处理弹窗按钮；返回后一律重建 ViewModel（输入事件，不在 Frame 里）。
+func popupClick(id string) {
+	f := &st.flow
+	g := &f.game
+	switch id {
+	case "popup.ok":
+		switch f.popup {
+		case popLedger:
+			st.ui.LedgerSeenDay = g.Day
+			if st.ui.NewsSeenDay < g.Day {
+				f.popup, f.page = popNews, 0
+			} else {
+				f.popup = ""
+			}
+		case popNews:
+			st.ui.NewsSeenDay = g.Day
+			f.popup = ""
+		default:
+			f.popup = ""
+		}
+		st.dirty = true
+	case "popup.page":
+		f.page++
+		if f.popup == popBook && f.page > 1 {
+			f.page = 0
+		}
+		if f.popup == popLedger && (f.page > 1 || !(len(g.History) > 0 && g.Yesterday.Wages > 0)) {
+			f.page = 0
+		}
+	case "popup.back":
+		f.popup = ""
+	case "popup.grain":
+		st.ui.Grain = !st.ui.Grain
+		st.dirty = true
+	case "popup.new":
+		f.popup = popNewGame
+	case "popup.cancel":
+		switch f.popup {
+		case popNewGame:
+			f.popup = popSettings
+		case popDiscard:
+			f.popup = popCards
+		default:
+			f.popup = ""
+		}
+	case "popup.confirm":
+		switch f.popup {
+		case popNewGame:
+			backToTitle()
+			return
+		case popDiscard:
+			if f.cardIndex < len(g.Cards) {
+				id := g.Cards[f.cardIndex].Dog.ID
+				f.popup = popCards
+				applyAction(core.Action{Type: core.ActDiscardCard, CardDogID: id})
+			} else {
+				f.popup = popCards
+			}
+		}
+	case "popup.invite":
+		if f.page < len(g.Cards) {
+			id := g.Cards[f.page].Dog.ID
+			f.popup = popCards
+			applyAction(core.Action{Type: core.ActInviteCard, CardDogID: id})
+		}
+	case "popup.discard":
+		f.cardIndex, f.popup = f.page, popDiscard
+	case "popup.next":
+		if len(g.Cards) > 0 {
+			f.page = (f.page + 1) % len(g.Cards)
+		}
+	case "popup.investigate":
+		if f.dogIndex < len(g.Dogs) {
+			f.popup = ""
+			applyAction(core.Action{Type: core.ActInvestigate, DogID: g.Dogs[f.dogIndex].ID})
+		}
+	case "popup.fire":
+		if f.dogIndex < len(g.Dogs) {
+			f.popup = ""
+			applyAction(core.Action{Type: core.ActFire, DogID: g.Dogs[f.dogIndex].ID, Flag: true})
+		}
+	}
+	if strings.HasPrefix(id, "popup.pick:") {
+		i := atoi(hitArg(id))
+		if i < len(f.pickIDs) {
+			f.pickAction.DogID = f.pickIDs[i]
+			f.popup = ""
+			applyAction(f.pickAction)
+			return
+		}
+	}
+	buildView()
+}
+
+// backToTitle 放弃当前进度回到开局页（新游戏 / 再来一局）。
+func backToTitle() {
+	st.flow = flowState{seed: st.flow.seed, screen: scrTitle, playSpeed: 1}
+	st.ui = defaultUI()
+	st.dirty = true
+	buildView()
+}
+
+// shiftableDogIDs 是 needDog 选项的候选：可否点击全部由 core.CanDo 判定（M-5⑩、A157）。
+func shiftableDogIDs(f *flowState) []uint32 {
+	var out []uint32
+	for i := range f.game.Dogs {
+		a := f.pickAction
+		a.DogID = f.game.Dogs[i].ID
+		if core.CanDo(&f.game, a, &st.cfg).OK() {
+			out = append(out, a.DogID)
+		}
+	}
+	return out
+}
+
+func atoi(s string) int {
+	v := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return 0
+		}
+		v = v*10 + int(s[i]-'0')
+	}
+	return v
+}

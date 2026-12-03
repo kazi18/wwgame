@@ -22,7 +22,9 @@ import (
 
 	"github.com/tetratelabs/wazero/api"
 
+	"wwgame/config"
 	"wwgame/internal/app"
+	"wwgame/internal/core"
 )
 
 const (
@@ -266,8 +268,25 @@ func checkSize(root string) error {
 
 // ---------------------------------------------------------------- smoke
 
-// smokeSave 是一份合法存档（4.5），用来同时验证 ww_alloc / ww_init 的读档路径。
-const smokeSave = `{"version":3,"game":null,"ui":{"ledgerSeenDay":0,"newsSeenDay":0,"grain":true,"clicks":7}}`
+// smokeSaveBytes 生成 4.5 的正式对局存档（S7：game 不再是 null），
+// 同时验证 ww_alloc / ww_init 的读档路径与存档逐字节一致性。
+func smokeSaveBytes() ([]byte, error) {
+	files, err := config.Files()
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := core.LoadConfig(files)
+	if err != nil {
+		return nil, err
+	}
+	s := core.CreateGame(20261203, &cfg)
+	game := core.ToJSON(&s)
+	if len(game) == 0 {
+		return nil, fmt.Errorf("core.ToJSON returned empty")
+	}
+	return []byte(`{"version":3,"game":` + string(game) +
+		`,"ui":{"ledgerSeenDay":0,"newsSeenDay":0,"grain":true}}`), nil
+}
 
 func smoke(root string) error {
 	bin, info, err := loadInfo(root)
@@ -285,7 +304,10 @@ func smoke(root string) error {
 		return fmt.Errorf("_initialize failed (Go runtime init): %w", err)
 	}
 
-	save := []byte(smokeSave)
+	save, err := smokeSaveBytes()
+	if err != nil {
+		return err
+	}
 	ptr, err := g.call("ww_alloc", i32(int32(len(save))))
 	if err != nil {
 		return err

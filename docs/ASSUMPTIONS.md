@@ -184,3 +184,22 @@
 | A141 | 5.2 调试、5.8 | 区域框标签是 app 层格式化的 ASCII `x,y,w,h` 数字串（不进 `lines.json`，与"数字格式化在 app 层"一致）；1px `Gold` 框 + `Milk` 字，标签贴在区域左上角内缩 1px；`F1`（Windows）与 `--show-regions`（截图 / 启动参数）共用同一开关，仍只使用 5.5 调色板颜色 | — |
 | A142 | 7.5 S6、7.4 S7/S8 | 8 张图只画静态内容：打字机显示全文、按钮 / 键盘 / 选项一律不响应点击、置灰与 `CanDo` 原因用假文案；不调用 `core.Derive` / `core.CanDo` / `core.Apply`。5.7 的 8 种动画（S7 做 #1/#3、S8 补齐）、5.5 的颗粒 / 暗角（S8）均不在本阶段。所有屏幕每帧 0 堆分配（已有 `TestSteadyFrameNoAlloc` 的约束） | — |
 | A143 | 2.10、7.4 S6 | 截图不挂进 `tools/build all`（不改变门禁步骤）：循环调用 `go run ./cmd/sim screenshot <name> <out.png> [--show-regions]` 生成 8 张 + 8 张区域框版共 16 张 PNG 到 `build/shots/`，命名 `<name>.png` / `<name>_regions.png`，仍是 2 倍最近邻 960×540；`go run ./tools/build all` 只验证 B-1～B-5 / B-7 与 B-2～B-4 仍全绿 | — |
+
+## S7 新增（A144 起）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A144 | 5.4、2.10、A137 | `Init(nil)` / 无存档 / 存档损坏 → 开局页 `Title`；`--seed N` 跳过 Title 直接 `CreateGame(N)`；存档有效时按 `phase` 与 `ui.*SeenDay` 恢复画面（M-3）。S7 起 `Frame` 默认走正式流程，S1 测试画面只保留在 `DebugScreen("test")` 调试通道 | — |
+| A145 | 4.5、A47 | 存档 `version` 仍为 3；`game` 为 `null`、JSON 损坏或 `core.FromJSON` 失败时**整份存档丢弃并回 Title**（不做迁移、不半恢复），`ui` 解析失败同样丢弃。`checkwasm smoke` 的夹具同步改为 `CreateGame` 的正式存档。A47 里 `version:2` 是 S1 的历史描述，以 spec 4.5 / 代码为准 | — |
+| A146 | A136、A142、A143 | 保留 `internal/app/screens` 作为**唯一渲染层**，新增 `View`（ViewModel）：正式流程由 `GameState + Derived + Lines` 构造，`DebugScreen` 的 8 张静态图由 `ui.json.mock` 构造；不维护两套 UI。`DebugScreen` 仍是仅调试导出，`cmd/wwgame-wasm` / `game.js` 不调用，2.6 导出表与 `wasi_imports.txt` 不变 | `ui.json.mock` |
+| A147 | 铁律 7、4.1、5.8 | `app` 不新增规则计算：`DayReport` 净利按 4.1 注释公式、结算页总净利 = `Σ History[].Net`、周几名称、`Reason.Vars` 的 `{n}` 填充、数字取整 / 千分位都属"展示层格式化 / 求和"，只在 `buildView()`（Apply / 读档 / 初始化时）算一次并缓存，不改 `GameState`。所有按钮可否点击与原因**严格来自 `core.CanDo`**（文本 = `Lines[Reason.Key]` + `Reason.Vars`），所有狗 / 饮品数值来自 `core.Derive` / `Config` | — |
+| A148 | 5.4、5.7 #4、4.5 | 点「开店」时立即 `Apply(ActOpenShop)`（规则已算完 `today.timeline`），之后只按 `clockMs` 推进 `openSeconds × 1000` 毫秒的时间轴；×2 / ×4 用倍速乘 dt，跳过直接 `Apply(ActFinishDay)`，播完自动 `Apply(ActFinishDay)`。动画只改绘制、不改规则，跳过与否 `GameState` 相同。`Frame` 内 `Apply` 会置 dirty，符合 4.5 | `ui.openSeconds`、`ui.playSpeeds` |
+| A149 | 5.4、3.2 | "逐个展示访客"的游标（`visitorIndex`、walk-in / typing / waiting / walk-out 动画阶段、弹窗栈、翻页码、种子输入）是 UI 状态，存在 `app.flowState`，**不进 `GameState` 也不进存档**；读档后从 `Visitors[0]`（第一个未答复）重新开始，恢复到同一天 / 同一阶段即满足 M-3 | — |
+| A150 | 5.3、3.2 | `weekday = (day-1) % balance.daysPerWeek + 1`，新增 `ui.weekday.1..7` 文案键；`week = ceil(day / daysPerWeek)` 用 `GameState.Week` | `balance.daysPerWeek`、`lines.ui.weekday.*` |
+| A151 | 5.3、3.13、4.1 | 结算页：新增破产标题键；总净利用 `Σ History[].Net`、周数取 `balance.totalWeeks`；最佳员工 = `History[].PerDog[].Board` 累计最高（并列取 id 小）；事件链由 `Flags` 白名单映射（`jailbreak_hired` / `good_shop` / `strike` / `sly_revealed`）；是否揭穿阴险狗 = `Flags["sly_revealed"]` | `balance.totalWeeks`、`lines.ui.ending.*` |
+| A152 | 5.3、4.2 | 原因文本追加 `n/m` 数量用新增的 `ui.reason.*` 模板（`{n}` / `{m}`），不修改任何 `err.*` 文本（验收期望锁定）。账本第 2 页排行榜按 `WeekReport.PerDog[].Board`，人效比标红用 `Derived.EfficiencyLow`（`ui.effWarn`） | `ui.effWarn`、`lines.ui.reason.*` |
+| A153 | 6.3 B-8、7.5 S7 | 新建 `frame_alloc_test.go` 按 spec 的 **≤20 次/帧** 且覆盖早晨 / 营业 / 打烊三个画面；实现仍争取 0 次（`app_test.go` 的 0 分配断言保留）。动画计时器全部预分配，不在 `Frame` 里构造对象 | — |
+| A154 | 2.10、A59⑧ | S7 补 `--seed N`（Windows 外壳解析后调 `Init` 时直接开局；只转发参数，不画像素）；`F5`（调试构建从磁盘重载 `config/`）留到 S8 | — |
+| A155 | 5.3、2.7 | 开局页「随机」种子用 `clockMs` + 指针坐标 + 点击计数的固定整数哈希生成（不引入 `time` / `os` / `math/rand`），保证 Windows 与 wasm 逐位一致；种子数字键盘不调用系统键盘 | — |
+| A156 | 5.7、7.5 S7 | S7 只做动画 #1（访客进出，`walkMs` / `walkFrames`）与 #3（打字机，`typeCps`，点击立即全文）；营业画面只显示时间轴进度与倍速 / 跳过按钮，不画 #4 小客人走动、#5 飘字、#6 金币滚动、#7 弹窗落下、#8 打烊叠加（留 S8）；打烊变暗沿用 S6 的静态棋盘 | `ui.anim.*` |
+| A157 | 4.2、5.3 | `needDog` 选项（如 `opt.let_dog_host`）点击时弹出"选一只狗"列表（当班员工按 id 升序），选中后再 `Apply(ActAnswer, DogID=...)`；无可选狗或 `CanDo` 返回 `err.need_dog` 时按钮置灰并显示原因。`Visitor.Vars` 的 `{name}` 由 app 层替换 | `lines.ui.pickdog.*` |

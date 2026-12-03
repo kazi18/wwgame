@@ -1,0 +1,57 @@
+package app
+
+// B-8（spec 6.3、7.5 S7）：稳定运行时 app.Frame 每帧堆分配 ≤20 次，
+// 在早晨 / 营业 / 打烊三个画面各测一次。实现目标仍是 0 次（A153）。
+
+import (
+	"testing"
+
+	"wwgame/internal/core"
+)
+
+func TestFrameAllocsMorningOpenEvening(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(t *testing.T)
+	}{
+		{"morning", func(t *testing.T) {
+			mustInit(t, nil)
+			StartSeed(7)
+		}},
+		{"open", func(t *testing.T) {
+			mustInit(t, nil)
+			StartSeed(7)
+			if !applyAction(core.Action{Type: core.ActOpenShop}) {
+				t.Fatal("openShop 失败")
+			}
+		}},
+		{"evening", func(t *testing.T) {
+			mustInit(t, nil)
+			StartSeed(7)
+			applyAction(core.Action{Type: core.ActOpenShop})
+			if !applyAction(core.Action{Type: core.ActFinishDay}) {
+				t.Fatal("finishDay 失败")
+			}
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			c.setup(t)
+			SetViewport(1440, 810, 0, 0, 1440, 810)
+			Frame(16)
+			if n := testing.AllocsPerRun(50, func() { Frame(16) }); n > 20 {
+				t.Errorf("%s：稳定帧堆分配 %v 次，B-8 要求 ≤20", c.name, n)
+			}
+		})
+	}
+}
+
+func TestFrameAllocsStableNoAlloc(t *testing.T) {
+	mustInit(t, nil)
+	StartSeed(11)
+	SetViewport(960, 540, 0, 0, 960, 540)
+	Frame(16)
+	if n := testing.AllocsPerRun(50, func() { Frame(16) }); n != 0 {
+		t.Errorf("早晨稳定帧堆分配 %v 次, want 0", n)
+	}
+}

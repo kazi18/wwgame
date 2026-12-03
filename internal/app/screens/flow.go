@@ -1,0 +1,230 @@
+package screens
+
+// S7 动态绘制（spec 5.3、5.4）：与 8 张静态调试图共用同一套控件与 5.2 坐标。
+// 所有文字/数值来自 View（app 层由 core.Derive / CanDo / GameState 构造），本文件不做规则计算。
+
+import "wwgame/internal/render"
+
+// DrawFlow 画正式流程的一帧；Popup 打开时下层仍在，但输入由 app 层只放行弹窗按钮。
+func DrawFlow(c *Context) {
+	v := c.View
+	if v == nil {
+		return
+	}
+	switch v.Screen {
+	case "title":
+		drawFlowTitle(c, v)
+	case "ended":
+		drawFlowEnding(c, v)
+	default:
+		drawFlowBase(c, v)
+	}
+	if v.Popup != nil {
+		drawFlowPopup(c, v)
+	}
+	if c.ShowRegions {
+		DrawRegions(c)
+	}
+}
+
+func drawHits(c *Context, hits []Hit) {
+	for i := range hits {
+		h := &hits[i]
+		if !h.Draw {
+			continue
+		}
+		state := 0
+		if h.Disabled {
+			state = 1
+		}
+		c.button(h.R, h.Label, state)
+	}
+}
+
+// typewriter 按 TypeChars 截断（点击立即全文时 <0）；不分配内存。
+func (c *Context) typewriter(x, y int, s string, chars int, col render.Color, max int) {
+	if chars < 0 {
+		c.fitted(x, y, s, col, max)
+		return
+	}
+	end, n := len(s), 0
+	for i := range s {
+		if n >= chars {
+			end = i
+			break
+		}
+		n++
+	}
+	c.fitted(x, y, s[:end], col, max)
+}
+
+func drawFlowBase(c *Context, v *View) {
+	l := c.Layout
+	c.F.Clear(render.Outline)
+
+	// 顶栏（5.3）：周 / 阶段 / 金币 / 齿轮
+	c.panel(l.TopBar, render.PanelDark)
+	c.fitted(l.TopBar.X+4, l.TopBar.Y+3, v.TopWeek, render.Milk, l.DialogMaxChars)
+	c.fitted(l.TopBar.X+l.TopBar.W/2, l.TopBar.Y+3, v.TopPhase, render.Latte, l.DialogMaxChars)
+	goldW := c.Font.Measure(v.TopGold, 1)
+	c.fitted(l.TopBar.X+l.TopBar.W-8-goldW-l.MinHit-4, l.TopBar.Y+3,
+		v.TopGold, render.Gold, l.DialogMaxChars)
+	gear := GearRect(l)
+	c.icon(gear.X+3, l.TopBar.Y+4, render.Gold)
+
+	// 柜台场景（5.3）；访客 x 由 #1 动画推进，打烊叠加夜色
+	c.F.PlaceholderBackground(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
+	if v.ShowVisitor && v.VisitorBreed != "" {
+		py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
+		c.F.PlaceholderDog(v.VisitorX, py, l.PortraitW, l.PortraitH, c.bodyColor(v.VisitorBreed))
+	}
+	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
+	if v.Evening {
+		c.F.Dim(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
+	}
+
+	// 员工列表
+	c.panel(l.StaffList, render.Cream)
+	c.fitted(l.StaffList.X+4, l.StaffList.Y+2, v.StaffTitle, render.Outline, l.DialogMaxChars)
+	rowY := l.StaffList.Y + l.LineHeight + 4
+	for i, s := range v.Staff {
+		y := rowY + i*l.StaffRowH
+		if y+l.StaffRowH > l.StaffList.Y+l.StaffList.H || i >= l.StaffRowsMax {
+			break
+		}
+		c.F.PlaceholderIcon(l.StaffList.X+4, y+2, l.StaffIcon, c.bodyColor(s.Breed))
+		c.fitted(l.StaffList.X+22, y+2, s.Name, render.Outline, l.DialogMaxChars/4)
+		c.fitted(l.StaffList.X+50, y+2, s.Status, s.StatusColor, l.DialogMaxChars/4)
+		barCol := render.Mint
+		if s.Mood < 30 {
+			barCol = render.Tomato
+		}
+		c.F.FillRect(l.StaffList.X+22, y+l.StaffRowH-4, l.MoodBarW, l.MoodBarH, render.Gray)
+		c.F.FillRect(l.StaffList.X+22, y+l.StaffRowH-4,
+			l.MoodBarW*s.Mood/100, l.MoodBarH, barCol)
+		c.starRow(l.StaffList.X+80, y+3, s.Stars)
+	}
+
+	// 今日事项
+	c.panel(l.TodayList, render.Cream)
+	c.fitted(l.TodayList.X+4, l.TodayList.Y+2, v.TodayTitle, render.Outline, l.DialogMaxChars)
+	ny := l.TodayList.Y + l.LineHeight + 3
+	for i, item := range v.News {
+		y := ny + i*l.LineHeight
+		if y+l.LineHeight > l.TodayList.Y+l.TodayList.H-12 {
+			break
+		}
+		c.icon(l.TodayList.X+4, y+1, tagColor(item.Tag))
+		c.fitted(l.TodayList.X+16, y, item.Text, render.Outline, l.DialogMaxChars)
+	}
+	c.fitted(l.TodayList.X+4, l.TodayList.Y+l.TodayList.H-13,
+		v.VisitorsText, render.DarkMint, l.DialogMaxChars)
+
+	// 对话框：名牌 / 打字机 / 小动作 / CanDo 原因
+	c.panel(l.Dialog, render.PanelDark)
+	dx := l.Dialog.X + 6
+	c.fitted(dx, l.Dialog.Y+3, v.DialogName, render.Milk, l.DialogMaxChars)
+	c.typewriter(dx, l.Dialog.Y+4+l.LineHeight, v.DialogText, v.TypeChars,
+		render.Cream, l.DialogMaxChars)
+	if v.DialogTell != "" {
+		c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, v.DialogTell, render.Gray, l.DialogMaxChars)
+	}
+	if v.DialogReason != "" {
+		c.fitted(dx, l.Dialog.Y+l.Dialog.H-l.MinHit-4-l.LineHeight,
+			v.DialogReason, render.Tomato, l.DialogMaxChars)
+	}
+
+	// 行动区（按钮全部由 Hits 绘制，CardsText 作为名片夹按钮标签由 app 层填入）
+	c.panel(l.Actions, render.PanelDark)
+	if v.MainReason != "" {
+		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12,
+			v.MainReason, render.Tomato, l.DialogMaxChars)
+	} else if v.PlayText != "" {
+		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12,
+			v.PlayText, render.Gray, l.DialogMaxChars)
+	}
+	if v.OpenPlayback {
+		w := l.Actions.W - 8
+		c.F.FillRect(l.Actions.X+4, l.Actions.Y+l.Actions.H-6, w, 3, render.Gray)
+		c.F.FillRect(l.Actions.X+4, l.Actions.Y+l.Actions.H-6,
+			int(float64(w)*v.PlayRatio), 3, render.Gold)
+	}
+
+	// 简历小卡
+	if v.ShowResume && v.Resume != nil {
+		drawFlowResume(c, v.Resume)
+	}
+	drawHits(c, v.Hits)
+}
+
+func drawFlowResume(c *Context, r *ViewResume) {
+	p := c.Layout.ResumeCard
+	c.panel(p, render.Cream)
+	c.line(p.X+4, p.Y+3, kResumeTitle, render.Outline)
+	c.fitted(p.X+4, p.Y+3+c.Layout.LineHeight, r.Breed, render.DarkBrown, c.Layout.DialogMaxChars)
+	c.fitted(p.X+4, p.Y+3+2*c.Layout.LineHeight, r.Trait, render.Coffee, c.Layout.DialogMaxChars)
+	c.line(p.X+4, p.Y+3+3*c.Layout.LineHeight, kResumeSkills, render.Gray)
+	c.starRow(p.X+4, p.Y+3+4*c.Layout.LineHeight, r.Stars)
+	c.fitted(p.X+4, p.Y+p.H-16, r.Wage, render.Gold, c.Layout.DialogMaxChars)
+}
+
+func drawFlowTitle(c *Context, v *View) {
+	c.F.Clear(render.Outline)
+	c.F.FillRect(0, 0, render.W, 18, render.PanelDark)
+	c.F.HLine(0, 18, render.W, render.Gold)
+	c.line(4, 3, "game.title", render.Milk)
+	r := c.Layout.Popup
+	c.panel(r, render.PanelDark)
+	title := c.text("game.title")
+	c.F.Text(c.Font, r.X+(r.W-c.Font.Measure(title, 2))/2, r.Y+6, title, render.Milk, 2)
+	c.fitted(r.X+6, r.Y+34, v.SeedText, render.Gold, c.Layout.DialogMaxChars)
+	c.line(r.X+6, r.Y+48, "ui.title.hint", render.Gray)
+	drawHits(c, v.Hits)
+}
+
+func drawFlowEnding(c *Context, v *View) {
+	c.F.Clear(render.Outline)
+	c.F.FillRect(0, 0, render.W, 18, render.PanelDark)
+	c.F.HLine(0, 18, render.W, render.Gold)
+	c.line(4, 3, "game.title", render.Milk)
+	r := c.Layout.Popup
+	c.panel(r, render.PanelDark)
+	c.F.Text(c.Font, r.X+(r.W-c.Font.Measure(v.EndingTitle, 2))/2,
+		r.Y+6, v.EndingTitle, render.Milk, 2)
+	y := r.Y + 40
+	for i, row := range v.EndingRows {
+		col := render.Cream
+		if i == 0 {
+			col = render.Gold
+		}
+		c.fitted(r.X+6, y, row, col, c.Layout.DialogMaxChars)
+		y += c.Layout.LineHeight
+	}
+	drawHits(c, v.Hits)
+}
+
+func drawFlowPopup(c *Context, v *View) {
+	p := v.Popup
+	c.F.Dim(0, 0, render.W, render.H)
+	r := c.Layout.Popup
+	c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
+	c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Milk)
+	c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)
+	c.fitted(r.X+6, r.Y+3, p.Title, render.Milk, c.Layout.DialogMaxChars)
+	y := r.Y + 20
+	for i, row := range p.Rows {
+		if i >= 9 {
+			break
+		}
+		scale := row.Scale
+		if scale < 1 {
+			scale = 1
+		}
+		c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
+		y += c.Layout.LineHeight * scale
+	}
+	if p.Hint != "" {
+		c.fitted(r.X+6, r.Y+r.H-36, p.Hint, render.Gray, c.Layout.DialogMaxChars)
+	}
+	drawHits(c, v.PopupHits)
+}

@@ -1,7 +1,8 @@
 // Package app 是屏幕流程与平台边界（spec 2.2、2.6）。两个平台的外壳只调用本文件导出的函数。
 //
 // 不做 IO、不做规则计算；文字一律取自 config/lines.json（5.8）。
-// S6 起：Init(nil) 默认仍是 S1 测试画面；8 张静态布局由 DebugScreen 选择（S7 接流程时替换）。
+// S7 起 Init(nil) 默认走 5.4 的正式流程；DebugScreen("test") 保留 S1 测试画面，
+// DebugScreen(<8 个静态画面名>) 保留 S6 的布局回归截图（ASSUMPTIONS A137、A144、A146）。
 package app
 
 import (
@@ -31,13 +32,15 @@ type state struct {
 	ptrX     int
 	ptrY     int
 	ptrDown  bool
+	clicks   int32
 	saveData []byte
 
 	scr testScreen
 
-	dbgScreen   string // S6 静态画面名；空 = S1 测试画面（A137）
-	showRegions bool   // F1 / --show-regions（A141）
+	dbgScreen   string
+	showRegions bool
 	dbg         screens.Context
+	flow        flowState
 }
 
 // fb 在包初始化时分配一次，之后地址不变（2.6）。
@@ -47,7 +50,7 @@ var (
 	st state
 )
 
-// Init 加载配置、字体与存档（save 可为 nil）。存档损坏或版本不符时丢弃，不算错误（4.5）。
+// Init 加载配置、字体与存档（save 可为 nil）。存档损坏或版本不符时丢弃，回到开局页（4.5）。
 func Init(save []byte) error {
 	files, err := config.Files()
 	if err != nil {
@@ -61,7 +64,7 @@ func Init(save []byte) error {
 	if err != nil {
 		return err
 	}
-	ui, _ := parseSave(save)
+	game, ui, ok := parseSave(save)
 	layout, mock, err := loadDebugUI(&cfg)
 	if err != nil {
 		return err
@@ -71,17 +74,31 @@ func Init(save []byte) error {
 		dbg: screens.Context{F: fb, Font: font, Lines: cfg.Lines, Layout: layout, Mock: mock},
 	}
 	st.scr.init(&st)
+	if ok {
+		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning, playSpeed: 1}
+		st.flow.game = game
+		st.flow.derived = core.Derive(&game, &cfg)
+		syncScreen()
+		if st.flow.screen == scrMorning {
+			restorePopups()
+		}
+	} else {
+		st.flow = flowState{screen: scrTitle, playSpeed: 1}
+	}
+	buildView()
 	return nil
 }
 
-// DebugScreen 是 S6 的调试入口（ASSUMPTIONS A136）：选择 8 张静态画面之一、开关 5.2 的区域框。
-// name 为空时保持当前画面（默认仍是 S1 测试画面）；只由 cmd/sim 与 cmd/wwgame 调用，
-// 不改存档、不绘制像素，也不改变 2.6 的 wasm 导出列表。
+// DebugScreen 是 S6 的调试入口（ASSUMPTIONS A136）：选择 8 张静态画面 / S1 测试画面、开关区域框。
+// 只由 cmd/sim 与 cmd/wwgame 调用，不改存档、不绘制像素，也不改变 2.6 的 wasm 导出列表。
 func DebugScreen(name string, showRegions bool) bool {
-	if !st.ready || (name != "" && !screens.Valid(name)) {
+	if !st.ready || (name != "" && name != "test" && name != "flow" && !screens.Valid(name)) {
 		return false
 	}
 	if name != "" {
+		if name == "flow" {
+			name = "" // 回到正式流程（供 cmd/sim 生成流程截图）
+		}
 		st.dbgScreen = name
 	}
 	st.showRegions = showRegions
@@ -108,14 +125,19 @@ func Frame(dtMs int32) {
 		return
 	}
 	st.clockMs += int64(dtMs)
+	if st.dbgScreen == "test" {
+		st.scr.draw(&st, fb)
+		if st.showRegions {
+			screens.DrawRegions(&st.dbg)
+		}
+		return
+	}
 	if st.dbgScreen != "" {
 		screens.Draw(st.dbgScreen, &st.dbg)
 		return
 	}
-	st.scr.draw(&st, fb)
-	if st.showRegions {
-		screens.DrawRegions(&st.dbg)
-	}
+	advance(dtMs)
+	screens.DrawFlow(&st.dbg)
 }
 
 // Framebuffer 返回 480×270×4 字节的 RGBA 帧缓冲；地址在整个生命周期内不变。
@@ -140,8 +162,9 @@ func Pointer(kind int32, physX, physY int32) {
 	switch kind {
 	case pointerDown:
 		st.ptrDown = true
-		st.ui.Clicks++
+		st.clicks++
 		st.dirty = true
+		click(x, y)
 	case pointerUp:
 		st.ptrDown = false
 	}
@@ -153,7 +176,11 @@ func SaveDirty() bool { return st.dirty }
 
 // SaveData 返回当前存档（只含 ASCII）。返回的切片在下一次调用 SaveData 前保持有效。
 func SaveData() []byte {
-	st.saveData = encodeSave(st.ui)
+	if st.flow.hasGame {
+		st.saveData = encodeSave(&st.flow.game, st.ui)
+	} else {
+		st.saveData = encodeSave(nil, st.ui)
+	}
 	return st.saveData
 }
 

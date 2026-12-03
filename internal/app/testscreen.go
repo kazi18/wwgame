@@ -74,9 +74,9 @@ func (t *testScreen) draw(s *state, f *render.Frame) {
 	x := f.Text(font, stripX, smallTitleY, t.title, render.Cream, 1)
 	f.Text(font, x+font.CellH, smallTitleY, sampleText, render.Latte, 1)
 
-	if s.ui.Clicks != t.clicksShown {
-		t.clicksShown = s.ui.Clicks
-		t.clicksText = strings.Replace(t.clicksTpl, varN, strconv.Itoa(int(s.ui.Clicks)), 1)
+	if s.clicks != t.clicksShown {
+		t.clicksShown = s.clicks
+		t.clicksText = strings.Replace(t.clicksTpl, varN, strconv.Itoa(int(s.clicks)), 1)
 	}
 	f.Text(font, stripX, clicksY, t.clicksText, render.Milk, clicksScale)
 
