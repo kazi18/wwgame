@@ -1,6 +1,6 @@
 // Command sim 是命令行工具 ww_sim（spec 2.4）：expected / random / batch / hash / screenshot。
 //
-// screenshot 只支持 title（S1）；expected / random / hash 在 S4 实现；batch 在 S10。
+// screenshot 支持 2.10 的 8 张静态画面与 --show-regions（S6）；batch 在 S10。
 // cmd/ 下不得出现非 ASCII 字符串字面量（B-7），所以输出全部用英文。
 package main
 
@@ -22,8 +22,7 @@ const (
 	bytesPerPix = 4
 )
 
-// screens 是 screenshot 支持的屏幕名（2.10）。S1 只有 title（显示测试画面，ASSUMPTIONS A49）。
-var screens = map[string]bool{"title": true}
+const flagShowRegions = "--show-regions"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -51,7 +50,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: ww_sim screenshot <screen> <out.png>")
+	fmt.Fprintln(os.Stderr, "usage: ww_sim screenshot <screen> <out.png> [--show-regions]")
 	fmt.Fprintln(os.Stderr, "       ww_sim expected --fixture <json>")
 	fmt.Fprintln(os.Stderr, "       ww_sim random --seed N --weeks W")
 	fmt.Fprintln(os.Stderr, "       ww_sim hash --seed N --weeks W      (16 hex digits)")
@@ -59,17 +58,25 @@ func usage() {
 	os.Exit(exitUsage)
 }
 
-// screenshot 只通过 Host 接口出图：Init → SetViewport(960×540) → Frame(0)，再把帧缓冲按 2 倍最近邻放大写成 PNG。
+// screenshot 通过 Host 接口出图：Init → DebugScreen → SetViewport(960×540) → Frame(0)，
+// 再把帧缓冲按 2 倍最近邻放大写成 PNG（ASSUMPTIONS A49、A136）。
 func screenshot(args []string) error {
-	if len(args) != 2 {
-		return errors.New("usage: screenshot <screen> <out.png>")
+	if len(args) != 2 && len(args) != 3 {
+		return errors.New("usage: screenshot <screen> <out.png> [--show-regions]")
+	}
+	showRegions := false
+	if len(args) == 3 {
+		if args[2] != flagShowRegions {
+			return fmt.Errorf("unknown option %q", args[2])
+		}
+		showRegions = true
 	}
 	name, out := args[0], args[1]
-	if !screens[name] {
-		return fmt.Errorf("unknown or not yet implemented screen %q", name)
-	}
 	if err := app.Init(nil); err != nil {
 		return err
+	}
+	if !app.DebugScreen(name, showRegions) {
+		return fmt.Errorf("unknown screen %q", name)
 	}
 	w, h := int32(fbW*shotScale), int32(fbH*shotScale)
 	app.SetViewport(w, h, 0, 0, w, h)

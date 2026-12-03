@@ -35,3 +35,38 @@ var Palette = [PaletteSize]Color{
 	Outline, PanelDark, DarkBrown, Coffee, Caramel, Latte, Cream, Pink,
 	Milk, Mint, DarkMint, Tomato, Gold, NewsBlue, Gray, Night,
 }
+
+// ColorByHex 把 "#rrggbb" 映射到 5.5 的 16 色；不在调色板里返回 false。
+// app 层用它把 breeds.json 的 color 传给占位图，render 仍不依赖 config。
+func ColorByHex(s string) (Color, bool) {
+	if len(s) != 7 || s[0] != '#' {
+		return Color{}, false
+	}
+	v := uint32(0)
+	for i := 1; i < len(s); i++ {
+		d := hexDigit(s[i])
+		if d < 0 {
+			return Color{}, false
+		}
+		v = v<<4 | uint32(d)
+	}
+	want := rgb(v)
+	for _, c := range Palette {
+		if c == want {
+			return c, true
+		}
+	}
+	return Color{}, false
+}
+
+func hexDigit(b byte) int {
+	switch {
+	case b >= '0' && b <= '9':
+		return int(b - '0')
+	case b >= 'a' && b <= 'f':
+		return int(b-'a') + 10
+	case b >= 'A' && b <= 'F':
+		return int(b-'A') + 10
+	}
+	return -1
+}

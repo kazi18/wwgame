@@ -209,3 +209,50 @@ func TestSteadyFrameNoAlloc(t *testing.T) {
 		t.Errorf("稳定帧堆分配 %v 次, want 0", n)
 	}
 }
+
+// S6：默认 Init(nil) 仍是 S1 测试画面；调试选屏与区域框只在调用后生效（ASSUMPTIONS A136、A137）。
+func TestDebugScreenAndRegions(t *testing.T) {
+	mustInit(t, nil)
+	SetViewport(960, 540, 0, 0, 960, 540)
+	Frame(0)
+	before := append([]byte(nil), Framebuffer()...)
+
+	if !DebugScreen("visitor", false) {
+		t.Fatal("visitor 应是合法屏幕")
+	}
+	Frame(0)
+	if bytes.Equal(before, Framebuffer()) {
+		t.Error("静态画面应不同于 S1 测试画面")
+	}
+	plain := append([]byte(nil), Framebuffer()...)
+	if !DebugScreen("", true) {
+		t.Fatal("区域框开关应成功")
+	}
+	Frame(0)
+	if bytes.Equal(plain, Framebuffer()) {
+		t.Error("打开区域框后画面应变化")
+	}
+	if DebugScreen("zzz", false) {
+		t.Error("未知屏幕名应返回 false")
+	}
+	mustInit(t, nil) // 复位，避免影响后续测试
+}
+
+// S6 的 8 张静态画面同样要求稳定帧 0 堆分配（B-8 的前置约束）。
+func TestDebugScreensNoAlloc(t *testing.T) {
+	names := [8]string{
+		"title", "ledger", "newspaper", "visitor", "open", "evening", "handbook", "ending",
+	}
+	for _, name := range names {
+		mustInit(t, nil)
+		SetViewport(1440, 810, 0, 0, 1440, 810)
+		if !DebugScreen(name, false) {
+			t.Fatalf("%s 选屏失败", name)
+		}
+		Frame(16)
+		if n := testing.AllocsPerRun(20, func() { Frame(16) }); n != 0 {
+			t.Errorf("%s：稳定帧堆分配 %v 次, want 0", name, n)
+		}
+	}
+	mustInit(t, nil)
+}

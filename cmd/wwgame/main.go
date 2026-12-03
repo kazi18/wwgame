@@ -65,14 +65,15 @@ const (
 var clearColor = color.RGBA{R: 0x1b, G: 0x14, B: 0x20, A: 0xff}
 
 type shell struct {
-	img       *ebiten.Image
-	savePath  string
-	physW     int
-	physH     int
-	lastX     int
-	lastY     int
-	hasCursor bool
-	last      time.Time
+	img         *ebiten.Image
+	savePath    string
+	physW       int
+	physH       int
+	lastX       int
+	lastY       int
+	hasCursor   bool
+	showRegions bool
+	last        time.Time
 }
 
 func (g *shell) Update() error {
@@ -86,6 +87,12 @@ func (g *shell) Update() error {
 		app.Pointer(pointerMove, int32(x), int32(y))
 	}
 	g.lastX, g.lastY, g.hasCursor = x, y, true
+
+	// F1 显示 5.2 的区域框（2.10）；只转发输入，不绘制像素。
+	if inpututil.IsKeyJustPressed(ebiten.KeyF1) {
+		g.showRegions = !g.showRegions
+		app.DebugScreen("", g.showRegions)
+	}
 
 	closing := ebiten.IsWindowBeingClosed()
 	if app.SaveDirty() {
@@ -170,9 +177,15 @@ func writeSave(path string, data []byte) error {
 
 func main() {
 	g := &shell{img: ebiten.NewImage(fbW, fbH), savePath: savePath()}
+	for _, a := range os.Args[1:] {
+		if a == "--show-regions" {
+			g.showRegions = true
+		}
+	}
 	if err := app.Init(readSave(g.savePath)); err != nil {
 		log.Fatal(err)
 	}
+	app.DebugScreen("", g.showRegions)
 	ebiten.SetWindowTitle(windowTitle)
 	if icons := windowIcons(); len(icons) > 0 {
 		ebiten.SetWindowIcon(icons)

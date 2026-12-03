@@ -54,5 +54,51 @@
     "#c08552", "#e3b27a", "#f5e6c8", "#f0a6a0",
     "#fff8ec", "#7fbfa4", "#4e8a74", "#e86a5c",
     "#f2c14e", "#6c8fd1", "#9a8c98", "#2b2440"
-  ]
+  ],
+  "mock": {
+    "week": 3, "weekday": 2, "day": 16, "gold": 2480, "seed": 20261030,
+    "staffCap": 5, "cardCap": 5, "staffCount": 3, "cardCount": 2,
+    "visitorIndex": 1, "visitorTotal": 3,
+    "customers": 42, "lostNoSkill": 3, "lostBusy": 2,
+    "revenue": 1120, "cost": 260, "eventGold": -50, "wages": 480, "net": 330,
+    "weekProfit": 1860, "newsIssue": 16, "playPercent": 45, "leaves": 1,
+    "resumeWage": 168, "openPrice": 25, "slyRevealed": true,
+    "headlineKey": "news.race",
+    "news": [
+      { "tag": "info", "key": "news.meme" },
+      { "tag": "opportunity", "key": "evt.blogger.title" },
+      { "tag": "warning", "key": "evt.bean_price.title" }
+    ],
+    "staff": [
+      { "breed": "corgi", "nameKey": "ui.mock.dog1", "status": "on", "mood": 82, "stars": [3, 2, 1, 0, 0, 0] },
+      { "breed": "shiba", "nameKey": "ui.mock.dog2", "status": "rest", "mood": 55, "stars": [1, 3, 2, 0, 0, 0] },
+      { "breed": "teddy", "nameKey": "ui.mock.dog3", "status": "leave", "mood": 20, "stars": [2, 1, 1, 1, 0, 0] }
+    ],
+    "ledgerDogs": [
+      { "nameKey": "ui.mock.dog1", "cups": 18, "revenue": 520 },
+      { "nameKey": "ui.mock.dog2", "cups": 14, "revenue": 390 }
+    ],
+    "notes": ["note.card_expired"],
+    "visitorBreed": "shiba",
+    "visitorNameKey": "ui.mock.visitor",
+    "visitorTellKey": "tell.sly_1",
+    "resumeBreedKey": "breed.shiba",
+    "resumeTraitKey": "shown.shrewd",
+    "resumeStars": [3, 2, 1, 0, 0, 0],
+    "cards": [
+      { "nameKey": "ui.mock.dog2", "breed": "shiba", "intent": 80, "keptDay": 9 },
+      { "nameKey": "ui.mock.dog3", "breed": "teddy", "intent": 55, "keptDay": 12 }
+    ],
+    "tells": [
+      { "key": "tell.sly_1", "seen": true },
+      { "key": "tell.sly_2", "seen": false },
+      { "key": "tell.sly_3", "seen": false },
+      { "key": "tell.fragile_1", "seen": true },
+      { "key": "tell.fragile_2", "seen": false },
+      { "key": "tell.fragile_3", "seen": false }
+    ],
+    "chains": ["ui.chain.jailbreak", "ui.chain.union"],
+    "bestDogKey": "ui.mock.dog1",
+    "npc": "mole_bean"
+  }
 }
