@@ -251,6 +251,16 @@ type EventVisitor struct {
 	LineKey string `json:"lineKey"`
 }
 
+// EventNotice 无选项、带顶层 check 的事件（EVT_CRITIC）判定后的晚间通报访客（ASSUMPTIONS A115）。
+type EventNotice struct {
+	Sprite  string `json:"sprite"`
+	PassKey string `json:"passKey"`
+	FailKey string `json:"failKey"`
+}
+
+// EventDef 事件（3.12、4.4）。Visitor.Sprite = "dog" 表示生成时随机选一只员工，由它上门（狗狗生日，A116）。
+// 顶层 Check / Pass / Fail / Notice 只用于无选项事件：在 delayDays 那天打烊时判定（EVT_CRITIC，A115）。
+// Viral = true：dogStat 的 random 目标按品种 perk.viralWeightMul 加权（只有 EVT_VIRAL，A04、Q2）。
 type EventDef struct {
 	ID           string        `json:"id"`
 	Tag          string        `json:"tag"` // info / opportunity / warning
@@ -263,6 +273,11 @@ type EventDef struct {
 	Default      []EventEffect `json:"default,omitempty"`
 	Options      []EventOption `json:"options,omitempty"`
 	Scripted     string        `json:"scripted,omitempty"`
+	Viral        bool          `json:"viral,omitempty"`
+	Check        *EventCheck   `json:"check,omitempty"`
+	Pass         []EventEffect `json:"pass,omitempty"`
+	Fail         []EventEffect `json:"fail,omitempty"`
+	Notice       *EventNotice  `json:"notice,omitempty"`
 }
 
 // UIConfig 是 ui.json 中 core 需要读的部分；布局坐标由 app 层自行解析。

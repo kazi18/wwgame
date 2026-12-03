@@ -40,6 +40,7 @@ func CreateGame(seed uint32, c *Config) GameState {
 		Queue:         []Visitor{},
 		ShiftLog:      [][]uint32{},
 		MoodLog:       []float64{},
+		Pending:       []Pending{},
 	}
 	for _, br := range c.Breeds {
 		s.BreedM[br.ID] = BreedNews{M: 1}

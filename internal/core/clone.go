@@ -27,6 +27,7 @@ func (s *GameState) Clone() GameState {
 	out.ShiftLog = cloneEach(s.ShiftLog, slices.Clone[[]uint32])
 	out.MoodLog = slices.Clone(s.MoodLog)
 	out.WeekAcc.PerDog = slices.Clone(s.WeekAcc.PerDog)
+	out.Pending = slices.Clone(s.Pending)
 	return out
 }
 

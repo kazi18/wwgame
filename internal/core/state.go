@@ -228,4 +228,22 @@ type GameState struct {
 	ShiftLog       [][]uint32 `json:"shiftLog"`       // 本周每个营业日当班的狗 id（抢功用）
 	MoodLog        []float64  `json:"moodLog"`        // 最近几天营业后的全店平均心情（前兆 ②）
 	WeekAcc        WeekReport `json:"weekAcc"`        // 本周已结束各天的营收 / 成本 / 事件收支 / 工资累计
+	Pending        []Pending  `json:"pending"`        // 挂起的延时事项（S5，ASSUMPTIONS A113）
+}
+
+// Pending 一条挂起的延时事项（S5，A113）。只存键和下标，效果列表在结算时从 config 读取。
+//
+//	effects：第 Day 天早晨第 ④ 步，执行事件 EventID 的效果列表 Branch（default / option / pass / fail，Option 为选项下标）
+//	check：第 Day 天打烊时，按事件的顶层 check 判定，执行 pass / fail 并生成晚间通报访客（EVT_CRITIC）
+//	poach：第 Day 天打烊时，DogID 若仍在职且合同工资 < Value × (1 + poachRetainRaise)，递辞呈（EVT_POACH，3.8）
+//	fade：第 Day 天早晨，品种 Target 出"热潮退烧"新闻（3.11）
+type Pending struct {
+	Kind    string  `json:"kind"`
+	EventID string  `json:"eventId"`
+	Branch  string  `json:"branch"`
+	Option  int32   `json:"option"`
+	Day     int32   `json:"day"`
+	DogID   uint32  `json:"dogId"`
+	Target  string  `json:"target"`
+	Value   float64 `json:"value"`
 }

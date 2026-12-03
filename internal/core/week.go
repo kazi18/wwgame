@@ -9,7 +9,7 @@ func weeklySettlement(s *GameState, r *Rng, c *Config) {
 	step01PayWages(s, c)
 	step02Sly(s, r, c)
 	step03CardIntent(s, c)
-	step04BreedDecay(s, c)
+	step04BreedDecay(s, r, c)
 	step05WagesLoyaltyRaise(s, c)
 	step06TopSellerUnion(s, c)
 	step07UnlockDrinks(s, c)
@@ -53,8 +53,11 @@ func step03CardIntent(s *GameState, c *Config) {
 	}
 }
 
-// step04BreedDecay：holdDaysLeft ≤ 0 的品种回落（3.11）。"退烧"在 S5 接入。
-func step04BreedDecay(s *GameState, c *Config) { weeklyBreedDecay(s, c) }
+// step04BreedDecay：先判定"退烧"（m ≥ fadeThreshold 的品种回落开始时），再回落（3.11）。
+func step04BreedDecay(s *GameState, r *Rng, c *Config) {
+	rollFade(s, r, c)
+	weeklyBreedDecay(s, c)
+}
 
 // step05WagesLoyaltyRaise：重算期望工资；忠诚变化（3.7）；期望 > 合同 × raiseThreshold 时生成加薪访客（3.8）。
 func step05WagesLoyaltyRaise(s *GameState, c *Config) {

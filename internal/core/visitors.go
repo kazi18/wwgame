@@ -49,13 +49,18 @@ func dogBound(v Visitor) bool {
 }
 
 // buildMorningVisitors：早晨第 ⑥ 步（3.8、3.10）。顺序 = 顺延的旧访客 → 周结算生成的访客（两者都在 Queue 中，
-// 按入队顺序）→ 今天的面试者（0 或 1 位）→（S5：今天抽到的事件访客）。最多 ui.maxVisitors 位，多出的回到 Queue。
+// 按入队顺序）→ 今天的面试者（0 或 1 位）→ 今天晨报抽到的事件访客。最多 ui.maxVisitors 位，多出的回到 Queue。
 // 面试判定：第 1 天不判定（CreateGame 不调用本函数）；前两类已占满 maxVisitors 时不调用 rng；
 // 否则 rng() < applicantChance → 生成 1 位面试者。面试者只在当天出现，不顺延（昨天的 Applicants 一律清空）。
-func buildMorningVisitors(s *GameState, r *Rng, c *Config) {
+func buildMorningVisitors(s *GameState, r *Rng, events []Visitor, c *Config) {
 	var list []Visitor
 	for _, v := range s.Queue {
 		if dogBound(v) && findDogPtr(s, v.DogID) == nil {
+			continue
+		}
+		if v.Kind == VisitorEvent && v.ExpiresDay < s.Day { // 顺延到过期：按 default 结算（3.10，A125）
+			resolveVisitor(s, r, v, v.DefaultOption, 0, c)
+			s.Today.Notes = append(s.Today.Notes, NoteEventExpired)
 			continue
 		}
 		list = append(list, v)
@@ -68,6 +73,7 @@ func buildMorningVisitors(s *GameState, r *Rng, c *Config) {
 		s.Applicants = append(s.Applicants, a)
 		list = append(list, applicantVisitorFor(s, &s.Applicants[0]))
 	}
+	list = append(list, events...)
 	s.Visitors = []Visitor{}
 	for i, v := range list {
 		if i < limit {
@@ -90,7 +96,7 @@ func pendingCount(s *GameState, evening bool) int {
 }
 
 // resolveVisitor：执行访客选项的效果，并把它从柜台移除（3.8、3.13）。面试者不走这里（用 hire / keepCard / rejectApplicant）。
-func resolveVisitor(s *GameState, v Visitor, option string, c *Config) {
+func resolveVisitor(s *GameState, r *Rng, v Visitor, option string, dogID uint32, c *Config) {
 	removeVisitor(s, v.ID)
 	b := &c.Balance
 	d := findDogPtr(s, v.DogID)
@@ -131,8 +137,10 @@ func resolveVisitor(s *GameState, v Visitor, option string, c *Config) {
 		} else {
 			unionResist(s, c)
 		}
-	case VisitorCrisis, VisitorNotice, VisitorEvent:
-		// 危机的效果在周结算第 9 步已生效，会计只是来通知（A86）；事件访客在 S5 接入
+	case VisitorEvent:
+		resolveEvent(s, r, v, option, dogID, c)
+	case VisitorCrisis, VisitorNotice:
+		// 危机的效果在周结算第 9 步已生效，会计只是来通知（A86）；事件结果通报只是通知
 	}
 }
 
@@ -161,10 +169,10 @@ func unionResist(s *GameState, c *Config) {
 }
 
 // resolveDefault：按默认答复一位访客（AdvanceDay、过期处理）。面试者默认"请回"。
-func resolveDefault(s *GameState, v Visitor, c *Config) {
+func resolveDefault(s *GameState, r *Rng, v Visitor, c *Config) {
 	if v.Kind == VisitorApplicant {
 		takeApplicant(s, v.DogID)
 		return
 	}
-	resolveVisitor(s, v, v.DefaultOption, c)
+	resolveVisitor(s, r, v, v.DefaultOption, 0, c)
 }

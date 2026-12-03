@@ -1,1 +1,91 @@
-[]
+[
+  { "id": "EVT_HEAT", "tag": "info", "titleKey": "evt.heat.title",
+    "condition": { "hasDrink": "coldbrew" }, "weight": 10, "cooldownDays": 14,
+    "default": [ { "type": "demandMul", "drink": "coldbrew", "value": 1.4, "days": 3 },
+                 { "type": "demandMul", "drink": "hot", "value": 0.8, "days": 3 } ] },
+
+  { "id": "EVT_SNOW", "tag": "info", "titleKey": "evt.snow.title",
+    "weight": 8, "cooldownDays": 14,
+    "default": [ { "type": "trafficMul", "value": 1.25, "days": 1 } ] },
+
+  { "id": "EVT_EXAM", "tag": "info", "titleKey": "evt.exam.title",
+    "weight": 8, "cooldownDays": 21,
+    "default": [ { "type": "demandMul", "drink": "americano", "value": 2.0, "days": 5 } ] },
+
+  { "id": "EVT_NAP", "tag": "info", "titleKey": "evt.nap.title",
+    "weight": 8, "cooldownDays": 14,
+    "default": [ { "type": "trafficMul", "value": 1.1, "days": 2 } ] },
+
+  { "id": "EVT_SQUIRREL", "tag": "info", "titleKey": "evt.squirrel.title",
+    "weight": 8, "cooldownDays": 14,
+    "default": [ { "type": "dogStat", "target": "all", "stat": "speed", "mul": 0.8, "days": 1 } ] },
+
+  { "id": "EVT_VIRAL", "tag": "info", "titleKey": "evt.viral.title", "viral": true,
+    "condition": { "minStaff": 1 }, "weight": 6, "cooldownDays": 21,
+    "default": [ { "type": "dogStat", "target": "random", "stat": "attr", "mul": 1.5, "days": 5 } ] },
+
+  { "id": "EVT_NONE", "tag": "info", "titleKey": "evt.none.title",
+    "weight": 40, "cooldownDays": 0 },
+
+  { "id": "EVT_BLOGGER", "tag": "opportunity", "titleKey": "evt.blogger.title",
+    "weight": 10, "cooldownDays": 14,
+    "visitor": { "sprite": "npc_blogger", "lineKey": "visit.blogger" },
+    "options": [
+      { "labelKey": "opt.let_dog_host", "needDog": true,
+        "check": { "stat": "attr", "gte": 110 },
+        "pass": [ { "type": "trafficMul", "value": 1.2, "days": 7 } ],
+        "fail": [ { "type": "trafficMul", "value": 0.9, "days": 7 } ] },
+      { "labelKey": "opt.no_thanks", "isDefault": true }
+    ] },
+
+  { "id": "EVT_GROUP", "tag": "opportunity", "titleKey": "evt.group.title",
+    "condition": { "weekGte": 2 }, "weight": 8, "cooldownDays": 14,
+    "visitor": { "sprite": "npc_mole_bean", "lineKey": "visit.group" },
+    "options": [
+      { "labelKey": "opt.accept_order",
+        "effects": [ { "type": "gold", "value": 800 },
+                     { "type": "dogStat", "target": "all", "stat": "mood", "delta": -10 } ] },
+      { "labelKey": "opt.decline_order", "isDefault": true }
+    ] },
+
+  { "id": "EVT_BIRTHDAY", "tag": "opportunity", "titleKey": "evt.birthday.title",
+    "condition": { "minStaff": 1 }, "weight": 8, "cooldownDays": 7,
+    "visitor": { "sprite": "dog", "lineKey": "visit.birthday" },
+    "options": [
+      { "labelKey": "opt.send_gift", "cost": 50,
+        "effects": [ { "type": "dogStat", "target": "selected", "stat": "mood", "delta": 30 },
+                     { "type": "dogStat", "target": "selected", "stat": "loyalty", "delta": 10 } ] },
+      { "labelKey": "opt.forget_gift", "isDefault": true,
+        "effects": [ { "type": "dogStat", "target": "selected", "stat": "mood", "delta": -10 } ] }
+    ] },
+
+  { "id": "EVT_BEAN_PRICE", "tag": "warning", "titleKey": "evt.bean_price.title",
+    "condition": { "weekGte": 2 }, "weight": 10, "cooldownDays": 28, "delayDays": 3,
+    "visitor": { "sprite": "npc_mole_bean", "lineKey": "visit.bean_price" },
+    "default": [ { "type": "costMul", "value": 1.2, "days": 14 } ],
+    "options": [
+      { "labelKey": "opt.stock_beans", "cost": 300, "effects": [] },
+      { "labelKey": "opt.decline", "isDefault": true }
+    ] },
+
+  { "id": "EVT_MILK", "tag": "warning", "titleKey": "evt.milk.title",
+    "weight": 8, "cooldownDays": 21,
+    "visitor": { "sprite": "npc_mole_bean", "lineKey": "visit.milk" },
+    "default": [ { "type": "costMul", "drinks": ["latte", "cappuccino", "mocha"], "value": 1.3, "days": 3 } ],
+    "options": [
+      { "labelKey": "opt.push_americano",
+        "effects": [ { "type": "demandMul", "drink": "americano", "value": 1.5, "days": 3 },
+                     { "type": "demandMul", "drink": "milk", "value": 0.7, "days": 3 } ] },
+      { "labelKey": "opt.decline", "isDefault": true }
+    ] },
+
+  { "id": "EVT_CRITIC", "tag": "warning", "titleKey": "evt.critic.title",
+    "weight": 6, "cooldownDays": 28, "delayDays": 3,
+    "check": { "stat": "shiftAvgStar", "gte": 2.5 },
+    "pass": [ { "type": "trafficMul", "value": 1.2, "days": 14 } ],
+    "fail": [],
+    "notice": { "sprite": "npc_critic", "passKey": "visit.critic_pass", "failKey": "visit.critic_fail" } },
+
+  { "id": "EVT_POACH", "tag": "warning", "titleKey": "evt.poach.title",
+    "condition": { "anyDogLoyaltyLt": 40 }, "weight": 10, "cooldownDays": 14 }
+]

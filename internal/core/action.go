@@ -111,11 +111,12 @@ const (
 	NoteCrisis         = "note.crisis"
 	NoteCrisisResolved = "note.crisis_resolved"
 	NoteSlyRevealed    = "note.sly_revealed"
+	NoteEventExpired   = "note.event_expired"
 
 	SpriteDogPrefix  = "dog:"
-	SpriteFoxHunter  = "npc:fox_hunter"
-	SpriteUnionRep   = "npc:union_rep"
-	SpriteAccountant = "npc:owl_accountant"
+	SpriteFoxHunter  = "npc_fox_hunter" // 立绘 id 与 5.6、4.4 一致（ASSUMPTIONS A121）
+	SpriteUnionRep   = "npc_union_rep"
+	SpriteAccountant = "npc_owl_accountant"
 	VarName          = "name"
 	FlagGoodShop     = "good_shop"
 	FlagSlyRevealed  = "sly_revealed"
@@ -127,6 +128,6 @@ func LineKeys() []string {
 	return []string{
 		LineApplicant, LineRaise, LinePoach, LineResign, LineTopSeller, LineUnion, LineCrisis,
 		NoteCardExpired, NoteCardDeclined, NoteRecruitToCard, NoteRecruitLeft, NoteFiredPaid, NoteFiredUnpaid,
-		NoteStrike, NoteDogLeft, NoteCrisis, NoteCrisisResolved, NoteSlyRevealed,
+		NoteStrike, NoteDogLeft, NoteCrisis, NoteCrisisResolved, NoteSlyRevealed, NoteEventExpired,
 	}
 }

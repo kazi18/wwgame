@@ -24,11 +24,12 @@ func morning(s *GameState, r *Rng, c *Config) {
 	// ④ 延时效果、剩余天数、冷却、新闻持续天数
 	tickEffects(s)
 	tickBreedNews(s)
+	resolveMorningPending(s, r, c)
 	// ⑤ 请假
 	rollLeaves(s, r, c)
-	// ⑥ 晨报（S5）与访客队列（含每日面试判定，3.8）
-	s.Newspaper = []NewsItem{}
-	buildMorningVisitors(s, r, c)
+	// ⑥ 晨报与访客队列（晨报先抽，面试判定在后，A122）
+	events := buildNewspaper(s, r, c)
+	buildMorningVisitors(s, r, events, c)
 }
 
 // startWeek：每周第 1 天早晨清零周统计（boardRevenue 每周初 = revenue = 0，3.9）。
@@ -91,9 +92,10 @@ func openShop(s *GameState, r *Rng, c *Config) {
 	s.Phase = PhaseOpen
 }
 
-// finishDay：进入 evening；生成晚间访客（到期的辞职、事件结果通报：S5）。
-func finishDay(s *GameState) {
+// finishDay：进入 evening；生成晚间访客（挖角辞呈、事件结果通报，A115、A117）。
+func finishDay(s *GameState, r *Rng, c *Config) {
 	s.Phase = PhaseEvening
+	resolveEveningPending(s, r, c)
 }
 
 // nextDay：若当天是每周第 7 天，先做周结算；记下当天结束时的金币；未结束则执行"早晨"。
@@ -120,7 +122,7 @@ func AdvanceDay(s *GameState, c *Config) GameState {
 	ns := &out
 	r := Rng{State: ns.RngState}
 	if ns.Phase == PhaseMorning {
-		answerAllDefault(ns, false, c)
+		answerAllDefault(ns, &r, false, c)
 		for i := range ns.Dogs {
 			if canWork(ns, &ns.Dogs[i]) {
 				ns.Dogs[i].OnShift = true
@@ -129,10 +131,10 @@ func AdvanceDay(s *GameState, c *Config) GameState {
 		openShop(ns, &r, c)
 	}
 	if ns.Phase == PhaseOpen {
-		finishDay(ns)
+		finishDay(ns, &r, c)
 	}
 	if ns.Phase == PhaseEvening {
-		answerAllDefault(ns, true, c)
+		answerAllDefault(ns, &r, true, c)
 		nextDay(ns, &r, c)
 	}
 	ns.RngState = r.State
@@ -141,12 +143,12 @@ func AdvanceDay(s *GameState, c *Config) GameState {
 }
 
 // answerAllDefault：按默认答复所有 evening == wantEvening 的访客。
-func answerAllDefault(s *GameState, wantEvening bool, c *Config) {
+func answerAllDefault(s *GameState, r *Rng, wantEvening bool, c *Config) {
 	for guard := len(s.Visitors) + 1; guard > 0; guard-- {
 		i := slices.IndexFunc(s.Visitors, func(v Visitor) bool { return v.Evening == wantEvening })
 		if i < 0 {
 			return
 		}
-		resolveDefault(s, s.Visitors[i], c)
+		resolveDefault(s, r, s.Visitors[i], c)
 	}
 }

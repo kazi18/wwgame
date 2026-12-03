@@ -14,7 +14,7 @@
 | A01 | 6.3、14.5 | 新闻抽取概率 = 单条 weight ÷ 可抽新闻 weight 之和。权重初值见 6.3 表；节日新闻、热潮退烧不进随机池（weight = 0），分别由日历和退烧机制触发 | `news.json[].weight` | 已写入规格（3.10、3.11 新闻表） |
 | A02 | 6.3、14.4 | 新闻"N 周"持续 = 7N 天；"节日当周" = 7 天。退烧追加：涨幅 ≥ 0.5 的热潮结束时，以 0.5 概率追加 | `news.json[].holdDays`、`balance.news.fadeThreshold`、`balance.news.fadeChance` | 已写入规格（3.11：持续天数直接给出，退烧为 m ≥ 1.5 时 50%）；配置键按 v2.1 重新命名 |
 | A03 | 3.2 | 比熊"节日新闻的人气加成翻倍"：m = 1 + (M − 1) × 2（1.5 → 2.0），再截断到 [0.4, 2.0] | `breeds.json[bichon].perk.festivalBoostMul` | 已写入规格（3.11 比熊特点、新闻触发截断） |
-| A04 | 3.2、6.4、14.5 | 柴犬"走红概率 ×2"同时作用于"网上走红"事件和"表情包走红"新闻的权重，共用一个系数 | `breeds.json[shiba].perk.viralWeightMul` | 仍适用，待 S5 确认（3.3、3.10、3.12 三处说法不一致） |
+| A04 | 3.2、6.4、14.5 | 柴犬"走红概率 ×2"同时作用于"网上走红"事件和"表情包走红"新闻的权重，共用一个系数 | `breeds.json[shiba].perk.viralWeightMul` | **S5 已定（Q2，见 A127）：只作用于 EVT_VIRAL 选狗**，新闻与事件抽取权重不变 |
 | A05 | 3.3 | 佛系的"很稳、不太卖力"没有数值，除 c / s 外无额外效果；高情商"客人更爱指名"只体现在 c = 1.4 上 | `traits.json` | 已写入规格（3.3 性格表：佛系无额外效果；高情商为同班心情 +2） |
 | A06 | 14.3 | 期望值模式下，开局狗不会做卡布奇诺，但该饮品解锁后仍按点单权重计入客单价（不算流失），与 Excel 第 2 周一致 | — | 已写入规格（3.14 客单价按已解锁饮品加权） |
 | A07 | 17 #09、#14 | 测试用的操作序列 = 全部选默认：每天 openShop → finishDay，周结算 nextWeek；种子固定。#14 的存档点取第 1 天 morning、周中某天 morning、weekly 阶段 | — | 作废（v2.1 无 weekly 阶段；操作序列见 2.5 `AdvanceDay`） |
@@ -138,3 +138,26 @@
 | A110 | 2.6、7.5 S4（Q1） | 新增调试导出 `ww_debug_sim_hash_days(seed uint32, days int32) uint64` 与 `app.DebugSimHashDays`（按天数推进），`game.js` 不调用；`DebugSimHash(seed, weeks)` = `DebugSimHashDays(seed, weeks × daysPerWeek)`。`checkwasm hash` 发现某种子 8 周哈希不同时，用它二分查找第一个不同的天（状态一旦不同，之后的哈希都不同） | — |
 | A111 | 6.3 B-3（E6） | `checkwasm hash`：先调 `_initialize`，再 `ww_init(0, 0)`（无存档）；原生一侧在同一进程里 `app.Init(nil)`。种子 1–20 各跑 8 周（`AdvanceDay`，全选默认）。挂在 `tools/build all` 的 smoke 之后。已用临时注入的偏差验证能报出"种子 5、第 23 天" | — |
 | A112 | 2.4 | `ww_sim random --seed N --weeks W`：用 `AdvanceDay` 跑完后打印每周周报、当前天数 / 阶段 / 结局 / 金币 / 狗数 / 名片数和最终哈希；`hash` 只输出 `%016x`；`expected` 用严格解析读夹具（未知字段报错）；`batch` 留到 S10 | — |
+
+## S5a 新增（A113 起）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A113 | 3.12、4.1 | `GameState` 新增 `Pending []Pending`：挂起的延时事项，只存事件 id、分支（default / option / pass / fail）、到期日、狗 id 等键，效果列表在结算时再从 config 读。四种：`effects`（早晨第 ④ 步、tickEffects 之后执行）、`check`（打烊时判定，EVT_CRITIC）、`poach`（打烊时递辞呈，EVT_POACH）、`fade`（次日早晨出退烧新闻） | — |
+| A114 | 3.12 | 效果从生效日起算：早晨加入的效果当天生效（持续 3 天 = 今天到后天）；打烊时加入的（评论家判定结果）从**明天**起生效，持续天数不打折。`days = 0` 表示永久。`delayDays` 只推迟事件的 `default` 效果（在访客的 `expiresDay` 那天早晨生效）；选项自己的效果、花费、check 都立即执行 | — |
+| A115 | 3.12、4.4（Q3） | 没有选项的事件可在顶层写 `check` / `pass` / `fail` / `notice`：触发时挂起，`delayDays` 那天打烊时按 `shiftAvgStar`（当天当班狗的平均星级，没有当班狗算不通过）判定，执行 pass / fail，并生成一位晚间通报访客（`Kind = notice`，唯一选项 `opt.ok`，台词为 passKey / failKey）。已写入 spec 3.12 | `events[].check / pass / fail / notice` |
+| A116 | 3.12 | 带选项事件的访客：`Mandatory = true`，选项键 = 各选项的 `labelKey`，默认选项 = `isDefault` 那项，`expiresDay = 出现日 + delayDays`。`visitor.sprite = "dog"` 表示上门的是随机一只员工（狗狗生日）：`Visitor.DogID` 为它，立绘 `dog:<breed>`，`Vars.name` 为它的名字，效果的 `selected` 目标就是它 | `events[].visitor` |
+| A117 | 3.8、3.12（Q3） | `EVT_POACH` 在代码里按 id 处理：在忠诚 < `poachLoyaltyLt` 的员工中等概率选 1 只（晨报 `Vars.name` 为它），记下当时的合同工资；`poachDelayDays` 天后打烊时，若它仍在职且合同工资 < 原工资 + 原工资 × `poachRetainRaise`（不写成乘法，避免浮点把恰好加到 110 判成不足），生成晚间挖角访客（沿用 S3 的 `poach` 类型与选项），同时 tension + `tensionBadHit` | `balance.poachLoyaltyLt`、`poachDelayDays`、`poachRetainRaise` |
+| A118 | 3.10 | 紧张度：预警事件的 `default` 效果**真正落地且非空**时 + `tensionBadHit`（有延迟的在生效那天；EVT_POACH 在递辞呈时；评论家判定失败本身无事，不扣）；机会事件被玩家选了**非默认**选项时 + `tensionOppAccept` | `balance.tensionBadHit`、`tensionOppAccept` |
+| A119 | 3.11、3.12 | 新闻 / `breedM` 的目标：品种 id；`small` = `balance.breedGroups.small`；`random2` = 按配置顺序从全部品种中等概率不放回抽 2 个（2 个随机数）；`lastHot` = `LastHotBreed`，为空时没有目标。晨报条目 `Vars.breeds` 为逗号分隔的品种 id | `balance.breedGroups` |
+| A120 | 3.12 | condition：数值键（`weekGte`、`weekLte`、`anyDogLoyaltyLt`、`minStaff`）的值必须是数字，字符串键（`hasDrink`、`flag`、`notFlag`）必须是字符串，否则 `ValidateConfig` 报错、运行时视为不满足。`hasDrink` = 该饮品已解锁；`flag` = `Flags[键] ≠ 0`；`minStaff` = 员工数（含未上岗的）≥ 值 | — |
+| A121 | 4.1、4.4、5.6 | NPC 立绘 id 统一为 5.6 的文件名 `npc_<id>`（`npc_mole_bean`、`npc_fox_hunter`、`npc_owl_accountant`、`npc_union_rep`、`npc_blogger`、`npc_critic`）；S3 的 `npc:<id>` 写法作废。狗仍是 4.1 的 `dog:<breed>` | — |
+| A122 | 3.10、2.7 | 晨报在早晨第 ⑥ 步、访客队列之前生成，随机数顺序：日历节日 / 退烧新闻（不消耗）→ 资讯判定 →［品种新闻：抽新闻 → random2］或［资讯事件：抽事件 → 事件内随机］→ 机会判定 →［抽事件 → 事件内随机（如生日选狗）］→ 预警判定（本周预警已满 `warningsPerWeek` 时**不判定、不消耗随机数**）→［抽事件 → …］→ 面试判定（A94）。机会概率 = `oppChance × (statMax − tension) / tensionRef`，预警 = `warnChance × tension / tensionRef`。每天每类最多 1 条，所以"每天预警上限"天然为 1。抽中的事件立即进入冷却（`cooldownDays`，每天早晨 −1） | `balance.newsChance`、`oppChance`、`warnChance`、`tensionRef`、`warningsPerWeek` |
+| A123 | 3.11 | 退烧在周结算第 4 步、回落之前判定：`holdDaysLeft = 0` 且 `m ≥ fadeThreshold` 的品种按 id 升序各判定一次 `fadeChance`；命中则 `LastHotBreed` = 该品种，并挂起到次日早晨出 `fadeNews`（目标就是该品种）。期望值模式（3.14）不判定退烧 | `balance.fadeThreshold`、`fadeChance`、`fadeNews` |
+| A124 | 4.2 | `needDog` 选项要求 `Action.DogID` 是今天能上班的员工（未请假、不在调查中、已到上班日），否则 `err.need_dog`。默认选项不允许 `needDog` / `check`（ValidateConfig 检查），所以 AdvanceDay 和过期结算总能按默认处理 | — |
+| A125 | 3.10 | 顺延的事件访客在 `expiresDay < 今天` 的早晨按默认结算，账本记 `note.event_expired`（新键），不再上门；结算时已过 default 的生效日，效果立即生效 | `lines.json` |
+| A126 | 4.4 | `ValidateConfig` 在 4.4 的检查之外还检查：事件 id 为空或重复；tag 未知；weight / cooldownDays / delayDays / cost < 0；condition 值类型；选项 labelKey 重复；默认选项带 needDog / check；`attr` / `avgStar` 的 check 没有 needDog；check 的 stat 未知；`dogStat` 的 target / stat 未知、`selected` 用在既不是 needDog 选项也不是狗访客的地方、mood / loyalty 缺 delta、attr / speed 缺 mul；`trafficMul` / `demandMul` / `costMul` 的 value、days ≤ 0，饮品或饮品组未知；`breedM` 目标未知或 holdDays ≤ 0；顶层 check 与选项同时出现、缺 notice、stat 不是 shiftAvgStar；新闻的 trigger / 目标未知；日历和 fadeNews 引用的新闻不存在；线索的性格不是阴险 / 玻璃心。错误格式为 `位置: 说明`，说明里包含出错的键名 | — |
+| A127 | 3.3、3.12（Q2） | 柴犬"走红 ×2"只用在 `EVT_VIRAL`（`events[].viral = true`）的 `dogStat random` 选狗：每只员工权重 = 品种 `perk.viralWeightMul`（柴犬 2，其余 1）。新闻与事件的抽取权重都不乘它；`news.json` 的 `viral` 字段目前不被读取 | `breeds[].perk.viralWeightMul` |
+| A128 | 3.12 | 已配置事件的权重 / 冷却 / 延迟 / 条件 / 立绘（spec 只给了 4.4 示例）：HEAT 10/14（冷萃已解锁）、SNOW 8/14、EXAM 8/21、NAP 8/14、SQUIRREL 8/14、VIRAL 6/21（员工 ≥ 1）、NONE 40/0、BLOGGER 10/14 `npc_blogger`、GROUP 8/14（第 2 周起）`npc_mole_bean`、BIRTHDAY 8/7（员工 ≥ 1）狗访客、BEAN_PRICE 10/28 延迟 3（第 2 周起）`npc_mole_bean`、MILK 8/21 `npc_mole_bean`、CRITIC 6/28 延迟 3、POACH 10/14（有狗忠诚 < 40）。MILK 的默认是奶咖（拿铁、卡布奇诺、摩卡）成本 ×1.3 / 3 天，"改推美式"是非默认选项（3.12 表中的【默认】标注的是数值待定）。ROMANCE、DOOR_SHIBA 在 S5b 随 scripted 一起加入 | `events.json` |
+| A129 | 3.9 | 识狗手册：面试者访客被答复（录用、收名片、请回、默认）时，它露出的线索按出现顺序加入 `SeenTells`，不重复；没有线索不加 | — |
+| A130 | 3.12（Q1） | scripted 事件函数放在 core 包内的 `scripted_<名字>.go`（`internal/core/scripted/` 子包已删除），因为分包会循环依赖。已写入 spec 2.3、3.12、7.5 | — |

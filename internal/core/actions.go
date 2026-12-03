@@ -33,7 +33,7 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 	}
 	switch a.Type {
 	case ActAnswer:
-		return canAnswer(s, a)
+		return canAnswer(s, a, c)
 	case ActHire, ActKeepCard, ActRejectApplicant:
 		if _, ok := applicantVisitor(s, a.ApplicantDogID); !ok {
 			return reason(ErrNotToday)
@@ -104,8 +104,8 @@ func anyCanWork(s *GameState) bool {
 }
 
 // canAnswer：访客存在且属于当前阶段（err.no_visitor）；面试者只能用 hire / keepCard / rejectApplicant，
-// 选项必须在 Options 中（err.bad_option）。needDog 选项（事件）在 S5 检查。
-func canAnswer(s *GameState, a Action) Reason {
+// 选项必须在 Options 中（err.bad_option）；事件的 needDog 选项要带 dogId，且该狗今天能上班（err.need_dog，A124）。
+func canAnswer(s *GameState, a Action, c *Config) Reason {
 	i := slices.IndexFunc(s.Visitors, func(v Visitor) bool { return v.ID == a.VisitorID })
 	if i < 0 || s.Visitors[i].Evening != (s.Phase == PhaseEvening) {
 		return reason(ErrNoVisitor)
@@ -114,7 +114,21 @@ func canAnswer(s *GameState, a Action) Reason {
 	if v.Kind == VisitorApplicant || !slices.Contains(v.Options, a.Option) {
 		return reason(ErrBadOption)
 	}
+	if v.Kind == VisitorEvent && optionNeedsDog(v.EventID, a.Option, c) {
+		if d := findDogPtr(s, a.DogID); d == nil || !canWork(s, d) {
+			return reason(ErrNeedDog)
+		}
+	}
 	return Reason{}
+}
+
+func optionNeedsDog(eventID, option string, c *Config) bool {
+	ev, ok := findEvent(c, eventID)
+	if !ok {
+		return false
+	}
+	i := slices.IndexFunc(ev.Options, func(o EventOption) bool { return o.LabelKey == option })
+	return i >= 0 && ev.Options[i].NeedDog
 }
 
 // Apply 执行操作；不修改 *s，返回深拷贝后的新状态。
@@ -128,7 +142,7 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 	switch a.Type {
 	case ActAnswer:
 		i := slices.IndexFunc(ns.Visitors, func(v Visitor) bool { return v.ID == a.VisitorID })
-		resolveVisitor(ns, ns.Visitors[i], a.Option, c)
+		resolveVisitor(ns, &r, ns.Visitors[i], a.Option, a.DogID, c)
 	case ActHire:
 		doHire(ns, a, c)
 	case ActKeepCard:
@@ -148,7 +162,7 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 	case ActOpenShop:
 		openShop(ns, &r, c)
 	case ActFinishDay:
-		finishDay(ns)
+		finishDay(ns, &r, c)
 	case ActNextDay:
 		nextDay(ns, &r, c)
 	}

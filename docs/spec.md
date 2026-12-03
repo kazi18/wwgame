@@ -190,7 +190,7 @@ wwgame/
 ├─ fonts/                       像素字体源文件
 ├─ internal/
 │  ├─ core/                     规则内核（3、4）
-│  │  └─ scripted/              特殊事件处理函数（最多 4 个）
+│  │  └─ scripted_*.go          特殊事件处理函数（最多 4 个；与 core 同包，避免循环依赖）
 │  ├─ render/                   帧缓冲、精灵、字体、占位图
 │  ├─ res/                      go generate 产物：atlas.bin、font.bin + embed.go（进版本库）
 │  └─ app/                      屏幕流程、控件、动画、Host 接口
@@ -742,9 +742,9 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 
 **condition**（只允许这些键，全部为"与"；未知键 `ValidateConfig` 报错）：`weekGte`、`weekLte`、`anyDogLoyaltyLt`、`hasDrink`、`flag`、`notFlag`、`minStaff`。（v2.2 删除 `shopLevel`）
 
-**判定型选项**：`check: { stat: attr | avgStar | shiftAvgStar, gte: N }`，配合 `pass` / `fail` 效果列表；`attr`、`avgStar` 取 `answer.dogId` 指定的狗（选项 `needDog: true`），`shiftAvgStar` 取当天当班狗平均星级。
+**判定型选项**：`check: { stat: attr | avgStar | shiftAvgStar, gte: N }`，配合 `pass` / `fail` 效果列表；`attr`、`avgStar` 取 `answer.dogId` 指定的狗（选项 `needDog: true`），`shiftAvgStar` 取当天当班狗平均星级。没有选项的事件可以在顶层写 `check` / `pass` / `fail` 和 `notice: { sprite, passKey, failKey }`：在 `delayDays` 那天打烊时判定，并生成一位晚间通报访客（`EVT_CRITIC`）。
 
-**scripted 事件**：配置写 `"scripted": "<名字>"`，在 `internal/core/scripted/<名字>.go` 实现，接口 `func(s GameState, r *Rng, c *Config) GameState`（传入的 `s` 已是副本）。首版只有 4 个：`jailbreak`、`union`、`romance`、`door_shiba`。
+**scripted 事件**：配置写 `"scripted": "<名字>"`，在 `internal/core/scripted_<名字>.go` 实现（与 core 同包：scripted 要用 core 的类型，core 又要调用它，分包会循环依赖），接口 `func(s GameState, r *Rng, c *Config) GameState`（传入的 `s` 已是副本）。首版只有 4 个：`jailbreak`、`union`、`romance`、`door_shiba`。
 
 **事件池**（首版 20 条，S10 补齐；下面 15 条已定）
 
@@ -1412,7 +1412,7 @@ Title ─开始─▶ [Day N 早晨]
 2. core/conditions.go：只支持 3.12 列出的 condition 键。
 3. 选项 check / pass / fail；needDog。
 4. core/newspaper.go：3.10 的晨报抽取（紧张度、冷却、每周与每天预警上限、节日日历、退烧）；带 options 的事件生成访客进入 S3 的队列。
-5. core/scripted/：jailbreak.go、union.go、romance.go、door_shiba.go。
+5. core/scripted_jailbreak.go、scripted_union.go、scripted_romance.go、scripted_door_shiba.go（与 core 同包）。
 6. 面试线索抽取与 SeenTells（3.9）；ValidateConfig（4.4 的检查项）。
 7. events.json 先放 3.12 已定的 15 条 + EVT_NONE。
 门禁：#15、#20 通过；新增 internal/core/events_test.go 覆盖：咖啡豆涨价 3 天后成本 ×1.2；选"囤豆"扣 300 且成本不变；选"请回"按 default；探店博主 pass / fail；固定种子 1000 天里 tension 低时机会更多；固定种子 1000 位阴险面试者中带阴险线索的比例在 55%–65%。之前全部用例仍通过。

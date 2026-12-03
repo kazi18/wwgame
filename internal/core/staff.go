@@ -103,6 +103,9 @@ func takeApplicant(s *GameState, dogID uint32) (Dog, bool) {
 		return Dog{}, false
 	}
 	d := s.Applicants[i].Dog
+	if t := s.Applicants[i].Tell; t != "" && !slices.Contains(s.SeenTells, t) {
+		s.SeenTells = append(s.SeenTells, t) // 点亮识狗手册（3.9）
+	}
 	s.Applicants = slices.Delete(s.Applicants, i, i+1)
 	return d, true
 }

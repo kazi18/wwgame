@@ -293,7 +293,7 @@ func TestVisitorQueueCap(t *testing.T) {
 	s.Day = 2
 	s.Queue = []Visitor{raise(&s, 1), raise(&s, 2)}
 	r := Rng{State: 9}
-	buildMorningVisitors(&s, &r, &always)
+	buildMorningVisitors(&s, &r, nil, &always)
 	if len(s.Visitors) != 3 || s.Visitors[0].Kind != VisitorRaise || s.Visitors[1].Kind != VisitorRaise ||
 		s.Visitors[2].Kind != VisitorApplicant || len(s.Applicants) != 1 || s.Visitors[2].DogID != s.Applicants[0].Dog.ID {
 		t.Fatalf("访客顺序不对：%+v", s.Visitors)
@@ -308,7 +308,7 @@ func TestVisitorQueueCap(t *testing.T) {
 	q.Day = 3
 	q.Queue = []Visitor{raise(&q, 1), raise(&q, 2), raise(&q, 1), raise(&q, 2)}
 	r = Rng{State: 9}
-	buildMorningVisitors(&q, &r, &always)
+	buildMorningVisitors(&q, &r, nil, &always)
 	if r.State != 9 || len(q.Applicants) != 0 || len(q.Visitors) != 3 || len(q.Queue) != 1 {
 		t.Fatalf("队列已满：rng %d applicants %d visitors %d queue %d", r.State, len(q.Applicants), len(q.Visitors), len(q.Queue))
 	}
@@ -318,12 +318,12 @@ func TestVisitorQueueCap(t *testing.T) {
 	never.Balance.ApplicantChance = 0
 	d1 := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1))
 	r = Rng{State: 9}
-	buildMorningVisitors(&d1, &r, &always)
+	buildMorningVisitors(&d1, &r, nil, &always)
 	if r.State != 9 || len(d1.Applicants) != 0 {
 		t.Error("第 1 天不应做面试判定")
 	}
 	d1.Day = 2
-	buildMorningVisitors(&d1, &r, &never)
+	buildMorningVisitors(&d1, &r, nil, &never)
 	probe := Rng{State: 9}
 	probe.NextU32()
 	if r.State != probe.State || len(d1.Applicants) != 0 {
