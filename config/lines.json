@@ -33,6 +33,9 @@
   "visit.milk": "我是豆商鼹鼠。牛奶断供了，这几天奶咖成本会涨。",
   "visit.critic_pass": "美食评论家的文章出来了：好评！",
   "visit.critic_fail": "美食评论家的文章出来了：反响平平。",
+  "visit.door_shiba": "门口那只柴犬还在，给它一碗水吗？",
+  "visit.jailbreak_police": "我是警犬，正在找一只走失的嫌疑犬。",
+  "dog.door_shiba": "门神",
 
   "note.card_expired": "有一张名片作废了",
   "note.card_declined": "邀请被婉拒，名片作废了",
@@ -46,6 +49,11 @@
   "note.crisis_resolved": "经营危机解除",
   "note.sly_revealed": "调查结果出来了",
   "note.event_expired": "有位访客没等到答复，按默认处理了",
+  "note.romance_breakup": "办公室恋情结束了，两只狗都很低落",
+  "note.jailbreak_fined": "包庇被查实，交了一笔罚款",
+  "note.jailbreak_bounty": "举报换来了悬赏",
+  "note.jailbreak_surrender": "它去自首了，说好会回来",
+  "note.jailbreak_return": "它回来了",
 
   "breed.teddy": "泰迪",
   "breed.tianyuan": "中华田园犬",
@@ -121,6 +129,8 @@
   "evt.squirrel.title": "松鼠出没",
   "evt.door_shiba.title": "门口的神秘柴犬",
   "evt.none.title": "今天风平浪静，适合晒太阳",
+  "evt.union_flyer.title": "工会在店门口发传单",
+  "evt.jailbreak_police.title": "警方寻找走失嫌疑犬",
 
   "opt.hire": "录用",
   "opt.keep_card": "收下名片",

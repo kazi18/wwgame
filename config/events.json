@@ -87,5 +87,13 @@
     "notice": { "sprite": "npc_critic", "passKey": "visit.critic_pass", "failKey": "visit.critic_fail" } },
 
   { "id": "EVT_POACH", "tag": "warning", "titleKey": "evt.poach.title",
-    "condition": { "anyDogLoyaltyLt": 40 }, "weight": 10, "cooldownDays": 14 }
+    "condition": { "anyDogLoyaltyLt": 40 }, "weight": 10, "cooldownDays": 14 },
+
+  { "id": "EVT_ROMANCE", "tag": "info", "titleKey": "evt.romance.title",
+    "condition": { "minStaff": 2, "notFlag": "romance_active" }, "weight": 6, "cooldownDays": 28,
+    "scripted": "romance" },
+
+  { "id": "EVT_DOOR_SHIBA", "tag": "opportunity", "titleKey": "evt.door_shiba.title",
+    "condition": { "notFlag": "door_shiba_seen" }, "weight": 6, "cooldownDays": 0,
+    "scripted": "door_shiba" }
 ]

@@ -124,8 +124,11 @@ type Balance struct {
 	RomanceSpeedMul        float64 `json:"romanceSpeedMul"`
 	RomanceBreakup         float64 `json:"romanceBreakup"`
 	RomanceBreakupMood     int32   `json:"romanceBreakupMood"`
+	RomanceDays            int32   `json:"romanceDays"`
+	JailbreakCheckDays     int32   `json:"jailbreakCheckDays"`
 	DoorShibaDays          int32   `json:"doorShibaDays"`
 	DoorShibaLoyalty       int32   `json:"doorShibaLoyalty"`
+	DoorShibaStar          int32   `json:"doorShibaStar"`
 
 	NamesMinPool    int32 `json:"namesMinPool"`
 	NameMaxLen      int32 `json:"nameMaxLen"`

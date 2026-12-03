@@ -144,7 +144,7 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		i := slices.IndexFunc(ns.Visitors, func(v Visitor) bool { return v.ID == a.VisitorID })
 		resolveVisitor(ns, &r, ns.Visitors[i], a.Option, a.DogID, c)
 	case ActHire:
-		doHire(ns, a, c)
+		doHire(ns, a, &r, c)
 	case ActKeepCard:
 		doKeepCard(ns, a, c)
 	case ActRejectApplicant:

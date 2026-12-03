@@ -469,6 +469,350 @@ func TestValidateConfigErrors(t *testing.T) {
 	bad("新闻目标", "unknown target zz", func(x *Config) { x.News[0].Targets = []string{"zz"} })
 }
 
+// ---------------------------------------------------------------- S5b：4 条 scripted 事件链
+
+// 办公室恋情：抽 2 只狗；同班速度 ×1.15；分手时两只心情 −40；一方离职自动解除。
+func TestRomanceChain(t *testing.T) {
+	c := quietConfig(t, EvtRomance)
+	s := morningState(t, c,
+		testDog(1, BreedTeddy, TraitChill, 1),
+		testDog(2, BreedShiba, TraitChill, 1))
+	s.Day, s.Week = 8, 2
+	r := Rng{State: 1}
+	if v, ok := triggerEvent(&s, &r, mustEvent(t, c, EvtRomance), c); ok || v.ID != 0 {
+		t.Fatal("恋情只上晨报，不生成访客")
+	}
+	a, b := s.Scripted.RomanceA, s.Scripted.RomanceB
+	if a == 0 || b == 0 || a == b || s.Flags[FlagRomanceActive] == 0 {
+		t.Fatalf("没有选出两只狗：%+v", s.Scripted)
+	}
+	if len(s.Newspaper) != 1 || s.Newspaper[0].ID != EvtRomance {
+		t.Errorf("晨报 = %+v", s.Newspaper)
+	}
+	if len(s.Pending) != 1 || s.Pending[0].Kind != PendRomance {
+		t.Errorf("分手判定没有挂起：%+v", s.Pending)
+	}
+	latte := DrinkIndex(DrinkLatte)
+	near(t, "同班速度 ×1.15", Derive(&s, c).Dogs[0].ServeTime[latte],
+		findDrinkDef(t, c, DrinkLatte).BaseTime/1/c.Balance.RomanceSpeedMul)
+
+	off := s.Clone()
+	off.Dogs[1].OnShift = false
+	near(t, "一只狗休息时没有加成", Derive(&off, c).Dogs[0].ServeTime[latte],
+		findDrinkDef(t, c, DrinkLatte).BaseTime)
+
+	left := s.Clone()
+	removeDog(&left, a)
+	if left.Scripted.RomanceA != 0 || left.Flags[FlagRomanceActive] != 0 {
+		t.Error("一方离职应自动解除恋情")
+	}
+
+	c.Balance.RomanceBreakup = 1
+	br := s.Clone()
+	br.Day += c.Balance.RomanceDays
+	romancePending(&br, &Rng{State: 1}, c)
+	if br.Scripted.RomanceA != 0 || br.Flags[FlagRomanceActive] != 0 ||
+		!containsNote(br.Today.Notes, NoteRomanceBreakup) {
+		t.Errorf("分手后应清除关系并记一笔：%+v %v", br.Scripted, br.Today.Notes)
+	}
+	for _, d := range br.Dogs {
+		if d.Mood != 70+c.Balance.RomanceBreakupMood {
+			t.Errorf("狗 %d 分手后心情 %d", d.ID, d.Mood)
+		}
+	}
+}
+
+func findDrinkDef(t *testing.T, c *Config, d Drink) *DrinkDef {
+	t.Helper()
+	def, ok := findDrink(c, d)
+	if !ok {
+		t.Fatalf("没有饮品 %s", d)
+	}
+	return def
+}
+
+// 神秘柴犬：首次抽中后连续 doorShibaDays 天上晨报，最后一天上门；给它水招到"门神"。
+func TestDoorShibaChain(t *testing.T) {
+	c := quietConfig(t, EvtDoorShiba)
+	s := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1))
+	r := Rng{State: 1}
+	if _, ok := triggerEvent(&s, &r, mustEvent(t, c, EvtDoorShiba), c); ok {
+		t.Fatal("首次出现不应生成访客")
+	}
+	if s.Scripted.DoorShibaDay != 1 || s.Scripted.DoorShibaStartDay != s.Day ||
+		s.Flags[FlagDoorShibaSeen] == 0 || len(s.Newspaper) != 1 {
+		t.Fatalf("第一天：day %d start %d flags %v news %+v",
+			s.Scripted.DoorShibaDay, s.Scripted.DoorShibaStartDay, s.Flags, s.Newspaper)
+	}
+	// 触发当天 buildNewspaper 已经上过一次晨报，同日不能再追加。
+	before := len(s.Newspaper)
+	doorShibaDaily(&s, c)
+	if len(s.Newspaper) != before {
+		t.Fatal("首次出现当天不应重复上晨报")
+	}
+	for day := int32(2); day <= c.Balance.DoorShibaDays; day++ {
+		s.Day = day
+		before := len(s.Newspaper)
+		doorShibaDaily(&s, c)
+		if len(s.Newspaper) != before+1 || s.Newspaper[len(s.Newspaper)-1].ID != EvtDoorShiba {
+			t.Fatalf("第 %d 天没有上晨报：%+v", day, s.Newspaper)
+		}
+		if day < c.Balance.DoorShibaDays && len(s.Queue) != 0 {
+			t.Fatalf("第 %d 天不应上门", day)
+		}
+	}
+	if len(s.Queue) != 1 {
+		t.Fatalf("第 7 天应上门：%+v", s.Queue)
+	}
+	v := s.Queue[0]
+	if v.Kind != VisitorScripted || v.EventID != ChainDoorShiba || v.DefaultOption != OptNoThanks ||
+		v.Sprite != "dog:shiba" {
+		t.Fatalf("访客 %+v", v)
+	}
+	answer := func(option string) GameState {
+		x := s.Clone()
+		x.Queue = nil
+		x.Visitors = []Visitor{v}
+		return mustDo(t, c, x, Action{Type: ActAnswer, VisitorID: v.ID, Option: option})
+	}
+
+	def := answer(OptNoThanks)
+	if len(def.Dogs) != 1 || len(def.Cards) != 0 {
+		t.Error("默认答复不招人")
+	}
+	give := answer(OptGiveWater)
+	if len(give.Dogs) != 2 {
+		t.Fatalf("给它水应招到门神：%+v", give.Dogs)
+	}
+	d := give.Dogs[1]
+	if d.Name != c.Lines[LineDoorShibaName] || d.Breed != BreedShiba || d.Trait != TraitWorkhorse ||
+		d.Loyalty != c.Balance.DoorShibaLoyalty || len(d.Drinks) != len(unlockedDrinks(&give, c)) {
+		t.Errorf("门神档案：%+v", d)
+	}
+	if give.Tension != ClampStat(s.Tension+c.Balance.TensionOppAccept, c) {
+		t.Error("接受机会应增加紧张度")
+	}
+	if !slices.Contains(give.UsedNames, c.Lines[LineDoorShibaName]) {
+		t.Error("门神的名字应记入 UsedNames")
+	}
+
+	// 编制满 → 收成名片；编制与名片都满 → 离开。
+	full := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1), testDog(2, BreedShiba, TraitChill, 1),
+		testDog(3, BreedCorgi, TraitChill, 1), testDog(4, BreedGolden, TraitChill, 1),
+		testDog(5, BreedBichon, TraitChill, 1))
+	full.Scripted, full.Visitors = s.Scripted, []Visitor{v}
+	full = mustDo(t, c, full, Action{Type: ActAnswer, VisitorID: v.ID, Option: OptGiveWater})
+	if len(full.Dogs) != 5 || len(full.Cards) != 1 ||
+		!containsNote(full.Today.Notes, NoteRecruitToCard) {
+		t.Errorf("编制满应转名片：dogs %d cards %d notes %v", len(full.Dogs), len(full.Cards), full.Today.Notes)
+	}
+	for id := uint32(20); len(full.Cards) < int(c.Balance.CardCap); id++ {
+		full.Cards = append(full.Cards, Card{Dog: testDog(id, BreedCorgi, TraitChill, 1), Intent: 50})
+	}
+	full.Scripted.DoorShibaDay = c.Balance.DoorShibaDays
+	full.Visitors = []Visitor{v}
+	full = mustDo(t, c, full, Action{Type: ActAnswer, VisitorID: v.ID, Option: OptGiveWater})
+	if len(full.Dogs) != 5 || len(full.Cards) != int(c.Balance.CardCap) ||
+		!containsNote(full.Today.Notes, NoteRecruitLeft) {
+		t.Error("编制和名片都满时门神应离开")
+	}
+}
+
+// 越狱狗：替换面试者、工资 ×0.4、录用 / 名片 / 丢弃三种链条走向。
+func jailbreakState(t *testing.T, c *Config) GameState {
+	t.Helper()
+	c.Balance.JailbreakChance = 1
+	s := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1))
+	s.Day, s.Week = 15, 3
+	d := testDog(9, BreedGolden, TraitSly, 1)
+	d.Tell = "tell_sly_1"
+	s.Applicants = []Applicant{{Dog: d, Tell: d.Tell}}
+	s.Visitors = []Visitor{applicantVisitorFor(&s, &s.Applicants[0])}
+	jailbreakDaily(&s, &Rng{State: 1}, c)
+	return s
+}
+
+func TestJailbreakReplacementAndHire(t *testing.T) {
+	c := loadTestConfig(t)
+	s := jailbreakState(t, c)
+	jb := s.Applicants[0]
+	if jb.Tell != "" || jb.Dog.Tell != "" || jb.Dog.Trait != TraitWorkhorse ||
+		jb.Dog.Shown != Shown(TraitWorkhorse) || s.Visitors[0].Tell != "" {
+		t.Errorf("没有换成越狱狗：%+v", jb)
+	}
+	if len(jb.Dog.Drinks) != len(unlockedDrinks(&s, c)) {
+		t.Errorf("技能数 %d", len(jb.Dog.Drinks))
+	}
+	for _, drink := range jb.Dog.Drinks {
+		if jb.Dog.Stars[DrinkIndex(drink)] != c.Balance.MaxStar {
+			t.Errorf("%s 不是 3★", drink)
+		}
+	}
+	if s.Flags[FlagJBSeen] == 0 || s.Scripted.JailbreakDogID != jb.Dog.ID {
+		t.Errorf("链条标记：%+v %v", s.Scripted, s.Flags)
+	}
+	plain := s.Clone()
+	plain.Scripted.JailbreakDogID = 0
+	near(t, "期望工资 ×0.4", Derive(&s, c).Applicants[0].ExpectedWage,
+		Derive(&plain, c).Applicants[0].ExpectedWage*c.Balance.JailbreakWageMul)
+
+	// 直接录用：设 hired / week 并安排警犬
+	hired := mustDo(t, c, s, Action{Type: ActHire, ApplicantDogID: jb.Dog.ID})
+	if hired.Flags[FlagJBHired] == 0 || hired.Flags[FlagJBWeek] != hired.Week ||
+		hired.Scripted.JailbreakPoliceDay <= hired.Day {
+		t.Errorf("录用后链条：%+v %v", hired.Scripted, hired.Flags)
+	}
+
+	// 收名片：链条暂停；再邀请入职才恢复
+	card := mustDo(t, c, s, Action{Type: ActKeepCard, ApplicantDogID: jb.Dog.ID})
+	if card.Flags[FlagJBHired] != 0 || card.Flags[FlagJBWeek] != 0 ||
+		card.Scripted.JailbreakPoliceDay != 0 || len(card.Cards) != 1 {
+		t.Errorf("收名片时链条应暂停：%+v %v", card.Scripted, card.Flags)
+	}
+	card.Cards[0].Intent = c.Balance.StatMax
+	invited := mustDo(t, c, card, Action{Type: ActInviteCard, CardDogID: jb.Dog.ID})
+	if invited.Flags[FlagJBHired] == 0 || invited.Flags[FlagJBWeek] != invited.Week ||
+		invited.Scripted.JailbreakPoliceDay <= invited.Day {
+		t.Errorf("邀请入职后链条应恢复：%+v %v", invited.Scripted, invited.Flags)
+	}
+
+	// 丢弃 / 名片作废：链条结束，但保留 jailbreak_seen
+	discard := mustDo(t, c, card, Action{Type: ActDiscardCard, CardDogID: jb.Dog.ID})
+	if discard.Scripted.JailbreakDogID != 0 || discard.Flags[FlagJBSeen] == 0 {
+		t.Errorf("丢弃名片后链条应结束：%+v", discard.Scripted)
+	}
+	expired := card.Clone()
+	expired.Cards[0].Intent = 1
+	expired.UnionRage = 0
+	cardsScandal(&expired, c) // 意向度 −20 → 作废
+	if expired.Scripted.JailbreakDogID != 0 {
+		t.Errorf("名片作废后链条应结束：%+v", expired.Scripted)
+	}
+
+	// 周结算第 3 步的意向度衰减同样会让名片作废，链条也要结束。
+	weekly := card.Clone()
+	weekly.Cards[0].Intent = 1
+	weekly.Day, weekly.Phase = 21, PhaseEvening
+	weekly = mustDo(t, c, weekly, Action{Type: ActNextDay})
+	if len(weekly.Cards) != 0 || weekly.Scripted.JailbreakDogID != 0 {
+		t.Errorf("周结算名片作废后链条应结束：%+v %+v", weekly.Cards, weekly.Scripted)
+	}
+}
+
+func jailbreakPoliceState(t *testing.T, c *Config) (GameState, Visitor) {
+	t.Helper()
+	s := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1), testDog(2, BreedShiba, TraitChill, 1))
+	s.Scripted.JailbreakDogID = 1
+	setFlagValue(&s, FlagJBHired, 1)
+	s.Scripted.JailbreakPoliceDay = s.Day
+	jailbreakPoliceDaily(&s)
+	if len(s.Queue) != 1 {
+		t.Fatalf("警犬没有上门：%+v", s.Queue)
+	}
+	v := s.Queue[0]
+	if !slices.ContainsFunc(s.Newspaper, func(n NewsItem) bool { return n.ID == NewsJBPolice }) {
+		t.Fatalf("晨报没有寻犬消息：%+v", s.Newspaper)
+	}
+	s.Queue, s.Visitors = nil, []Visitor{v}
+	return s, v
+}
+
+func TestJailbreakPoliceOptions(t *testing.T) {
+	c := loadTestConfig(t)
+	reply := func(option string) GameState {
+		s, v := jailbreakPoliceState(t, c)
+		return mustDo(t, c, s, Action{Type: ActAnswer, VisitorID: v.ID, Option: option})
+	}
+
+	// 举报：+300 悬赏，越狱狗离开
+	rep := reply(OptJBReport)
+	near(t, "举报悬赏", rep.Today.EventGold, c.Balance.JailbreakBounty)
+	if findDogPtr(&rep, 1) != nil || !containsNote(rep.Today.Notes, NoteJBBounty) {
+		t.Error("举报后越狱狗应离开")
+	}
+
+	// 包庇（默认）：jailbreakCheckDays 天后按概率被查，罚 500、tension −25
+	c.Balance.JailbreakCaughtChance = 1
+	har := reply(OptJBHarbor)
+	if len(har.Pending) != 1 || har.Pending[0].Kind != PendJBCaught {
+		t.Fatalf("包庇应挂起被查判定：%+v", har.Pending)
+	}
+	gold, tension := har.Gold, har.Tension
+	har.Day += c.Balance.JailbreakCheckDays
+	jailbreakPending(&har, &Rng{State: 1}, c)
+	near(t, "被查罚款", gold-har.Gold, c.Balance.JailbreakFine)
+	if har.Tension != ClampStat(tension+c.Balance.TensionBadHit, c) ||
+		findDogPtr(&har, 1) != nil || !containsNote(har.Today.Notes, NoteJBFined) {
+		t.Errorf("被查结果：tension %d notes %v", har.Tension, har.Today.Notes)
+	}
+
+	// 劝它自首：离开期间不占编制，2 周后以忠诚 100 归来
+	sur := reply(OptJBSurrender)
+	if sur.Scripted.JailbreakReturn.ID != 1 || findDogPtr(&sur, 1) != nil ||
+		len(sur.Pending) != 1 || sur.Pending[0].Kind != PendJBReturn {
+		t.Fatalf("自首：%+v %+v", sur.Scripted, sur.Pending)
+	}
+	if len(sur.Dogs) != 1 {
+		t.Error("离开期间不应占编制")
+	}
+	sur.Day += c.Balance.JailbreakAwayWeeks * c.Balance.DaysPerWeek
+	jailbreakPending(&sur, &Rng{State: 1}, c)
+	back := findDogPtr(&sur, 1)
+	if back == nil || back.Loyalty != c.Balance.JailbreakReturnLoyalty ||
+		!containsNote(sur.Today.Notes, NoteJBReturn) {
+		t.Errorf("归来：%+v notes %v", back, sur.Today.Notes)
+	}
+}
+
+// 工会：怒气满 50 上晨报传单、满 100 上门；已在队列里不重复；怒气回落可再发。
+func TestUnionFlyerAndVisitor(t *testing.T) {
+	c := quietConfig(t)
+	s := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1))
+	r := Rng{State: 1}
+	flyers := func() int {
+		n := 0
+		for _, item := range s.Newspaper {
+			if item.ID == NewsUnionFlyer {
+				n++
+			}
+		}
+		return n
+	}
+	s.UnionRage = c.Balance.UnionFlyerEvery
+	if got := scriptedNewsVisitors(&s, &r, c); len(got) != 0 {
+		t.Fatalf("怒气 50 不应上门：%+v", got)
+	}
+	if flyers() != 1 || s.Flags[FlagUnionFlyer] == 0 {
+		t.Errorf("应上一次传单：%+v", s.Newspaper)
+	}
+	scriptedNewsVisitors(&s, &r, c)
+	if flyers() != 1 {
+		t.Error("传单不应重复")
+	}
+
+	s.UnionRage = c.Balance.UnionRageTrigger
+	got := scriptedNewsVisitors(&s, &r, c)
+	if len(got) != 1 || got[0].Kind != VisitorUnion {
+		t.Fatalf("怒气 100 应上门工会代表：%+v", got)
+	}
+	s.Queue = append(s.Queue, got[0])
+	if again := scriptedNewsVisitors(&s, &r, c); len(again) != 0 {
+		t.Error("已有工会代表时不应重复生成")
+	}
+
+	s.Newspaper = nil
+	s.UnionRage = 0
+	scriptedNewsVisitors(&s, &r, c)
+	if s.Flags[FlagUnionFlyer] != 0 {
+		t.Error("怒气回落后应清除传单标记")
+	}
+	s.UnionRage = c.Balance.UnionFlyerEvery
+	scriptedNewsVisitors(&s, &r, c)
+	if flyers() != 1 {
+		t.Error("怒气再次满 50 应再发传单")
+	}
+}
+
 // 种子 1–20 跑满 56 天：不变式成立；绝大多数事件都出现过。
 func TestFullGameEvents(t *testing.T) {
 	c := loadTestConfig(t)
@@ -487,8 +831,9 @@ func TestFullGameEvents(t *testing.T) {
 	}
 	t.Logf("出现次数：%v", seen)
 	for _, ev := range c.Events {
-		if ev.ID == EvtNone || ev.ID == EvtPoach || ev.ID == "EVT_HEAT" {
-			continue // 挖角需要忠诚 < 40；高温需要第 6 周后，默认玩法下可能不出现
+		if ev.ID == EvtNone || ev.ID == EvtPoach || ev.ID == "EVT_HEAT" || ev.ID == EvtRomance {
+			continue // 挖角需要忠诚 < 40；高温需要第 6 周后；办公室恋情需要 2 只员工，
+			// 而 AdvanceDay 全选默认、全程只有开局的 1 只狗（A102）。这三 / 四条由专项单元测试覆盖。
 		}
 		if seen[ev.ID] == 0 {
 			t.Errorf("%s 在 20 局里一次也没出现", ev.ID)

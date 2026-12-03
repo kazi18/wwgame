@@ -86,7 +86,7 @@ func deriveDog(s *GameState, d *Dog, weeks int32, shift int32, c *Config) DogDer
 		WeeksEmployed: weeks,
 	}
 	for i, drink := range AllDrinks {
-		dd.ServeTime[i] = serveTime(d, drink, c)
+		dd.ServeTime[i] = serveTime(s, d, drink, c)
 	}
 	return dd
 }
@@ -185,6 +185,9 @@ func expectedWage(s *GameState, d *Dog, weeks int32, c *Config) float64 {
 			w *= 1 + b.SlyRaiseRate
 		}
 	}
+	if s.Scripted.JailbreakDogID != 0 && d.ID == s.Scripted.JailbreakDogID {
+		w *= b.JailbreakWageMul // 越狱狗的期望工资 ×0.4（3.12、A133）
+	}
 	return w
 }
 
@@ -192,20 +195,20 @@ func expectedWage(s *GameState, d *Dog, weeks int32, c *Config) float64 {
 // speedMul = 性格 speedMul（劳模 1.2）× 品种 speedMul（柯基 0.9）× 品种按饮品（短毛腊肠）
 //
 //	× 心情 < lowMood 时 lowMoodSpeedMul × Π SpeedMods（松鼠等事件）。
-func serveTime(d *Dog, drink Drink, c *Config) float64 {
+func serveTime(s *GameState, d *Dog, drink Drink, c *Config) float64 {
 	i := DrinkIndex(drink)
 	def, ok := findDrink(c, drink)
 	if i < 0 || !ok || !dogKnows(d, drink) {
 		return 0
 	}
-	mul := speedMul(d, drink, c)
+	mul := speedMul(s, d, drink, c)
 	if mul <= 0 {
 		return 0
 	}
 	return def.BaseTime * (1 - c.Balance.ServeStarStep*float64(d.Stars[i]-1)) / mul
 }
 
-func speedMul(d *Dog, drink Drink, c *Config) float64 {
+func speedMul(s *GameState, d *Dog, drink Drink, c *Config) float64 {
 	mul := 1.0
 	if t, ok := findTrait(c, d.Trait); ok {
 		mul *= t.Effects.SpeedMul
@@ -222,6 +225,7 @@ func speedMul(d *Dog, drink Drink, c *Config) float64 {
 	for _, m := range d.SpeedMods {
 		mul *= m.Mul
 	}
+	mul *= romanceSpeedMul(s, d, c) // 两只狗同班时 ×romanceSpeedMul（3.12、A131）
 	return mul
 }
 

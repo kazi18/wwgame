@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -37,8 +38,10 @@ func TestCrisisToBankrupt(t *testing.T) {
 	if s.CrisisWeeksLeft != 2 || s.Phase != PhaseMorning || s.Day != 8 {
 		t.Fatalf("第 1 周结算后应进入危机：weeksLeft %d phase %s day %d gold %.1f", s.CrisisWeeksLeft, s.Phase, s.Day, s.Gold)
 	}
-	if len(s.Visitors) == 0 || s.Visitors[0].Kind != VisitorCrisis || s.Visitors[0].DefaultOption != OptConfirm {
-		t.Fatalf("第 8 天早晨第一位访客应是会计：%+v", s.Visitors)
+	if !slices.ContainsFunc(s.Visitors, func(v Visitor) bool {
+		return v.Kind == VisitorCrisis && v.DefaultOption == OptConfirm
+	}) {
+		t.Fatalf("第 8 天早晨应有会计访客：%+v", s.Visitors)
 	}
 	for _, d := range s.Dogs {
 		if d.Loyalty != 55 { // 60 + 5（第 5 步：合同 ≥ 期望）− 10（第 9 步：进入危机）
@@ -56,7 +59,12 @@ func TestCrisisToBankrupt(t *testing.T) {
 	if s.CrisisWeeksLeft != 1 || s.Phase != PhaseMorning {
 		t.Fatalf("第 2 周后 weeksLeft %d phase %s", s.CrisisWeeksLeft, s.Phase)
 	}
-	near(t, "危机期间工资 ×0.85", s.History[1].Wages, 2000*0.85)
+	// 第 2 周里可能有销冠跳槽等访客让员工离职，工资按结算当周实际在册的狗计算。
+	var contractWages float64
+	for _, d := range s.Dogs {
+		contractWages += d.ContractWage
+	}
+	near(t, "危机期间工资 ×0.85", s.History[1].Wages, contractWages*c.Balance.CrisisWageMul)
 
 	s = advanceN(c, s, 7) // 第 3 周结算：仍为负 → 破产
 	if s.Phase != PhaseEnded || s.Ending != EndingBankrupt || s.Day != 21 {

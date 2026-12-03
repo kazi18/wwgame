@@ -25,11 +25,14 @@ func morning(s *GameState, r *Rng, c *Config) {
 	tickEffects(s)
 	tickBreedNews(s)
 	resolveMorningPending(s, r, c)
+	scriptedMorningPending(s, r, c)
 	// ⑤ 请假
 	rollLeaves(s, r, c)
 	// ⑥ 晨报与访客队列（晨报先抽，面试判定在后，A122）
 	events := buildNewspaper(s, r, c)
+	events = append(events, scriptedNewsVisitors(s, r, c)...)
 	buildMorningVisitors(s, r, events, c)
+	scriptedAfterVisitors(s, r, c)
 }
 
 // startWeek：每周第 1 天早晨清零周统计（boardRevenue 每周初 = revenue = 0，3.9）。

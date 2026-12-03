@@ -121,8 +121,11 @@
   "romanceSpeedMul": 1.15,
   "romanceBreakup": 0.3,
   "romanceBreakupMood": -40,
+  "romanceDays": 7,
+  "jailbreakCheckDays": 3,
   "doorShibaDays": 7,
   "doorShibaLoyalty": 100,
+  "doorShibaStar": 2,
 
   "namesMinPool": 40,
   "nameMaxLen": 3,

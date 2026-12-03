@@ -223,12 +223,24 @@ type GameState struct {
 	Ending           string              `json:"ending"` // "" / complete / bankrupt
 
 	// 以下字段 4.1 没有，S3 的规则需要（ASSUMPTIONS A75）。
-	Queue          []Visitor  `json:"queue"`          // 顺延到之后早晨的访客 + 周结算生成的访客，按上门顺序
-	StrikeDaysLeft int32      `json:"strikeDaysLeft"` // 工会硬扛后剩余的罢工营业日
-	ShiftLog       [][]uint32 `json:"shiftLog"`       // 本周每个营业日当班的狗 id（抢功用）
-	MoodLog        []float64  `json:"moodLog"`        // 最近几天营业后的全店平均心情（前兆 ②）
-	WeekAcc        WeekReport `json:"weekAcc"`        // 本周已结束各天的营收 / 成本 / 事件收支 / 工资累计
-	Pending        []Pending  `json:"pending"`        // 挂起的延时事项（S5，ASSUMPTIONS A113）
+	Queue          []Visitor     `json:"queue"`          // 顺延到之后早晨的访客 + 周结算生成的访客，按上门顺序
+	StrikeDaysLeft int32         `json:"strikeDaysLeft"` // 工会硬扛后剩余的罢工营业日
+	ShiftLog       [][]uint32    `json:"shiftLog"`       // 本周每个营业日当班的狗 id（抢功用）
+	MoodLog        []float64     `json:"moodLog"`        // 最近几天营业后的全店平均心情（前兆 ②）
+	WeekAcc        WeekReport    `json:"weekAcc"`        // 本周已结束各天的营收 / 成本 / 事件收支 / 工资累计
+	Pending        []Pending     `json:"pending"`        // 挂起的延时事项（S5，ASSUMPTIONS A113）
+	Scripted       ScriptedState `json:"scripted"`       // 4 条 scripted 事件链的进度（S5b，ASSUMPTIONS A135）
+}
+
+// ScriptedState 保存 4 条事件链的进度；全部为纯数据，GameState.Clone 会深拷贝其中的 Dog。
+type ScriptedState struct {
+	RomanceA           uint32 `json:"romanceA"`
+	RomanceB           uint32 `json:"romanceB"`
+	DoorShibaDay       int32  `json:"doorShibaDay"`       // 0 = 未开始 / 已结束；1..doorShibaDays 连续出现
+	DoorShibaStartDay  int32  `json:"doorShibaStartDay"`  // 首次出现的绝对天数，用于避免当天重复上晨报
+	JailbreakDogID     uint32 `json:"jailbreakDogId"`     // 越狱狗的 ID（面试者 / 名片 / 员工 / 待归来）
+	JailbreakPoliceDay int32  `json:"jailbreakPoliceDay"` // 警犬上门的绝对天数，0 = 未安排
+	JailbreakReturn    Dog    `json:"jailbreakReturn"`    // 劝它自首后、离开期间不占编制的完整档案
 }
 
 // Pending 一条挂起的延时事项（S5，A113）。只存键和下标，效果列表在结算时从 config 读取。

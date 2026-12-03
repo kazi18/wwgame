@@ -28,6 +28,8 @@ func (s *GameState) Clone() GameState {
 	out.MoodLog = slices.Clone(s.MoodLog)
 	out.WeekAcc.PerDog = slices.Clone(s.WeekAcc.PerDog)
 	out.Pending = slices.Clone(s.Pending)
+	out.Scripted = s.Scripted
+	out.Scripted.JailbreakReturn = cloneDog(s.Scripted.JailbreakReturn)
 	return out
 }
 

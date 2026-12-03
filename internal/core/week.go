@@ -44,6 +44,7 @@ func step03CardIntent(s *GameState, c *Config) {
 	s.Cards = slices.DeleteFunc(s.Cards, func(card Card) bool {
 		if card.Intent <= 0 {
 			expired = true
+			jailbreakCardLost(s, card.Dog.ID) // 名片作废则越狱狗链条结束（3.12）
 			return true
 		}
 		return false

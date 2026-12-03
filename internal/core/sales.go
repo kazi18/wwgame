@@ -81,7 +81,7 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 				continue
 			}
 			able = append(able, i)
-			if served[i] < capServed && left[i] >= serveTime(d, drink, c) {
+			if served[i] < capServed && left[i] >= serveTime(s, d, drink, c) {
 				free = append(free, i)
 			}
 		}
@@ -115,7 +115,7 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 		di := DrinkIndex(drink)
 
 		served[who]++
-		left[who] -= serveTime(d, drink, c)
+		left[who] -= serveTime(s, d, drink, c)
 		d.Cups[di]++
 		d.Week.Served++
 		d.Week.Revenue += price

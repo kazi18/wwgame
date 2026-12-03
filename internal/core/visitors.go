@@ -58,7 +58,7 @@ func buildMorningVisitors(s *GameState, r *Rng, events []Visitor, c *Config) {
 		if dogBound(v) && findDogPtr(s, v.DogID) == nil {
 			continue
 		}
-		if v.Kind == VisitorEvent && v.ExpiresDay < s.Day { // 顺延到过期：按 default 结算（3.10，A125）
+		if (v.Kind == VisitorEvent || v.Kind == VisitorScripted) && v.ExpiresDay < s.Day { // 顺延到过期：按 default 结算（3.10，A125）
 			resolveVisitor(s, r, v, v.DefaultOption, 0, c)
 			s.Today.Notes = append(s.Today.Notes, NoteEventExpired)
 			continue
@@ -139,6 +139,8 @@ func resolveVisitor(s *GameState, r *Rng, v Visitor, option string, dogID uint32
 		}
 	case VisitorEvent:
 		resolveEvent(s, r, v, option, dogID, c)
+	case VisitorScripted:
+		scriptedResolveVisitor(s, v, option, c)
 	case VisitorCrisis, VisitorNotice:
 		// 危机的效果在周结算第 9 步已生效，会计只是来通知（A86）；事件结果通报只是通知
 	}
@@ -153,6 +155,7 @@ func unionNegotiate(s *GameState, c *Config) {
 		}
 	}
 	s.UnionRage = 0
+	clearFlag(s, FlagUnionFlyer)
 	s.Effects = append(s.Effects, Effect{
 		Type: effTrafficMul, Target: VisitorUnion, Value: c.Balance.UnionTrafficMul,
 		DaysLeft: permanentDays, StartsDay: s.Day,

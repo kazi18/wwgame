@@ -71,6 +71,7 @@ func recruitFromEvent(s *GameState, d Dog, c *Config) bool {
 
 // removeDog：离职 / 裁员，编制当场空出。同时移除它相关的访客（今天的和排队中的）。
 func removeDog(s *GameState, id uint32) {
+	romanceDogLeft(s, id)
 	s.Dogs = slices.DeleteFunc(s.Dogs, func(d Dog) bool { return d.ID == id })
 	notFor := func(v Visitor) bool { return v.DogID == id && v.Kind != VisitorApplicant }
 	s.Visitors = slices.DeleteFunc(s.Visitors, notFor)
@@ -121,7 +122,13 @@ func cardsScandal(s *GameState, c *Config) {
 // dropExpiredCards：意向度降到 0 的名片作废，账本 notes 记一笔。
 func dropExpiredCards(s *GameState) {
 	n := len(s.Cards)
-	s.Cards = slices.DeleteFunc(s.Cards, func(card Card) bool { return card.Intent <= 0 })
+	s.Cards = slices.DeleteFunc(s.Cards, func(card Card) bool {
+		if card.Intent <= 0 {
+			jailbreakCardLost(s, card.Dog.ID)
+			return true
+		}
+		return false
+	})
 	if len(s.Cards) < n {
 		s.Today.Notes = append(s.Today.Notes, NoteCardExpired)
 	}
@@ -129,9 +136,10 @@ func dropExpiredCards(s *GameState) {
 
 // ---------------------------------------------------------------- 操作的执行（前置条件已由 CanDo 检查）
 
-func doHire(s *GameState, a Action, c *Config) {
+func doHire(s *GameState, a Action, r *Rng, c *Config) {
 	if d, ok := takeApplicant(s, a.ApplicantDogID); ok {
 		joinDog(s, d, c)
+		jailbreakOnJoin(s, d.ID, r, c)
 	}
 }
 
@@ -152,8 +160,10 @@ func doInvite(s *GameState, a Action, r *Rng, c *Config) {
 	s.Cards = slices.Delete(s.Cards, i, i+1)
 	if r.Next01()*float64(c.Balance.StatMax) < float64(card.Intent) {
 		joinDog(s, card.Dog, c)
+		jailbreakOnJoin(s, card.Dog.ID, r, c)
 	} else {
 		s.Today.Notes = append(s.Today.Notes, NoteCardDeclined)
+		jailbreakCardLost(s, card.Dog.ID)
 	}
 }
 
@@ -161,6 +171,7 @@ func doInvite(s *GameState, a Action, r *Rng, c *Config) {
 func doDiscard(s *GameState, a Action) {
 	i := findCard(s, a.CardDogID)
 	s.Cards = slices.Delete(s.Cards, i, i+1)
+	jailbreakCardLost(s, a.CardDogID)
 }
 
 // doFire：pay = true 扣 firePayMul × contractWage（记入 today.eventGold，A82）；

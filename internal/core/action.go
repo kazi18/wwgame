@@ -63,6 +63,7 @@ const (
 	VisitorCrisis    = "crisis"
 	VisitorEvent     = "event"
 	VisitorNotice    = "notice"
+	VisitorScripted  = "scripted" // scripted 事件链生成的访客（A135）
 )
 
 // 非事件访客的选项文本键（ASSUMPTIONS A35）。每组最后一个为默认选项。
@@ -80,6 +81,11 @@ const (
 	OptUnionResist    = "opt.union_resist"
 	OptConfirm        = "opt.confirm"
 	OptOK             = "opt.ok"
+	OptGiveWater      = "opt.give_water"
+	OptNoThanks       = "opt.no_thanks"
+	OptJBHarbor       = "opt.jb_harbor"
+	OptJBReport       = "opt.jb_report"
+	OptJBSurrender    = "opt.jb_surrender"
 )
 
 const (
@@ -92,13 +98,16 @@ const (
 
 // 访客台词键、账本备注键（config/lines.json）、立绘、标记（ASSUMPTIONS A80、A81）。
 const (
-	LineApplicant = "visit.applicant"
-	LineRaise     = "visit.raise"
-	LinePoach     = "visit.poach"
-	LineResign    = "visit.resign"
-	LineTopSeller = "visit.top_seller"
-	LineUnion     = "visit.union"
-	LineCrisis    = "visit.crisis"
+	LineApplicant     = "visit.applicant"
+	LineRaise         = "visit.raise"
+	LinePoach         = "visit.poach"
+	LineResign        = "visit.resign"
+	LineTopSeller     = "visit.top_seller"
+	LineUnion         = "visit.union"
+	LineCrisis        = "visit.crisis"
+	LineDoorShiba     = "visit.door_shiba"
+	LineJBPolice      = "visit.jailbreak_police"
+	LineDoorShibaName = "dog.door_shiba"
 
 	NoteCardExpired    = "note.card_expired"
 	NoteCardDeclined   = "note.card_declined"
@@ -112,15 +121,30 @@ const (
 	NoteCrisisResolved = "note.crisis_resolved"
 	NoteSlyRevealed    = "note.sly_revealed"
 	NoteEventExpired   = "note.event_expired"
+	NoteRomanceBreakup = "note.romance_breakup"
+	NoteJBFined        = "note.jailbreak_fined"
+	NoteJBBounty       = "note.jailbreak_bounty"
+	NoteJBSurrender    = "note.jailbreak_surrender"
+	NoteJBReturn       = "note.jailbreak_return"
 
-	SpriteDogPrefix  = "dog:"
-	SpriteFoxHunter  = "npc_fox_hunter" // 立绘 id 与 5.6、4.4 一致（ASSUMPTIONS A121）
-	SpriteUnionRep   = "npc_union_rep"
-	SpriteAccountant = "npc_owl_accountant"
-	VarName          = "name"
-	FlagGoodShop     = "good_shop"
-	FlagSlyRevealed  = "sly_revealed"
-	FlagStrike       = "strike"
+	NewsUnionFlyer = "EVT_UNION_FLYER"
+	NewsJBPolice   = "EVT_JAILBREAK_POLICE"
+
+	SpriteDogPrefix   = "dog:"
+	SpriteFoxHunter   = "npc_fox_hunter" // 立绘 id 与 5.6、4.4 一致（ASSUMPTIONS A121）
+	SpriteUnionRep    = "npc_union_rep"
+	SpriteAccountant  = "npc_owl_accountant"
+	SpritePolice      = "npc_police"
+	VarName           = "name"
+	FlagGoodShop      = "good_shop"
+	FlagSlyRevealed   = "sly_revealed"
+	FlagStrike        = "strike"
+	FlagRomanceActive = "romance_active"
+	FlagDoorShibaSeen = "door_shiba_seen"
+	FlagUnionFlyer    = "union_flyer"
+	FlagJBSeen        = "jailbreak_seen"
+	FlagJBHired       = "jailbreak_hired"
+	FlagJBWeek        = "jailbreak_week"
 )
 
 // LineKeys 列出内核会写入状态的全部文本键（config_test 校验它们都在 lines.json 中）。
@@ -129,5 +153,9 @@ func LineKeys() []string {
 		LineApplicant, LineRaise, LinePoach, LineResign, LineTopSeller, LineUnion, LineCrisis,
 		NoteCardExpired, NoteCardDeclined, NoteRecruitToCard, NoteRecruitLeft, NoteFiredPaid, NoteFiredUnpaid,
 		NoteStrike, NoteDogLeft, NoteCrisis, NoteCrisisResolved, NoteSlyRevealed, NoteEventExpired,
+		LineDoorShiba, LineJBPolice, LineDoorShibaName,
+		OptGiveWater, OptNoThanks, OptJBHarbor, OptJBReport, OptJBSurrender,
+		NoteRomanceBreakup, NoteJBFined, NoteJBBounty, NoteJBSurrender, NoteJBReturn,
+		"evt.union_flyer.title", "evt.jailbreak_police.title",
 	}
 }
