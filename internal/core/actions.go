@@ -19,7 +19,7 @@ func phaseAllows(p Phase, t ActionType) bool {
 			return true
 		}
 	case PhaseOpen:
-		return t == ActFinishDay || t == ActDiscardCard
+		return t == ActFinishDay || t == ActDiscardCard || t == ActServe
 	case PhaseEvening:
 		return t == ActAnswer || t == ActDiscardCard || t == ActNextDay
 	}
@@ -91,6 +91,8 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		if n := pendingCount(s, true); n > 0 {
 			return pending(n)
 		}
+	case ActServe:
+		return canServe(s, a, c)
 	}
 	return Reason{}
 }
@@ -165,6 +167,8 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		finishDay(ns, &r, c)
 	case ActNextDay:
 		nextDay(ns, &r, c)
+	case ActServe:
+		applyServe(ns, a, c)
 	}
 	ns.RngState = r.State
 	debugAssertInvariants(ns, c)

@@ -120,34 +120,47 @@ func drawFlowBase(c *Context, v *View) {
 	c.fitted(l.TodayList.X+4, l.TodayList.Y+l.TodayList.H-13,
 		v.VisitorsText, render.DarkMint, l.DialogMaxChars)
 
-	// 对话框：名牌 / 打字机 / 小动作 / CanDo 原因
+	// 对话框：早晨 / 打烊是访客对话，营业阶段换成逐单订单卡（v2.3、3.6.1）
 	c.panel(l.Dialog, render.PanelDark)
 	dx := l.Dialog.X + 6
-	c.fitted(dx, l.Dialog.Y+3, v.DialogName, render.Milk, l.DialogMaxChars)
-	c.typewriter(dx, l.Dialog.Y+4+l.LineHeight, v.DialogText, v.TypeChars,
-		render.Cream, l.DialogMaxChars)
-	if v.DialogTell != "" {
-		c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, v.DialogTell, render.Gray, l.DialogMaxChars)
-	}
-	if v.DialogReason != "" {
-		c.fitted(dx, l.Dialog.Y+l.Dialog.H-l.MinHit-4-l.LineHeight,
-			v.DialogReason, render.Tomato, l.DialogMaxChars)
+	max := l.DialogMaxChars
+	if v.Screen == "open" {
+		c.fitted(dx, l.Dialog.Y+3, v.OrderTitle, render.Milk, max)
+		c.fitted(dx, l.Dialog.Y+4+l.LineHeight, v.OrderGuest, render.Cream, max)
+		c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, v.OrderDrink, render.Latte, max)
+		last, col := v.OrderFeedback, render.Gray
+		if v.OrderPickDisabled {
+			last, col = v.OrderPickReason, render.Tomato
+		} else if v.OrderAssigned {
+			col = render.Gold
+		}
+		if last != "" {
+			c.fitted(dx, l.Dialog.Y+4+3*l.LineHeight, last, col, max)
+		}
+	} else {
+		c.fitted(dx, l.Dialog.Y+3, v.DialogName, render.Milk, max)
+		c.typewriter(dx, l.Dialog.Y+4+l.LineHeight, v.DialogText, v.TypeChars,
+			render.Cream, max)
+		if v.DialogTell != "" {
+			c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, v.DialogTell, render.Gray, max)
+		}
+		if v.DialogReason != "" {
+			c.fitted(dx, l.Dialog.Y+l.Dialog.H-l.MinHit-4-l.LineHeight,
+				v.DialogReason, render.Tomato, max)
+		}
 	}
 
-	// 行动区（按钮全部由 Hits 绘制，CardsText 作为名片夹按钮标签由 app 层填入）
+	// 行动区（按钮全部由 Hits 绘制；营业阶段底部显示当单金额）
 	c.panel(l.Actions, render.PanelDark)
-	if v.MainReason != "" {
-		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12,
-			v.MainReason, render.Tomato, l.DialogMaxChars)
-	} else if v.PlayText != "" {
-		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12,
-			v.PlayText, render.Gray, l.DialogMaxChars)
+	extra, extraCol := v.MainReason, render.Tomato
+	if v.Screen == "open" {
+		extra, extraCol = v.OrderPrice, render.Gold
+		if v.OrderLost || v.OrderDone {
+			extra = ""
+		}
 	}
-	if v.OpenPlayback {
-		w := l.Actions.W - 8
-		c.F.FillRect(l.Actions.X+4, l.Actions.Y+l.Actions.H-6, w, 3, render.Gray)
-		c.F.FillRect(l.Actions.X+4, l.Actions.Y+l.Actions.H-6,
-			int(float64(w)*v.PlayRatio), 3, render.Gold)
+	if extra != "" {
+		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12, extra, extraCol, max)
 	}
 
 	// 简历小卡

@@ -32,7 +32,48 @@ func ValidateConfig(c *Config) []string {
 	v.events()
 	v.news()
 	v.tells()
+	v.guests()
 	return v.errs
+}
+
+// guests 校验 v2.3 的客人类型表（spec 3.6.1、guests.json）：
+// 文本键存在、权重与 payMul 为正、数组长度等于 maxStar。
+func (v *validator) guests() {
+	if len(v.c.Guests) == 0 {
+		v.add("guests", "empty")
+		return
+	}
+	stars := int(v.c.Balance.MaxStar)
+	seen := map[string]bool{}
+	for i := range v.c.Guests {
+		g := &v.c.Guests[i]
+		w := "guests[" + g.ID + "]"
+		if g.ID == "" {
+			v.add(w, "missing id")
+		}
+		if seen[g.ID] {
+			v.add(w, "duplicate id")
+		}
+		seen[g.ID] = true
+		v.needKey(w, g.NameKey)
+		if g.Weight <= 0 {
+			v.add(w, "weight must be positive")
+		}
+		if len(g.PayMulByStar) != stars {
+			v.add(w, "payMulByStar length must equal maxStar")
+		}
+		if len(g.FeedbackKeys) != stars {
+			v.add(w, "feedbackKeys length must equal maxStar")
+		}
+		for j := range g.PayMulByStar {
+			if g.PayMulByStar[j] <= 0 {
+				v.add(w, "payMul must be positive")
+			}
+		}
+		for _, key := range g.FeedbackKeys {
+			v.needKey(w, key)
+		}
+	}
 }
 
 func (v *validator) events() {

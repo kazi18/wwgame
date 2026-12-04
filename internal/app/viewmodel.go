@@ -228,8 +228,9 @@ func buildView() {
 		}
 	}
 	v.Evening = f.screen == scrEvening
-	v.OpenPlayback = f.screen == scrOpen
-	v.PlayText = f.line("ui.action.playing")
+	if f.screen == scrOpen {
+		buildOrderView(f, v)
+	}
 
 	// 命中区 / 按钮
 	buildMainHits(f, b, l, v, cur, has)
@@ -288,20 +289,20 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 			core.Action{Type: core.ActNextDay})
 		v.MainReason = h
 	case scrOpen:
+		// v2.3 主玩法：指定员工 / 一键自动 / 下一单 / 打烊（删除倍速与跳过，3.6.1）
 		rects := screens.SpeedRects(l)
-		keys := [4]string{"ui.action.x1", "ui.action.x2", "ui.action.x4", "ui.action.skip"}
-		speeds := [4]int{1, 2, 4}
-		if len(l.PlaySpeeds) >= 3 {
-			speeds = [4]int{l.PlaySpeeds[0], l.PlaySpeeds[1], l.PlaySpeeds[2]}
-		}
+		ids := [4]string{"pickorder", "auto", "nextorder", "finish"}
+		keys := [4]string{"ui.order.pick", "ui.order.auto", "ui.order.next", "ui.order.finish"}
 		for i := 0; i < 4; i++ {
-			id := "speed:" + f.n(speeds[0])
-			if i < 3 {
-				id = "speed:" + f.n(speeds[i])
-			} else {
-				id = "skip"
+			b.hit(ids[i], f.line(keys[i]), rects[i], core.Action{})
+		}
+		if v.OrderPickDisabled {
+			for i := range b.hits {
+				if b.hits[i].ID == "pickorder" {
+					b.hits[i].Disabled = true
+					b.hits[i].Reason = v.OrderPickReason
+				}
 			}
-			b.hit(id, f.line(keys[i]), rects[i], core.Action{})
 		}
 	}
 

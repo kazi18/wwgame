@@ -52,7 +52,12 @@ type View struct {
 	TopWeek, TopPhase, TopGold string
 	StaffTitle, TodayTitle     string
 	VisitorsText, CardsText    string
-	PlayText                   string
+
+	// S7b 逐单订单卡（3.6.1、5.3）
+	OrderIdx, OrderTotal                                          int
+	OrderTitle, OrderGuest, OrderDrink, OrderPrice, OrderFeedback string
+	OrderPickReason                                               string
+	OrderLost, OrderDone, OrderAssigned, OrderPickDisabled        bool
 
 	Staff []ViewStaff
 	News  []ViewNews
@@ -67,8 +72,6 @@ type View struct {
 	ShowResume   bool
 	Resume       *ViewResume
 	Evening      bool
-	OpenPlayback bool
-	PlayRatio    float64 // 营业播放进度 0..1（A156：只画进度条，不做 #4 小客人动画）
 
 	Hits      []Hit
 	Popup     *Popup

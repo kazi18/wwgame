@@ -492,12 +492,50 @@ func TestConfigUI(t *testing.T) {
 	}
 }
 
+// S7b：客人类型表（3.6.1、guests.json）。
+func TestConfigGuests(t *testing.T) {
+	c := loadTestConfig(t)
+	if len(c.Guests) == 0 {
+		t.Fatal("guests.json 不能为空")
+	}
+	stars := int(c.Balance.MaxStar)
+	for _, g := range c.Guests {
+		if len(g.PayMulByStar) != stars || len(g.FeedbackKeys) != stars {
+			t.Errorf("%s 的数组长度 = %d / %d, want %d",
+				g.ID, len(g.PayMulByStar), len(g.FeedbackKeys), stars)
+		}
+		if c.Lines[g.NameKey] == "" {
+			t.Errorf("%s 缺少名字文案 %s", g.ID, g.NameKey)
+		}
+		for _, key := range g.FeedbackKeys {
+			if c.Lines[key] == "" {
+				t.Errorf("%s 缺少反馈文案 %s", g.ID, key)
+			}
+		}
+	}
+	var picky, rich *GuestDef
+	for i := range c.Guests {
+		switch c.Guests[i].ID {
+		case "picky":
+			picky = &c.Guests[i]
+		case "rich":
+			rich = &c.Guests[i]
+		}
+	}
+	if picky == nil || picky.PayMulByStar[0] >= picky.PayMulByStar[stars-1] {
+		t.Error("挑剔客低星级应比高星级给得少")
+	}
+	if rich == nil || rich.PayMulByStar[0] <= 1 {
+		t.Error("大方的熟客低星级也应给足")
+	}
+}
+
 func TestConfigLinesAndNames(t *testing.T) {
 	c := loadTestConfig(t)
 	errKeys := []string{
 		ErrWrongPhase, ErrNoVisitor, ErrBadOption, ErrNeedDog, ErrNotToday, ErrStaffFull, ErrCardsFull,
 		ErrNoDog, ErrOnLeave, ErrNotStarted, ErrNoEvidence, ErrLastDog, ErrNoCard,
-		ErrVisitorsPending, ErrNoStaff, ErrNotImplemented,
+		ErrVisitorsPending, ErrNoStaff, ErrNotImplemented, ErrNoSkill,
 		OptHire, OptKeepCard, OptReject, OptRaiseAccept, OptRaiseRefuse, OptPoachRetain, OptPoachFarewell,
 		OptTopKeep, OptTopRelease, OptUnionNegotiate, OptUnionResist, OptConfirm, OptOK,
 	}

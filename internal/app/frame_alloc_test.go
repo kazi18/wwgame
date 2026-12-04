@@ -21,8 +21,23 @@ func TestFrameAllocsMorningOpenEvening(t *testing.T) {
 		{"open", func(t *testing.T) {
 			mustInit(t, nil)
 			StartSeed(7)
+			clickHitByID(t, "popup.ok")
 			if !applyAction(core.Action{Type: core.ActOpenShop}) {
 				t.Fatal("openShop 失败")
+			}
+		}},
+		{"open-served", func(t *testing.T) { // S7b：逐单指派后的营业画面
+			mustInit(t, nil)
+			StartSeed(7)
+			clickHitByID(t, "popup.ok")
+			if !applyAction(core.Action{Type: core.ActOpenShop}) {
+				t.Fatal("openShop 失败")
+			}
+			idx := firstOpenOrder(&st.flow.game)
+			if idx < len(st.flow.game.Today.Timeline) && len(st.flow.pickIDs) > 0 {
+				applyAction(core.Action{
+					Type: core.ActServe, OrderIndex: int32(idx), DogID: st.flow.pickIDs[0],
+				})
 			}
 		}},
 		{"evening", func(t *testing.T) {

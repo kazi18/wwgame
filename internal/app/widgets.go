@@ -55,10 +55,18 @@ func click(x, y int) {
 		applyAction(core.Action{Type: core.ActOpenShop})
 	case "next":
 		applyAction(core.Action{Type: core.ActNextDay})
-	case "skip":
+	case "finish":
 		applyAction(core.Action{Type: core.ActFinishDay})
-	case "speed":
-		f.playSpeed = atoi(hitArg(h.ID))
+	case "auto":
+		// 一键自动：纯 UI 动作，默认结果已在 openShop 算完，不改 GameState（A164）
+		f.orderIndex = len(f.game.Today.Timeline)
+		buildView()
+	case "nextorder":
+		f.orderIndex++
+		buildView()
+	case "pickorder":
+		f.popup = popPickOrder
+		buildView()
 	case "cards":
 		f.popup, f.page = popCards, 0
 		buildView()
@@ -210,9 +218,17 @@ func popupClick(id string) {
 	if strings.HasPrefix(id, "popup.pick:") {
 		i := atoi(hitArg(id))
 		if i < len(f.pickIDs) {
-			f.pickAction.DogID = f.pickIDs[i]
-			f.popup = ""
-			applyAction(f.pickAction)
+			if f.popup == popPickOrder {
+				f.popup = ""
+				applyAction(core.Action{
+					Type: core.ActServe, OrderIndex: int32(f.orderIndex),
+					DogID: f.pickIDs[i],
+				})
+			} else {
+				f.pickAction.DogID = f.pickIDs[i]
+				f.popup = ""
+				applyAction(f.pickAction)
+			}
 			return
 		}
 	}
@@ -221,7 +237,7 @@ func popupClick(id string) {
 
 // backToTitle 放弃当前进度回到开局页（新游戏 / 再来一局）。
 func backToTitle() {
-	st.flow = flowState{seed: st.flow.seed, screen: scrTitle, playSpeed: 1}
+	st.flow = flowState{seed: st.flow.seed, screen: scrTitle}
 	st.ui = defaultUI()
 	st.dirty = true
 	buildView()

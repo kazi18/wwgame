@@ -75,15 +75,18 @@ func Init(save []byte) error {
 	}
 	st.scr.init(&st)
 	if ok {
-		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning, playSpeed: 1}
+		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}
 		st.flow.game = game
 		st.flow.derived = core.Derive(&game, &cfg)
 		syncScreen()
 		if st.flow.screen == scrMorning {
 			restorePopups()
 		}
+		if st.flow.screen == scrOpen {
+			st.flow.orderIndex = firstOpenOrder(&st.flow.game) // 读档回到第一张未处理订单（A149）
+		}
 	} else {
-		st.flow = flowState{screen: scrTitle, playSpeed: 1}
+		st.flow = flowState{screen: scrTitle}
 	}
 	buildView()
 	return nil

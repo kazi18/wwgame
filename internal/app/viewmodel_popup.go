@@ -323,8 +323,11 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			{"popup.confirm", "ui.popup.confirm"}, {"popup.cancel", "ui.popup.cancel"},
 		}, nil)
 
-	case popPickDog:
+	case popPickDog, popPickOrder:
 		p.Title = f.line("ui.pickdog.title")
+		if f.popup == popPickOrder {
+			p.Title = f.line("ui.order.pick.title") // S7b 逐单指派
+		}
 		if len(f.pickIDs) == 0 {
 			add(f.line("ui.pickdog.empty"), render.Gray, 1)
 		}

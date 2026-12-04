@@ -3,8 +3,6 @@ package app
 // S7 动画（spec 5.7 #1 / #3、5.4；ASSUMPTIONS A148、A156）：
 // 按 clockMs 逐帧切换、不做插值缓动；只改 View 里的整数字段，Frame 不分配内存。
 
-import "wwgame/internal/core"
-
 func advance(dtMs int32) {
 	f := &st.flow
 	v := st.dbg.View
@@ -55,22 +53,8 @@ func advance(dtMs int32) {
 		}
 	}
 
-	// 营业播放：openSeconds × 1000 毫秒，×2 / ×4 加速；播完自动 finishDay。
-	if f.screen == scrOpen {
-		f.playMs += dt * int64(f.playSpeed)
-		total := int64(l.OpenSeconds) * 1000
-		if total <= 0 {
-			total = 20000
-		}
-		ratio := float64(f.playMs) / float64(total)
-		if ratio > 1 {
-			ratio = 1
-		}
-		v.PlayRatio = ratio
-		if f.playMs >= total {
-			applyAction(core.Action{Type: core.ActFinishDay})
-		}
-	}
+	// v2.3（S7b）：营业阶段改为逐单决策，不再播放 20 秒 / 自动 finishDay；
+	// 打烊由玩家点「打烊」发 ActFinishDay（3.6.1、A164）。
 }
 
 func runeLen(s string) int {

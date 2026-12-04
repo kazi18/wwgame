@@ -327,6 +327,10 @@ func buildMock(raw rawUI, l Layout, lines map[string]string, colors map[string]r
 	texts["mock.resumeBreed"] = lines[m.ResumeBreedKey]
 	texts["mock.resumeTrait"] = lines[m.ResumeTraitKey]
 	texts["mock.dialogLine"] = Format(lines["visit.applicant"], map[string]string{"n": lines[m.VisitorNameKey]})
+	// S7b 静态营业回归图用的逐单订单卡假数据（v2.3、3.6.1）
+	put("ui.order.title", map[string]string{"n": "1", "m": "3"})
+	texts["mock.orderGuest"] = Format(lines["ui.order.guest"], map[string]string{"n": lines["guest.picky"]})
+	texts["mock.orderDrink"] = Format(lines["ui.order.drink"], map[string]string{"n": lines["drink.latte"]})
 	for d := 0; d <= 9; d++ {
 		texts["mock.digit"+i(d)] = i(d)
 	}

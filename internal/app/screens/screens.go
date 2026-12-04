@@ -25,16 +25,9 @@ const (
 	kActionBook   = "ui.action.handbook"
 	kActionOpen   = "ui.action.open"
 	kActionNext   = "ui.action.next"
-	kActionSkip   = "ui.action.skip"
-	kActionX1     = "ui.action.x1"
-	kActionX2     = "ui.action.x2"
-	kActionX4     = "ui.action.x4"
-	kActionPlay   = "ui.action.playing"
 	kPopupOK      = "ui.popup.ok"
 	kPopupClose   = "ui.popup.close"
 	kPopupPage    = "ui.popup.page"
-	kOpenFloat    = "ui.open.float"
-	kOpenLost     = "ui.open.lost"
 
 	screenTitle     = "title"
 	screenLedger    = "ledger"
@@ -211,14 +204,14 @@ type Btn struct {
 
 // BaseOpts 描述 5.2 主画面八区域的静态内容。
 type BaseOpts struct {
-	Phase                                     string
-	VisitorBreed                              string
-	ShowVisitor, ShowResume, Evening          bool
-	DialogName, DialogLine, DialogTell        string
-	DialogReason                              string
-	Options                                   []Btn
-	Main                                      string
-	MainDisabled, Speeds, Float, OpenPlayback bool
+	Phase                              string
+	VisitorBreed                       string
+	ShowVisitor, ShowResume, Evening   bool
+	DialogName, DialogLine, DialogTell string
+	DialogReason                       string
+	Options                            []Btn
+	Main                               string
+	MainDisabled                       bool
 }
 
 // drawBase 画 5.2 的完整主画面（8 个区域），坐标全部取自 Layout。
@@ -242,19 +235,7 @@ func drawBase(c *Context, o BaseOpts) {
 		py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
 		c.F.PlaceholderDog(px, py, l.PortraitW, l.PortraitH, c.bodyColor(o.VisitorBreed))
 	}
-	if o.Float {
-		c.F.Text(c.Font, l.VisitorCounterX+l.PortraitW, l.Counter.Y+60, c.text(kOpenFloat), render.Gold, 1)
-	}
 	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
-	if o.OpenPlayback {
-		guestColors := [3]render.Color{render.Mint, render.Latte, render.Pink}
-		for i := 0; i < len(guestColors); i++ {
-			c.F.PlaceholderCustomer(l.VisitorDoorX+i*28, l.Counter.Y+l.Counter.H-64,
-				guestColors[i])
-		}
-		c.F.Text(c.Font, l.VisitorDoorX+34, l.Counter.Y+l.Counter.H-72,
-			c.Lines[kOpenLost], render.Tomato, 1)
-	}
 	if o.Evening {
 		c.F.Dim(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
 	}
@@ -345,24 +326,11 @@ func drawBase(c *Context, o BaseOpts) {
 	smallW, smallH := (l.Actions.W-12)/2, l.MinHit
 	c.button(Rect{l.Actions.X + 4, l.Actions.Y + 3, smallW, smallH}, c.text(kActionCards), 0)
 	c.button(Rect{l.Actions.X + 8 + smallW, l.Actions.Y + 3, smallW, smallH}, c.text(kActionBook), 0)
-	if o.Speeds {
-		speedW := (l.Actions.W - 20) / 4
-		for i, key := range [4]string{kActionX1, kActionX2, kActionX4, kActionSkip} {
-			state := 0
-			if i > 0 {
-				state = 1
-			}
-			c.button(Rect{l.Actions.X + 4 + i*(speedW+4), l.Actions.Y + smallH + 6, speedW, smallH},
-				c.text(key), state)
-		}
-		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12, c.text(kActionPlay), render.Gray, l.DialogMaxChars)
-	} else {
-		state := 0
-		if o.MainDisabled {
-			state = 1
-		}
-		c.button(Rect{l.Actions.X + 4, l.Actions.Y + smallH + 8, l.Actions.W - 8, smallH + 2}, o.Main, state)
+	state := 0
+	if o.MainDisabled {
+		state = 1
 	}
+	c.button(Rect{l.Actions.X + 4, l.Actions.Y + smallH + 8, l.Actions.W - 8, smallH + 2}, o.Main, state)
 
 	// 简历小卡（只在访客画面出现）
 	if o.ShowResume {

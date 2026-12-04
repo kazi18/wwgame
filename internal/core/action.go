@@ -17,6 +17,7 @@ const (
 	ActOpenShop        ActionType = "openShop"
 	ActFinishDay       ActionType = "finishDay"
 	ActNextDay         ActionType = "nextDay"
+	ActServe           ActionType = "serve" // v2.3：open 阶段逐单指派（3.6.1）
 )
 
 type Action struct {
@@ -26,6 +27,7 @@ type Action struct {
 	DogID          uint32     `json:"dogId"`          // answer（needDog）/ setShift / investigate / fire
 	ApplicantDogID uint32     `json:"applicantDogId"` // hire / keepCard / rejectApplicant
 	CardDogID      uint32     `json:"cardDogId"`      // inviteCard / discardCard（按 DogID 定位，不用下标，3.8）
+	OrderIndex     int32      `json:"orderIndex"`     // serve：Today.Timeline 的订单下标（v2.3、3.6.1）
 	Flag           bool       `json:"flag"`           // setShift：true = 上班；fire：true = 赔偿
 }
 
@@ -47,6 +49,7 @@ const (
 	ErrNoCard          = "err.no_card"
 	ErrVisitorsPending = "err.visitors_pending"
 	ErrNoStaff         = "err.no_staff"
+	ErrNoSkill         = "err.no_skill" // v2.3 serve：狗不会做该饮品 / 不当班
 
 	// VarPendingCount 是 err.visitors_pending 的变量名 {n}。
 	VarPendingCount = "n"

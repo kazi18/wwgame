@@ -18,6 +18,7 @@ const (
 	fileNews    = "news.json"
 	fileEvents  = "events.json"
 	fileTells   = "tells.json"
+	fileGuests  = "guests.json"
 	fileLines   = "lines.json"
 	fileUI      = "ui.json"
 	fileNames   = "names.json"
@@ -40,6 +41,7 @@ func LoadConfig(files map[string][]byte) (Config, error) {
 		{fileNews, &c.News},
 		{fileEvents, &c.Events},
 		{fileTells, &c.Tells},
+		{fileGuests, &c.Guests},
 		{fileLines, &c.Lines},
 		{fileNames, &c.Names},
 	}

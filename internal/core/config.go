@@ -290,6 +290,17 @@ type UIConfig struct {
 	OpenSeconds float64 `json:"openSeconds"`
 }
 
+// GuestDef 是 v2.3 逐单指派的客人类型（spec 3.6.1、guests.json）。
+// PayMulByStar / FeedbackKeys 的长度都等于 balance.maxStar，下标 = 星级 - 1。
+type GuestDef struct {
+	ID           string    `json:"id"`
+	NameKey      string    `json:"nameKey"`
+	Tag          string    `json:"tag"`
+	Weight       float64   `json:"weight"`
+	PayMulByStar []float64 `json:"payMulByStar"`
+	FeedbackKeys []string  `json:"feedbackKeys"`
+}
+
 type Config struct {
 	Balance Balance
 	Breeds  []BreedDef
@@ -298,6 +309,7 @@ type Config struct {
 	News    []NewsDef
 	Events  []EventDef
 	Tells   []TellDef
+	Guests  []GuestDef
 	Lines   map[string]string
 	UI      UIConfig
 	Names   []string

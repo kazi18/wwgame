@@ -124,12 +124,17 @@ type Visitor struct {
 }
 
 // Sale 一条营业时间线记录。Lost: "" / noSkill / busy。
+// v2.3：成功单带 Guest；PayMul / FeedbackKey / Assigned 只在玩家 serve 后才有值（默认路径为零值）。
 type Sale struct {
-	Minute int32   `json:"minute"`
-	DogID  uint32  `json:"dogId"`
-	Drink  Drink   `json:"drink"`
-	Price  float64 `json:"price"`
-	Lost   string  `json:"lost"`
+	Minute      int32   `json:"minute"`
+	DogID       uint32  `json:"dogId"`
+	Drink       Drink   `json:"drink"`
+	Price       float64 `json:"price"`
+	Lost        string  `json:"lost"`
+	Guest       string  `json:"guest"`
+	PayMul      float64 `json:"payMul"`
+	FeedbackKey string  `json:"feedbackKey"`
+	Assigned    bool    `json:"assigned"`
 }
 
 type DogDay struct {

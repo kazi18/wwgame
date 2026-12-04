@@ -1,0 +1,38 @@
+[
+  {
+    "id": "regular",
+    "nameKey": "guest.regular",
+    "tag": "info",
+    "weight": 60,
+    "payMulByStar": [1, 1, 1],
+    "feedbackKeys": [
+      "guest.feedback.regular.1",
+      "guest.feedback.regular.2",
+      "guest.feedback.regular.3"
+    ]
+  },
+  {
+    "id": "picky",
+    "nameKey": "guest.picky",
+    "tag": "warning",
+    "weight": 25,
+    "payMulByStar": [0.7, 0.9, 1],
+    "feedbackKeys": [
+      "guest.feedback.picky.1",
+      "guest.feedback.picky.2",
+      "guest.feedback.picky.3"
+    ]
+  },
+  {
+    "id": "rich",
+    "nameKey": "guest.rich",
+    "tag": "opportunity",
+    "weight": 15,
+    "payMulByStar": [1.2, 1.2, 1.2],
+    "feedbackKeys": [
+      "guest.feedback.rich.1",
+      "guest.feedback.rich.2",
+      "guest.feedback.rich.3"
+    ]
+  }
+]

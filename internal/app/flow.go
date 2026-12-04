@@ -18,16 +18,17 @@ const (
 	scrEvening = "evening"
 	scrEnded   = "ended"
 
-	popIntro    = "intro"
-	popLedger   = "ledger"
-	popNews     = "news"
-	popSettings = "settings"
-	popNewGame  = "newgame"
-	popCards    = "cards"
-	popBook     = "book"
-	popDog      = "dog"
-	popDiscard  = "discard"
-	popPickDog  = "pickdog"
+	popIntro     = "intro"
+	popLedger    = "ledger"
+	popNews      = "news"
+	popSettings  = "settings"
+	popNewGame   = "newgame"
+	popCards     = "cards"
+	popBook      = "book"
+	popDog       = "dog"
+	popDiscard   = "discard"
+	popPickDog   = "pickdog"
+	popPickOrder = "pickorder" // S7b：逐单指派选狗
 
 	vpWalkIn = iota
 	vpTyping
@@ -61,8 +62,7 @@ type flowState struct {
 	typeChars    int
 	leaveMs      int64
 
-	playMs    int64
-	playSpeed int
+	orderIndex int // S7b：当前订单游标（UI 状态，不进 GameState / 存档，A149）
 
 	view *screens.View
 }
@@ -116,7 +116,10 @@ func applyAction(a core.Action) bool {
 	f.lastReason = ""
 	f.visitorIndex, f.visitorPhase, f.visitorMs, f.typeMs, f.typeChars, f.leaveMs = 0, vpWalkIn, 0, 0, 0, 0
 	if a.Type == core.ActOpenShop {
-		f.playMs, f.playSpeed = 0, 1
+		f.orderIndex = firstOpenOrder(&f.game)
+	}
+	if a.Type == core.ActServe {
+		f.orderIndex++
 	}
 	st.dirty = true
 	syncScreen()
@@ -179,7 +182,7 @@ func restorePopups() {
 // startGame 开新局（开局页「开始」或 --seed）。
 func startGame(seed uint32) {
 	st.flow = flowState{
-		hasGame: true, seed: seed, screen: scrMorning, playSpeed: 1,
+		hasGame: true, seed: seed, screen: scrMorning,
 	}
 	st.flow.game = core.CreateGame(seed, &st.cfg)
 	st.flow.derived = core.Derive(&st.flow.game, &st.cfg)

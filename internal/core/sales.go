@@ -124,7 +124,10 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 		s.Today.Revenue += price
 		s.Today.Cost += cost
 		s.Gold += price - cost
-		s.Today.Timeline = append(s.Today.Timeline, Sale{Minute: minute, DogID: d.ID, Drink: drink, Price: price})
+		s.Today.Timeline = append(s.Today.Timeline, Sale{
+			Minute: minute, DogID: d.ID, Drink: drink, Price: price,
+			Guest: pickGuest(s, int32(len(s.Today.Timeline)), c), // 不消耗 rng()（v2.3、A160）
+		})
 
 		if st := starForCups(d.Cups[di], c); st > d.Stars[di] {
 			d.Stars[di] = st

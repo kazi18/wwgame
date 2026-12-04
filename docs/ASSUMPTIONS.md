@@ -203,3 +203,31 @@
 | A155 | 5.3、2.7 | 开局页「随机」种子用 `clockMs` + 指针坐标 + 点击计数的固定整数哈希生成（不引入 `time` / `os` / `math/rand`），保证 Windows 与 wasm 逐位一致；种子数字键盘不调用系统键盘 | — |
 | A156 | 5.7、7.5 S7 | S7 只做动画 #1（访客进出，`walkMs` / `walkFrames`）与 #3（打字机，`typeCps`，点击立即全文）；营业画面只显示时间轴进度与倍速 / 跳过按钮，不画 #4 小客人走动、#5 飘字、#6 金币滚动、#7 弹窗落下、#8 打烊叠加（留 S8）；打烊变暗沿用 S6 的静态棋盘 | `ui.anim.*` |
 | A157 | 4.2、5.3 | `needDog` 选项（如 `opt.let_dog_host`）点击时弹出"选一只狗"列表（当班员工按 id 升序），选中后再 `Apply(ActAnswer, DogID=...)`；无可选狗或 `CanDo` 返回 `err.need_dog` 时按钮置灰并显示原因。`Visitor.Vars` 的 `{name}` 由 app 层替换 | `lines.ui.pickdog.*` |
+
+## S7b 规格变更（A158 起，v2.3 主玩法：逐单指派与客人反馈）
+
+> 用户反馈：S7 的「开店 → 20 秒自动播放 → ×1 / ×2 / ×4 / 跳过」不符合主玩法预期；希望像《深空当铺》那样，每天有 N 位客人逐个上门，玩家指定哪只狗制作，并立刻看到客人反馈（例如让不擅长拿铁的狗做拿铁，挑剔客少给钱；富有的傻白甜客难喝也照给）。这是**规格级变更**，先改 spec / 本文件，S7b 实施，不进入 S8。
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A158 | 3.2、3.6、6.2、铁律 1 | **双路径设计**：`ActOpenShop` 仍按 3.6 原算法一次算完全天（默认 / 自动指派路径），验收用例、`tests/fixtures/excel_8w.json` 对账、`RunExpected`、`AdvanceDay`、批量模拟、B-3 全部走这条，**算法、数值与 RNG 抽取顺序逐位不变**；玩家逐单 `serve` 是 `open` 阶段的可选覆盖，只改被指派的那一单。`tests/acceptance/`、`tests/fixtures/`、`xlsx/` 零改动，25/25 仍通过 | — |
+| A159 | 3.6.1、4.3 | 新增 `config/guests.json`，首版 3 类客人：`regular`（普通，payMul 恒 1）、`picky`（挑剔，低星级扣钱）、`rich`（富有的傻白甜，不随星级扣钱甚至加成）。每类含 `id / nameKey / tag / weight / payMulByStar[1..3] / feedbackKeys`；名字与反馈文本都在 `lines.json` | `guests.json`、`lines.json` |
+| A160 | 2.7、A61、A79 | 客人类型由 `seed / day / orderIndex` 的固定整数哈希按 `weight` 抽取，**不调用 `rng()`**，因此默认路径随机数序列逐位不变，#18 面试比例与 #10 对账不漂移。同一 seed 的同一天同一单客人类型恒定 | `guests[].weight` |
+| A161 | 3.6.1、1.3 | 反馈只作用于**当单售价**：`price = round(售价[d] × priceMul(dog,d) × payMulByStar[star])`，用差额覆盖 `Today.Revenue / Gold / Timeline[i]`；`cost` 只随饮品与效果变，不变。不改客流、工资、心情、升星、投诉、周报结构与其它订单。`star = dog.Stars[该饮品]`，不会做的狗不可选；产能已在默认路径算完，逐单覆盖不再校验（不新增状态字段） | `guests[].payMulByStar` |
+| A162 | 4.2、4.1、5.9 | 新增 `ActServe` 与 `Action.OrderIndex`（`Today.Timeline` 下标）；`CanDo` 校验阶段 / 下标 / 非流失单 / 未指派 / 狗当班且会做（`err.no_skill` 等文本键同步进 `lines.json`）。选狗列表复用 A157 的弹窗范式（当班且会做，按 id 升序，最多 5 只），按钮置灰时显示 `CanDo` 原因 | `lines.err.*` |
+| A163 | 4.1、4.5 | `Sale` 新增 `Guest / PayMul / FeedbackKey / Assigned`；默认路径全为零值（#08 逐字段断言不受影响），`PayMul = 0` 等价 1、不应用反馈。存档 `version` **保持 3**：`FromJSON` 用普通 `json.Unmarshal`，旧存档缺字段按零值读入（视为未指派 / 无反馈），不迁移、不废弃已有进度 | — |
+| A164 | 1.2、5.3、5.4、A149 | 保留一个「开始营业」入口（原「开店」改名）作为早晨 → 营业的转折；**删除 ×1 / ×2 / ×4 / 跳过与 20 秒播放**，改为逐单订单卡 + 「一键自动」（把未指派订单按默认结果结算）+ 「打烊」。`finishDay` 无额外前置。当前第几单是 UI 游标，不进 `GameState`、不进存档。**待用户确认**：若"没必要按开始"指完全不要这个按钮，则改为早晨访客处理完自动进入营业 | `ui.json`（`openSeconds` / `playSpeeds` 保留但不再消费） |
+| A165 | 1.3、1.5、铁律 5 | 1.3「两个出口」补唯一例外：逐单反馈只改当单售价，不改客流 / 工资 / 其它系统；1.5 把「小费、指名排队」从禁止项改为简化版首版功能（小费 = `payMul`，指名排队 = `serve`），玩家自由定价、价格弹性、顾客落座、讨价还价仍延后 | — |
+| A166 | 7.4、7.5、0.3、0.4 | 阶段表新增 **S7b（在 S7 与 S8 之间）**：S8「不改流程 / 规则 / 坐标」且素材动画需按新营业画面制作，主玩法不能塞进 S8；S9 微信适配、S10「只改 config/cmd/sim，不改 core」也不合适。S8 顺延并微调为"基于 S7b 营业画面补素材 / 动画"，S9 / S10 编号不变 | — |
+| A167 | 6.4 M-5⑧、5.7、B-8 | M-5⑧ 改为「逐单指派 / 一键自动 / 不指派对未指派订单结果相同」；5.7 #4 按订单逐个上门、#5 飘字改为该单金额与反馈文本；B-8 仍在早晨 / 营业 / 打烊三画面测 ≤20 次/帧，`serve` 走 `buildView` 缓存、不在 `Frame` 里分配 | — |
+| A168 | 3.6.1、3.3、6.1 #01–#05 | 「不擅长某款饮品」= 该狗对该饮品星级低（1★）；**不会做的狗不可选**（`err.no_skill`）。既有 `breeds[].perk.starBonus`、`startStar`、`starCups`、`drinks[].price/cost` 等数值**一律不动**（#01–#05 期望工资、#10 对账都锁定），客人反馈只按当前实际星级查 `payMulByStar`。用户举例中的"泰迪不擅长拿铁"与现有配置（泰迪拿铁 `starBonus +1`）方向相反，以配置为准，不为此改品种数值 | `guests[].payMulByStar` |
+| A169 | 3.6.1、5.3 | 流失单（`noSkill` / `busy`）在逐单呈现时显示"没人会做 / 忙不过来"且不可指派，点「下一单」推进；`Sale.Guest` 留空，因此 #08 的 `Timeline[0]` 除零值新字段外完全不变 | `lines.ui.order.lost.*` |
+| A170 | 3.6.1、5.4、A164 | 「一键自动」是**纯 UI 动作**：只把 `flowState.orderIndex` 设为订单总数，不调用 `Apply`、`GameState` 完全不变；与逐单不指派直接 `ActFinishDay` 的 `StateHash` 相同（由 `TestAutoAndUnassignedSameRules` 钉住） | — |
+| A171 | 4.5、A149、M-3 | 读档恢复到 `open` 阶段时，订单游标定位到第一个 `Lost == "" && !Assigned` 的订单；已 `serve` 过的单不可再指派（A162），一键自动跳过的单因未写 `Assigned` 会在读档后重新出现（游标不进存档的已知代价，玩家再点一次即可） | — |
+| A172 | 5.2、5.3、S6 | 逐单订单卡**完全复用 5.2 已有区域、不新增坐标**：`dialog` 显示订单标题 / 客人 / 点单 / 反馈，`staffList` 仍是员工列表（选狗走弹窗），`actions` 放「指定员工 / 一键自动 / 下一单 / 打烊」四个按钮（原 `SpeedRects` 位置）。S6 已确认的 8 个 `regions` 与 `palette` 零改动 | `ui.regions`、`ui.minHit`、`ui.hitPad` |
+| A173 | 3.6.1、A159 | `guests[].payMulByStar` 与 `feedbackKeys` 长度都等于 `balance.maxStar`（3），下标 = `star - 1`；`star == 0`（不会做）由 `CanDo` 提前挡掉，`ValidateConfig` 校验数组长度与所有文本键 | `balance.maxStar`、`guests[]` |
+| A174 | 2.7、A160、3.6.1 | 客人类型哈希定死为：`h = seed ^ day*2654435761 ^ orderIndex*2246822519`；`h ^= h>>16`；`h *= 2246822519`；`h ^= h>>16`；取 `h % 65536 / 65536 × Σweight` 按 `guests.json` 顺序加权取第一个累计和超过者。全部乘子 / 位移 / 除数写成 `core/serve.go` 的 const（B-7），不调用 `rng()`，两平台逐位一致 | `guests[].weight` |
+| A175 | 5.7 #5、A156 | S7b 的客人反馈在订单卡里**静态显示一行**（指派后显示 `FeedbackKey` 对应文本），点「下一单」清除；飘字 / 金币滚动 / 弹窗落下等动画留 S8。价格用 `roundPrice`（`float64(int64(v+0.5))`，常量写进 `serve.go`），与 spec 3.6.1 的 `round(...)` 一致 | `lines.guest.feedback.*` |
+| A176 | 5.3、5.5 | 客人类型 `tag` 复用 5.3 已有的 `info` / `opportunity` / `warning` 三色（蓝 / 金 / 红），不新增调色板颜色；`guest.regular/picky/rich` 分别用 info / warning / opportunity | `guests[].tag` |
+| A177 | 4.1、6.1 #08 | `Sale` 的新字段在 `runBusiness` 里只有成功单填 `Guest`；`PayMul / FeedbackKey / Assigned` 默认全零值，`PayMul == 0` 等价 1、不应用反馈。lost 单连 `Guest` 也留空 | — |
+| A178 | 3.6.1、A161 | **serve 不转移业绩**：按 spec 3.6.1 只覆盖 `Today.Revenue / Gold / Timeline[i]`，`Today.PerDog`、`Dog.Cups`、`Dog.Week.*` 保持默认 / 自动指派的记录不变；因此账本的"每只狗杯数与营收"仍按默认指派显示。若后续要让业绩跟随玩家指派，需先改规格再实现 | — |

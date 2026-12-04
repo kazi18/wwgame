@@ -114,29 +114,115 @@ func TestLedgerNumbersFromYesterday(t *testing.T) {
 	}
 }
 
-func TestPlaybackSkipHasSameRules(t *testing.T) {
-	run := func(skip bool) uint64 {
+// v2.3（S7b）：「一键自动」是纯 UI 动作，与逐单不指派的 GameState 完全相同（3.6.1、A164）。
+func TestAutoAndUnassignedSameRules(t *testing.T) {
+	run := func(auto bool) uint64 {
 		mustInit(t, nil)
 		StartSeed(13)
+		clickHitByID(t, "popup.ok") // 关掉第 1 天的开业须知
 		if !applyAction(core.Action{Type: core.ActOpenShop}) {
 			t.Fatal("openShop 失败")
 		}
-		before := core.StateHash(&st.flow.game)
-		if skip {
-			applyAction(core.Action{Type: core.ActFinishDay})
-		} else {
-			st.flow.playMs = int64(st.dbg.Layout.OpenSeconds)*1000 - 1
-			Frame(16) // 播完自动 finishDay
+		if auto {
+			clickHitByID(t, "auto")
+			if st.flow.orderIndex != len(st.flow.game.Today.Timeline) {
+				t.Fatal("一键自动应把所有订单标记为已处理")
+			}
+		}
+		if !applyAction(core.Action{Type: core.ActFinishDay}) {
+			t.Fatal("finishDay 失败")
 		}
 		if st.flow.screen != scrEvening {
-			t.Fatalf("skip=%v 后 screen=%s", skip, st.flow.screen)
+			t.Fatalf("auto=%v 后 screen=%s", auto, st.flow.screen)
 		}
-		_ = before
 		return core.StateHash(&st.flow.game)
 	}
-	a, b := run(true), run(false)
-	if a != b {
-		t.Error("跳过动画与播完动画，规则结果应完全相同（5.4）")
+	if run(true) != run(false) {
+		t.Error("一键自动与不指派，规则结果应完全相同")
+	}
+}
+
+// serve 只改被指派的那一单，并让玩家看到反馈。
+func TestServeChangesOnlyAssignedOrder(t *testing.T) {
+	mustInit(t, nil)
+	StartSeed(13)
+	clickHitByID(t, "popup.ok")
+	if !applyAction(core.Action{Type: core.ActOpenShop}) {
+		t.Fatal("openShop 失败")
+	}
+	idx := firstOpenOrder(&st.flow.game)
+	tl := st.flow.game.Today.Timeline
+	if idx >= len(tl) || len(st.flow.pickIDs) == 0 {
+		t.Skip("这一天没有可指派的订单 / 候选狗")
+	}
+	before := core.StateHash(&st.flow.game)
+	out := mustApplyServe(t, core.Action{
+		Type: core.ActServe, OrderIndex: int32(idx), DogID: st.flow.pickIDs[0],
+	})
+	if !out.Today.Timeline[idx].Assigned || out.Today.Timeline[idx].FeedbackKey == "" {
+		t.Errorf("serve 后应有反馈：%+v", out.Today.Timeline[idx])
+	}
+	if core.StateHash(&out) == before {
+		t.Error("serve 应改变结果")
+	}
+	if out.Today.Customers != st.flow.game.Today.Customers ||
+		out.Today.Cost != st.flow.game.Today.Cost ||
+		len(out.Today.Timeline) != len(tl) {
+		t.Error("serve 不应改变客流 / 成本 / 订单数")
+	}
+	if st.dbg.View == nil || st.dbg.View.OrderIdx != idx+1 {
+		t.Errorf("订单游标应推进到 %d，实际 %+v", idx+1, st.dbg.View)
+	}
+}
+
+func mustApplyServe(t *testing.T, a core.Action) core.GameState {
+	t.Helper()
+	if !applyAction(a) {
+		t.Fatalf("serve 被拒绝：%s", st.flow.lastReason)
+	}
+	return st.flow.game
+}
+
+// 用 2.6 的 Host 接口走一遍「指定员工 → 选狗 → 看到反馈 → 打烊」。
+func TestServePointerFlow(t *testing.T) {
+	mustInit(t, nil)
+	SetViewport(1440, 810, 0, 0, 1440, 810)
+	Frame(16)
+	clickHitByID(t, "start")
+	if st.flow.popup == popIntro {
+		clickHitByID(t, "popup.ok")
+	}
+	answerVisitorsByPointer(t, 12)
+	clickHitByID(t, "open")
+	if st.flow.screen != scrOpen {
+		t.Fatalf("应进入营业：%s", st.flow.screen)
+	}
+	if len(st.flow.pickIDs) == 0 {
+		t.Skip("今天没有可指派的订单")
+	}
+	clickHitByID(t, "pickorder")
+	if st.flow.popup != popPickOrder {
+		t.Fatalf("应打开选狗弹窗：%s", st.flow.popup)
+	}
+	clickHitByID(t, "popup.pick:0")
+	if st.flow.popup != "" {
+		t.Fatalf("选完狗应关闭弹窗：%s", st.flow.popup)
+	}
+	if st.dbg.View == nil || st.dbg.View.OrderFeedback == "" {
+		t.Error("订单卡应显示客人反馈")
+	}
+	assigned := false
+	for _, sale := range st.flow.game.Today.Timeline {
+		if sale.Assigned && sale.FeedbackKey != "" {
+			assigned = true
+		}
+	}
+	if !assigned {
+		t.Error("时间线里应有一单记录玩家指派与客人反馈")
+	}
+	clickHitByID(t, "finish")
+	if st.flow.screen != scrEvening {
+		t.Errorf("点打烊后应进入 evening：%s", st.flow.screen)
 	}
 }
 
@@ -238,9 +324,10 @@ func TestWindowsPointerEndToEnd(t *testing.T) {
 	if st.flow.screen != scrOpen {
 		t.Fatalf("点开店后应进入营业：%s（原因 %s）", st.flow.screen, st.flow.lastReason)
 	}
-	clickHitByID(t, "skip") // 跳过营业播放
+	clickHitByID(t, "auto")   // 一键自动（默认路径）
+	clickHitByID(t, "finish") // 打烊
 	if st.flow.screen != scrEvening {
-		t.Fatalf("跳过后应进入打烊：%s", st.flow.screen)
+		t.Fatalf("打烊后应进入 evening：%s", st.flow.screen)
 	}
 	answerVisitorsByPointer(t, 12)
 	clickHitByID(t, "next")
