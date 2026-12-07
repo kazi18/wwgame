@@ -128,7 +128,10 @@ func (c *Context) fitted(x, y int, s string, col render.Color, max int) int {
 
 func (c *Context) panel(r Rect, fill render.Color) {
 	c.F.FillRect(r.X, r.Y, r.W, r.H, fill)
-	c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Outline)
+	// S8：有 ui_panel 时叠加九宫格边框，缺素材仍是纯色 + 描边。
+	if !c.F.DrawPanel9(c.Atlas, "ui_panel", r.X, r.Y, r.W, r.H) {
+		c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Outline)
+	}
 }
 
 // button 的 state：0 常态、1 禁用、2 按下（5.7 的三态占位）。
@@ -141,6 +144,14 @@ func (c *Context) button(r Rect, label string, state int) {
 		fill = render.Gold
 	}
 	c.panel(r, fill)
+	// 5.6 的 ui_button 帧序是 常态 / 按下 / 禁用，与这里的 state 顺序不同。
+	atlasState := 0
+	if state == 1 {
+		atlasState = 2
+	} else if state == 2 {
+		atlasState = 1
+	}
+	c.F.DrawButton3(c.Atlas, "ui_button", r.X, r.Y, r.W, r.H, atlasState)
 	w := c.Font.Measure(label, 1)
 	x := r.X + (r.W-w)/2
 	if x < r.X+1 {
@@ -228,14 +239,18 @@ func drawBase(c *Context, o BaseOpts) {
 		l.TopBar.Y+3, gold, render.Gold, 1)
 	c.icon(l.TopBar.X+l.TopBar.W-10, l.TopBar.Y+4, render.Gold)
 
-	// 柜台场景
+	// 柜台场景：S8 有正式素材就替换占位图（名字都是预格式化 / 常量，Frame 不分配）
 	c.F.PlaceholderBackground(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
+	c.F.DrawSprite(c.Atlas, "bg_cafe", 0, l.Counter.X, l.Counter.Y)
 	if o.ShowVisitor {
 		px := l.VisitorCounterX
 		py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
-		c.F.PlaceholderDog(px, py, l.PortraitW, l.PortraitH, c.bodyColor(o.VisitorBreed))
+		if !c.F.DrawSprite(c.Atlas, c.text("mock.visitorSprite"), 0, px, py) {
+			c.F.PlaceholderDog(px, py, l.PortraitW, l.PortraitH, c.bodyColor(o.VisitorBreed))
+		}
 	}
 	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
+	c.F.DrawSprite(c.Atlas, "fg_counter", 0, l.Counter.X, l.Counter.Y+l.Counter.H-40)
 	if o.Evening {
 		c.F.Dim(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
 	}

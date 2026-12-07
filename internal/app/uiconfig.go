@@ -7,17 +7,13 @@ package app
 import (
 	"errors"
 
-	"wwgame/config"
 	"wwgame/internal/app/screens"
 	"wwgame/internal/core"
 	"wwgame/internal/render"
 )
 
-func loadDebugUI(cfg *core.Config) (screens.Layout, screens.Mock, error) {
-	files, err := config.Files()
-	if err != nil {
-		return screens.Layout{}, screens.Mock{}, err
-	}
+// loadDebugUI 接收配置文件字节：Init 用内嵌的 config.Files()，F5 调试重载用磁盘读到的内容（A186）。
+func loadDebugUI(cfg *core.Config, files map[string][]byte) (screens.Layout, screens.Mock, error) {
 	data, ok := files["ui.json"]
 	if !ok {
 		return screens.Layout{}, screens.Mock{}, errors.New("config: missing ui.json")

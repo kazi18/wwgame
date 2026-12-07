@@ -137,7 +137,11 @@ func (f *flowState) dialogText(v core.Visitor, has bool) string {
 func buildView() {
 	f := &st.flow
 	l := st.dbg.Layout
-	v := &screens.View{Screen: f.screen, TypeChars: f.typeChars}
+	st.dbg.Grain = st.ui.Grain // S8：正式流程按存档开关叠加质感（A181）
+	v := &screens.View{
+		Screen: f.screen, TypeChars: f.typeChars,
+		VisitorFrame: f.visitorFrame, CloseStep: f.closeStep,
+	}
 	b := &viewBuilder{v: v}
 
 	if !f.hasGame {
@@ -158,6 +162,8 @@ func buildView() {
 	})
 	v.TopPhase = f.line("ui.phase." + f.screen)
 	v.TopGold = f.fmtKey("ui.top.gold", map[string]string{"n": money(g.Gold)})
+	v.GoldText = v.TopGold
+	v.GoldSteps = goldSteps(f, g.Gold) // #6：金币变化时预格式化滚动文本
 	v.StaffTitle = f.fmtKey("ui.staff.title", map[string]string{
 		"n": f.n(len(g.Dogs)), "m": f.n(int(st.cfg.Balance.StaffCap)),
 	})
@@ -212,6 +218,7 @@ func buildView() {
 		if v.VisitorBreed == cur.Sprite {
 			v.VisitorBreed = "npc"
 		}
+		v.VisitorSprite = "dog_" + v.VisitorBreed
 		v.VisitorX = l.VisitorCounterX
 		if f.visitorPhase == vpWalkIn || f.visitorPhase == vpWalkOut {
 			v.VisitorX = l.VisitorDoorX
@@ -230,6 +237,18 @@ func buildView() {
 	v.Evening = f.screen == scrEvening
 	if f.screen == scrOpen {
 		buildOrderView(f, v)
+		// #5 上一单的出品飘字（serve 后游标已推进到下一单）
+		if prev := f.orderIndex - 1; prev >= 0 && prev < len(g.Today.Timeline) {
+			sale := &g.Today.Timeline[prev]
+			if sale.Assigned {
+				v.FloatShow = !f.floatDone
+				v.FloatText = f.fmtKey("ui.open.float", map[string]string{"n": money(sale.Price)})
+				v.FloatColor = render.Gold
+				if sale.PayMul > 0 && sale.PayMul < 1 {
+					v.FloatColor = render.Tomato
+				}
+			}
+		}
 	}
 
 	// 命中区 / 按钮
@@ -242,6 +261,27 @@ func buildView() {
 	}
 	st.dbg.View = v
 	f.view = v
+}
+
+// goldSteps 在 buildView 里预格式化金币滚动的中间文本；金币不变时返回 nil（不滚动）。
+func goldSteps(f *flowState, to float64) []string {
+	from := f.goldShown
+	f.goldShown = to
+	if from == 0 || from == to {
+		return nil
+	}
+	f.goldMs = 0
+	n := st.dbg.Layout.Anim.GoldSteps
+	if n <= 0 {
+		n = 6
+	}
+	out := make([]string, 0, n)
+	for i := 1; i <= n; i++ {
+		out = append(out, f.fmtKey("ui.top.gold", map[string]string{
+			"n": money(from + (to-from)*float64(i)/float64(n)),
+		}))
+	}
+	return out
 }
 
 func breedKey(b core.Breed) string { return "breed." + string(b) }

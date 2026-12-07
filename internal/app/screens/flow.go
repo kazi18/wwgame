@@ -22,6 +22,11 @@ func DrawFlow(c *Context) {
 	if v.Popup != nil {
 		drawFlowPopup(c, v)
 	}
+	// S8 颗粒 / 暗角：帧缓冲最后叠加固定查表（5.5、A181）；
+	// 静态回归图与测试的 Context.Grain=false，8 张 PNG 不受影响。
+	if c.Grain && c.Effects != nil {
+		c.F.ApplyEffects(c.Effects)
+	}
 	if c.ShowRegions {
 		DrawRegions(c)
 	}
@@ -62,25 +67,57 @@ func drawFlowBase(c *Context, v *View) {
 	l := c.Layout
 	c.F.Clear(render.Outline)
 
-	// 顶栏（5.3）：周 / 阶段 / 金币 / 齿轮
+	// 顶栏（5.3）：周 / 阶段 / 金币 / 齿轮；#6 金币滚动时显示中间值
 	c.panel(l.TopBar, render.PanelDark)
 	c.fitted(l.TopBar.X+4, l.TopBar.Y+3, v.TopWeek, render.Milk, l.DialogMaxChars)
 	c.fitted(l.TopBar.X+l.TopBar.W/2, l.TopBar.Y+3, v.TopPhase, render.Latte, l.DialogMaxChars)
-	goldW := c.Font.Measure(v.TopGold, 1)
+	gold := v.TopGold
+	if v.GoldText != "" {
+		gold = v.GoldText
+	}
+	goldW := c.Font.Measure(gold, 1)
 	c.fitted(l.TopBar.X+l.TopBar.W-8-goldW-l.MinHit-4, l.TopBar.Y+3,
-		v.TopGold, render.Gold, l.DialogMaxChars)
+		gold, render.Gold, l.DialogMaxChars)
 	gear := GearRect(l)
 	c.icon(gear.X+3, l.TopBar.Y+4, render.Gold)
 
-	// 柜台场景（5.3）；访客 x 由 #1 动画推进，打烊叠加夜色
+	// 柜台场景（5.3）：有正式素材就替换占位图，缺素材自动回退
 	c.F.PlaceholderBackground(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
-	if v.ShowVisitor && v.VisitorBreed != "" {
-		py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
-		c.F.PlaceholderDog(v.VisitorX, py, l.PortraitW, l.PortraitH, c.bodyColor(v.VisitorBreed))
+	c.F.DrawSprite(c.Atlas, "bg_cafe", 0, l.Counter.X, l.Counter.Y)
+	py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
+	// #4 逐单小客人（S7b 营业画面）
+	if v.CustomerShow {
+		cy := l.Counter.Y + l.Counter.H - 64
+		if !c.F.DrawSprite(c.Atlas, "customer_1", v.CustomerFrame, v.CustomerX, cy) {
+			c.F.PlaceholderCustomer(v.CustomerX, cy, render.Mint)
+		}
+		if v.CustomerLost {
+			c.F.Text(c.Font, v.CustomerX+4, cy-10, c.Lines["ui.open.lost"], render.Tomato, 1)
+		}
+	}
+	// #1 / #2：访客立绘按动画帧号绘制
+	if v.ShowVisitor && v.VisitorSprite != "" {
+		if !c.F.DrawSprite(c.Atlas, v.VisitorSprite, v.VisitorFrame, v.VisitorX, py) {
+			if v.VisitorBreed == "npc" {
+				c.F.PlaceholderNPC(v.VisitorX, py, l.PortraitW, l.PortraitH, render.Latte)
+			} else {
+				c.F.PlaceholderDog(v.VisitorX, py, l.PortraitW, l.PortraitH, c.bodyColor(v.VisitorBreed))
+			}
+		}
 	}
 	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
+	c.F.DrawSprite(c.Atlas, "fg_counter", 0, l.Counter.X, l.Counter.Y+l.Counter.H-40)
+	// #5 出品飘字
+	if v.FloatShow && v.FloatText != "" {
+		c.F.Text(c.Font, v.VisitorX+l.PortraitW, py+v.FloatY, v.FloatText, v.FloatColor, 1)
+	}
+	// #8 打烊分步叠加（step 0 无、step = closeSteps 时 50% 棋盘）
 	if v.Evening {
-		c.F.Dim(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
+		steps := l.Anim.CloseSteps
+		if steps <= 0 {
+			steps = 4
+		}
+		c.F.DimStep(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H, v.CloseStep, steps)
 	}
 
 	// 员工列表
@@ -220,6 +257,8 @@ func drawFlowPopup(c *Context, v *View) {
 	p := v.Popup
 	c.F.Dim(0, 0, render.W, render.H)
 	r := c.Layout.Popup
+	// #7 弹窗落下：只偏移面板与文字，命中区保持最终位置（A187）
+	r.Y += v.PopupOffset
 	c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
 	c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Milk)
 	c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)

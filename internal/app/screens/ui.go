@@ -32,7 +32,7 @@ type Layout struct {
 	DialogLines, DialogMaxOptions, DialogMaxChars                     int
 	FontPx, LineHeight, DigitW                                        int
 	MinHit, HitPad, DrinkCount                                        int
-	PopupDim, GrainStrength                                           float64
+	PopupDim, GrainStrength, VignetteRadius                           float64
 
 	// S7：5.7 动画 / 营业播放参数，全部来自 ui.json（A148、A156）。
 	Anim        AnimConfig
@@ -41,10 +41,12 @@ type Layout struct {
 }
 
 // AnimConfig 是 ui.json.anim 的运行时副本；时长单位毫秒。
+// S8 新增 GoldMs / CloseMs（A187）。
 type AnimConfig struct {
 	WalkMs, WalkFrames, TalkFrameMs, TypeCps int
-	FloatMs, FloatPx, GoldSteps              int
-	PopupMs, PopupSteps, CloseSteps          int
+	FloatMs, FloatPx, GoldSteps, GoldMs      int
+	PopupMs, PopupSteps                      int
+	CloseSteps, CloseMs                      int
 	CloseAlpha                               float64
 }
 
@@ -100,6 +102,9 @@ type Context struct {
 	Layout      Layout
 	Mock        Mock
 	View        *View
+	Atlas       *render.Atlas   // S8：正式素材（缺条目自动回退占位图）
+	Effects     *render.Effects // S8：预计算的噪点 / 暗角掩码
+	Grain       bool            // S8：是否叠加质感（静态回归图 / 测试为 false）
 	ShowRegions bool
 }
 
@@ -125,6 +130,7 @@ type rawUI struct {
 	MinHit         int              `json:"minHit"`
 	HitPad         int              `json:"hitPad"`
 	GrainStrength  float64          `json:"grainStrength"`
+	VignetteRadius float64          `json:"vignetteRadius"`
 	Anim           rawAnim          `json:"anim"`
 	PlaySpeeds     []int            `json:"playSpeeds"`
 	OpenSeconds    int              `json:"openSeconds"`
@@ -139,9 +145,11 @@ type rawAnim struct {
 	FloatMs     int     `json:"floatMs"`
 	FloatPx     int     `json:"floatPx"`
 	GoldSteps   int     `json:"goldSteps"`
+	GoldMs      int     `json:"goldMs"`
 	PopupMs     int     `json:"popupMs"`
 	PopupSteps  int     `json:"popupSteps"`
 	CloseSteps  int     `json:"closeSteps"`
+	CloseMs     int     `json:"closeMs"`
 	CloseAlpha  float64 `json:"closeAlpha"`
 }
 
@@ -218,12 +226,14 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 		FontPx: raw.FontPx, LineHeight: raw.LineHeight, DigitW: raw.DigitW,
 		MinHit: raw.MinHit, HitPad: raw.HitPad, DrinkCount: drinkCount,
 		PopupDim: raw.PopupDim, GrainStrength: raw.GrainStrength,
+		VignetteRadius: raw.VignetteRadius,
 		Anim: AnimConfig{
 			WalkMs: raw.Anim.WalkMs, WalkFrames: raw.Anim.WalkFrames,
 			TalkFrameMs: raw.Anim.TalkFrameMs, TypeCps: raw.Anim.TypeCps,
 			FloatMs: raw.Anim.FloatMs, FloatPx: raw.Anim.FloatPx,
-			GoldSteps: raw.Anim.GoldSteps, PopupMs: raw.Anim.PopupMs,
-			PopupSteps: raw.Anim.PopupSteps, CloseSteps: raw.Anim.CloseSteps,
+			GoldSteps: raw.Anim.GoldSteps, GoldMs: raw.Anim.GoldMs,
+			PopupMs: raw.Anim.PopupMs, PopupSteps: raw.Anim.PopupSteps,
+			CloseSteps: raw.Anim.CloseSteps, CloseMs: raw.Anim.CloseMs,
 			CloseAlpha: raw.Anim.CloseAlpha,
 		},
 		PlaySpeeds: raw.PlaySpeeds, OpenSeconds: raw.OpenSeconds,
@@ -324,6 +334,7 @@ func buildMock(raw rawUI, l Layout, lines map[string]string, colors map[string]r
 	put("ui.ending.best", map[string]string{"n": lines[m.BestDogKey]})
 	put("ui.open.float", map[string]string{"n": i(m.OpenPrice)})
 	texts["mock.visitorBreed"] = m.VisitorBreed
+	texts["mock.visitorSprite"] = "dog_" + m.VisitorBreed
 	texts["mock.resumeBreed"] = lines[m.ResumeBreedKey]
 	texts["mock.resumeTrait"] = lines[m.ResumeTraitKey]
 	texts["mock.dialogLine"] = Format(lines["visit.applicant"], map[string]string{"n": lines[m.VisitorNameKey]})

@@ -326,7 +326,7 @@ assets_src/*.png ──go run ./tools/packassets──▶ internal/res/atlas.bin
 fonts/*.ttf + 全部配置里出现的字符 ──go run ./tools/bakefont──▶ internal/res/font.bin（缺字报错）
 ```
 
-- `tools/names`、`packassets`、`bakefont` 都挂在 `//go:generate` 上，`go generate ./...` 一次跑完；`tools/build` 会先自动执行。
+- `tools/names`、`packassets`、`bakefont`、`winicon` 都挂在 `//go:generate` 上（`names` 在 `config/embed.go`，其余在 `internal/res/embed.go`），`go generate ./...` 一次跑完；`tools/build` 会先自动执行。`atlas.bin` 的二进制格式见 5.6。
 - 生成物进版本库，保证克隆后直接 `go build` 就能出包。
 - 运行时**不读任何外部文件**（存档除外）。
 - `cmd/sim` 额外支持 `--config <目录>` 从磁盘读配置，调参时不用重新编译。
@@ -1143,6 +1143,8 @@ Title ─开始─▶ [Day N 早晨]
 
 **颗粒质感**（设置里可关闭）：帧缓冲最后叠加一层固定的噪点图（2% 强度，用固定哈希生成，**不用 core 的随机数**）和四角暗角。叠加层不受调色板限制。
 
+> v2.3 / S8 实现口径（A181）：噪点表与暗角表在初始化时用固定整数哈希**预计算一次**，逐帧只读查表、不逐帧变化；叠加像素仍只取 5.5 调色板内的 `Outline`（噪点）与 `Night`（暗角），因此整帧保持 16 色（`screens_test.go` 的断言不变）。`screens.Context.Grain` 控制开关：正式流程取存档 `ui.grain`，8 张静态回归图与测试一律关闭（A142）。噪点强度取 `ui.grainStrength`，暗角半径取 `ui.vignetteRadius`（归一化 0..1，超过该半径的四角区域按固定棋盘加深）。噪点取 `PanelDark`、暗角取 `Night`，并跳过 `Milk` / `Cream` / `Gold` 的亮色文字与按钮像素以保证可读性。
+
 ### 5.6 素材清单（`assets_src/`，PNG，透明背景）
 
 | 文件名 | 尺寸 | 帧（横排精灵表） | 数量 | 用途 |
@@ -1161,7 +1163,26 @@ Title ─开始─▶ [Day N 早晨]
 | `ui_icons.png` | 8×8 × 12 | 1 | 1 | 金币、心情、星、📰、💡、⚠️、齿轮、名片、手册、垃圾桶（丢弃名片）、锁、箭头 |
 | `paper_news.png` / `paper_ledger.png` | 240×180 | 1 | 2 | 晨报、账本底图 |
 
-`tools/packassets`：检查尺寸与帧数；所有不透明像素必须是 5.5 的 16 色之一（否则报错并列出坐标）；输出 4 位索引图集。
+`tools/packassets`：检查尺寸与帧数；所有不透明像素必须是 5.5 的 16 色之一（否则报错并列出坐标）；输出 4 位索引图集。**`assets_src/` 为空时输出合法的空图集**（只有头部），运行时全部回退 5.7 占位图，缺素材清单写在 `docs/ASSETS_TODO.md`（A179）。
+
+**`internal/res/atlas.bin` 格式**（v2.3 / A180，小端）：
+
+```
+magic     4 字节 ASCII "WWA1"
+version   uint16 = 1
+count     uint16 = 条目数
+每个条目：
+  nameLen  uint8
+  name     ASCII 名字（不含 .png）
+  frameW   uint16   单帧宽
+  frameH   uint16   单帧高
+  frames   uint16   横排帧数
+  dataLen  uint32   = frames × ceil(frameW × frameH / 2)
+  data     4 位索引，按帧连续、每帧行优先；两个水平相邻像素打包成 1 字节
+           （低 4 位 = 左像素，高 4 位 = 右像素；奇数宽最后一字节高 4 位补 0）
+```
+
+索引 `0` = 透明，`1..16` = 5.5 调色板 `Palette[0..15]`。九宫格 `ui_panel.png`（边 8）与三态 `ui_button.png` 由 `internal/render` 按帧号切分绘制；按 `(name, frame)` 查询，查不到一律回退占位图。
 
 ### 5.7 占位图与动画
 
@@ -1183,6 +1204,15 @@ Title ─开始─▶ [Day N 早晨]
 | 6 | 金币滚动 | 分 6 步滚到新值（`serve` 覆盖当单金额后同样滚动） |
 | 7 | 弹窗落下 | 从上方 4 步落到居中，200ms |
 | 8 | 打烊 | `#2b2440` 叠加层透明度 0 → 50%，分 4 步 |
+
+> v2.3 / S8 实现口径（A182–A187，只补动画、不改流程 / 规则 / 坐标）：
+> - #1 走路 2 帧复用 5.6 狗立绘的待机 2 帧逐帧切换，不新增素材帧；答复后反向走出。
+> - #4 按 S7b 的逐单订单卡：每单客人从门口逐帧到柜台，流失单走到一半转身、头顶 `?`。
+> - #5 `serve` 后飘该单金额（`Sale.PayMul < 1` 用番茄红，否则金色），`floatPx` 是总位移、分 4 步。
+> - #6 `buildView` 记 `GoldFrom → GoldTo` 并预格式化 `goldSteps` 个中间字符串，`Frame` 只按步号取索引；`Init` / 读档不滚动。
+> - #7 命中区始终按弹窗最终位置计算，200ms 落下动画期间的偏差可接受。
+> - #8 用 `DimStep` 逐帧增加 `Night` 棋盘覆盖率（step 0 无、step 4 为 50%），不做 alpha 混合。
+> - 所有计时器、噪点表、精灵表在初始化 / `buildView` 预分配，`Frame` 内 0 堆分配（B-8）。
 
 ### 5.8 文本规则
 
@@ -1264,7 +1294,7 @@ Title ─开始─▶ [Day N 早晨]
 | B-3 | 种子 1–20 各跑 8 周：原生 `core.StateHash` 与 wasm 的 `ww_debug_sim_hash` 逐个相等 | `tools/checkwasm hash`（用 wazero 在同一进程里加载 `build/wwgame.wasm`，先调 `_initialize`） |
 | B-4 | `minigame/` 目录总大小 ≤ 3.5MB；只含 `wwgame.wasm.br`，不含未压缩的 `.wasm`、`.map`、`.bak` 和旧版本文件 | `tools/checkwasm size` |
 | B-5 | 字体覆盖全部配置文本 | `tools/bakefont`（`go generate` 时） |
-| B-6 | `assets_src/` 全部素材只用 16 色，尺寸与帧数符合 5.6 | `tools/packassets`（`go generate` 时） |
+| B-6 | `assets_src/` 全部素材只用 16 色，尺寸与帧数符合 5.6 | `tools/packassets`（挂在 `internal/res/embed.go` 的 `//go:generate`，**报错即 generate 步骤失败**，`tools/build all` 第一步因此失败；A185） |
 | B-7 | 静态规则检查（用 `go/ast` + `go/types`）：`internal/core` 满足 D-1～D-9（禁用的包、`math` 超越函数、`float32`、range 遍历 map、`sort.Slice`、`go` 语句、channel、`panic`、包级可变变量）；除 `detmath.go` 和 `const` 声明外不含 0、1、-1 以外的数字字面量；`internal/render`、`internal/app`、`cmd/` 不含非 ASCII 字符串字面量；`unsafe` 只出现在 `cmd/wwgame-wasm`；第三方依赖只在 2.1 白名单规定的包里使用；`minigame/game.js` ≤ 300 行 | `tools/checkrules` |
 | B-8 | 稳定运行时 `app.Frame` 每帧堆分配 ≤ 20 次（`testing.AllocsPerRun`，在早晨、营业、打烊三个画面各测一次） | `internal/app/frame_alloc_test.go` |
 

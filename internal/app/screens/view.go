@@ -66,12 +66,28 @@ type View struct {
 	DialogReason, MainReason           string
 	TypeChars                          int // <0 = 全文
 
-	VisitorBreed string
-	VisitorX     int
-	ShowVisitor  bool
-	ShowResume   bool
-	Resume       *ViewResume
-	Evening      bool
+	VisitorBreed  string
+	VisitorSprite string // buildView 预拼接的图集名，Frame 不做字符串拼接（B-8）
+	VisitorX      int
+	ShowVisitor   bool
+	ShowResume    bool
+	Resume        *ViewResume
+	Evening       bool
+
+	// S8 逐帧动画（5.7、A183–A187）：字符串全部在 buildView 预格式化，Frame 只改整数 / 布尔。
+	VisitorFrame  int  // #1/#2 精灵帧号（走路复用待机 2 帧；说话取后 2 帧）
+	CustomerShow  bool // #4 当前订单的客人
+	CustomerX     int
+	CustomerFrame int
+	CustomerLost  bool
+	FloatShow     bool // #5 上一单出品飘字
+	FloatText     string
+	FloatY        int
+	FloatColor    render.Color
+	GoldText      string   // #6 当前显示的金币文本
+	GoldSteps     []string // #6 预格式化的中间值
+	PopupOffset   int      // #7 弹窗落下偏移（负值 = 在上方）
+	CloseStep     int      // #8 打烊分步棋盘
 
 	Hits      []Hit
 	Popup     *Popup

@@ -76,7 +76,7 @@ func main() {
 	switch os.Args[1] {
 	case "all":
 		steps = []step{
-			{"generate", "go generate ./...（names、B-5 bakefont）", func(r string) error { return goCmd(r, nil, "generate", "./...") }},
+			{"generate", "go generate ./...（names、B-5 bakefont、winicon、B-6 packassets）", func(r string) error { return goCmd(r, nil, "generate", "./...") }},
 			{"vet", "B-1 gofmt -l . + go vet（本机 + windows + wasip1）", vet},
 			{"test", "B-1 go test ./...", func(r string) error { return test(r, opts) }},
 			{"checkrules", "B-7", func(r string) error { return goCmd(r, nil, "run", "./tools/checkrules") }},
@@ -100,9 +100,8 @@ func main() {
 		usage()
 	}
 	runSteps(root, steps)
-	if os.Args[1] == "all" {
-		todo("packassets（B-6，S8）", "checkwasm hash（B-3，S4）")
-	}
+	// S8：B-6 由 generate 步骤里的 tools/packassets 实质校验（报错即整个 all 失败），
+	// 不再打印 packassets 的 TODO。B-3 已在上面的 checkwasm hash 步骤实现。
 	fmt.Printf("[build] %s：已实现的步骤全部通过\n", os.Args[1])
 }
 
@@ -114,12 +113,6 @@ func usage() {
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "[build] 失败：", err)
 	os.Exit(1)
-}
-
-func todo(names ...string) {
-	for _, n := range names {
-		fmt.Printf("[build] %s：未实现（TODO）\n", n)
-	}
 }
 
 func runSteps(root string, steps []step) {

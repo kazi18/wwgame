@@ -43,10 +43,18 @@ func TestFrameAllocsMorningOpenEvening(t *testing.T) {
 		{"evening", func(t *testing.T) {
 			mustInit(t, nil)
 			StartSeed(7)
+			clickHitByID(t, "popup.ok")
 			applyAction(core.Action{Type: core.ActOpenShop})
 			if !applyAction(core.Action{Type: core.ActFinishDay}) {
 				t.Fatal("finishDay 失败")
 			}
+		}},
+		{"popup-anim", func(t *testing.T) { // S8：#7 弹窗落下动画进行中
+			mustInit(t, nil)
+			StartSeed(7)
+			clickHitByID(t, "popup.ok")
+			st.flow.popup = popCards
+			buildView()
 		}},
 	}
 	for _, c := range cases {

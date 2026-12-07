@@ -39,9 +39,11 @@
     "floatMs": 500,
     "floatPx": 8,
     "goldSteps": 6,
+    "goldMs": 500,
     "popupMs": 200,
     "popupSteps": 4,
     "closeSteps": 4,
+    "closeMs": 400,
     "closeAlpha": 0.5
   },
   "openSeconds": 20,
@@ -49,6 +51,7 @@
   "maxVisitors": 3,
   "effWarn": 2.0,
   "grainStrength": 0.02,
+  "vignetteRadius": 0.9,
   "palette": [
     "#1b1420", "#3a2a32", "#5c3d2e", "#8a5a3c",
     "#c08552", "#e3b27a", "#f5e6c8", "#f0a6a0",

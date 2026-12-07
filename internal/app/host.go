@@ -64,14 +64,21 @@ func Init(save []byte) error {
 	if err != nil {
 		return err
 	}
+	atlas, err := render.LoadAtlas(res.AtlasBin) // S8：缺素材时是空图集，绘制自动回退
+	if err != nil {
+		return err
+	}
 	game, ui, ok := parseSave(save)
-	layout, mock, err := loadDebugUI(&cfg)
+	layout, mock, err := loadDebugUI(&cfg, files)
 	if err != nil {
 		return err
 	}
 	st = state{
 		ready: true, cfg: cfg, font: font, ui: ui,
-		dbg: screens.Context{F: fb, Font: font, Lines: cfg.Lines, Layout: layout, Mock: mock},
+		dbg: screens.Context{
+			F: fb, Font: font, Lines: cfg.Lines, Layout: layout, Mock: mock,
+			Atlas: atlas, Effects: render.NewEffects(layout.GrainStrength, layout.VignetteRadius),
+		},
 	}
 	st.scr.init(&st)
 	if ok {
@@ -139,8 +146,33 @@ func Frame(dtMs int32) {
 		screens.Draw(st.dbgScreen, &st.dbg)
 		return
 	}
+	st.dbg.Grain = st.ui.Grain // 设置弹窗里切换颗粒开关后立即生效
 	advance(dtMs)
 	screens.DrawFlow(&st.dbg)
+}
+
+// DebugReloadConfig 是 F5 的仅调试入口（2.10、A186）：平台层负责读磁盘，
+// app 只重建配置 / 布局 / 假数据 / 质感表并刷新 ViewModel；字体仍是内嵌的 font.bin。
+// cmd/wwgame-wasm 与 game.js 不调用，2.6 导出表不变。
+func DebugReloadConfig(files map[string][]byte) bool {
+	if !st.ready {
+		return false
+	}
+	cfg, err := core.LoadConfig(files)
+	if err != nil {
+		return false
+	}
+	layout, mock, err := loadDebugUI(&cfg, files)
+	if err != nil {
+		return false
+	}
+	st.cfg = cfg
+	st.dbg.Lines = cfg.Lines
+	st.dbg.Layout = layout
+	st.dbg.Mock = mock
+	st.dbg.Effects = render.NewEffects(layout.GrainStrength, layout.VignetteRadius)
+	buildView()
+	return true
 }
 
 // Framebuffer 返回 480×270×4 字节的 RGBA 帧缓冲；地址在整个生命周期内不变。

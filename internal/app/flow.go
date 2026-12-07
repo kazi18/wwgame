@@ -61,8 +61,17 @@ type flowState struct {
 	typeMs       int64
 	typeChars    int
 	leaveMs      int64
+	visitorFrame int
 
 	orderIndex int // S7b：当前订单游标（UI 状态，不进 GameState / 存档，A149）
+
+	// S8 的 8 种动画计时器，全部是 UI 状态、不进存档（A149、A187）。
+	talkMs, floatMs, goldMs, popupMs, closeMs, customerMs int64
+	goldStep, popupStep, closeStep                        int
+	floatDone                                             bool
+	goldShown                                             float64
+	lastOrderIdx                                          int
+	lastPopup, lastScreen                                 string
 
 	view *screens.View
 }
@@ -115,6 +124,13 @@ func applyAction(a core.Action) bool {
 	f.derived = core.Derive(&next, &st.cfg)
 	f.lastReason = ""
 	f.visitorIndex, f.visitorPhase, f.visitorMs, f.typeMs, f.typeChars, f.leaveMs = 0, vpWalkIn, 0, 0, 0, 0
+	f.visitorFrame, f.talkMs, f.floatMs, f.popupMs, f.customerMs = 0, 0, 0, 0, 0
+	f.floatDone = false
+	// #1 答复后反向走出（S8）；下一帧 advance 会在 walkMs/2 后切回新访客走入。
+	switch a.Type {
+	case core.ActAnswer, core.ActHire, core.ActKeepCard, core.ActRejectApplicant:
+		f.visitorPhase, f.leaveMs = vpWalkOut, 0
+	}
 	if a.Type == core.ActOpenShop {
 		f.orderIndex = firstOpenOrder(&f.game)
 	}

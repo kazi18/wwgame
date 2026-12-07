@@ -90,10 +90,13 @@ func (g *shell) Update() error {
 	}
 	g.lastX, g.lastY, g.hasCursor = x, y, true
 
-	// F1 显示 5.2 的区域框（2.10）；只转发输入，不绘制像素。
+	// F1 显示 5.2 的区域框、F5 从磁盘重载 config/（2.10）；只转发输入，不绘制像素。
 	if inpututil.IsKeyJustPressed(ebiten.KeyF1) {
 		g.showRegions = !g.showRegions
 		app.DebugScreen("", g.showRegions)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyF5) {
+		reloadConfig()
 	}
 
 	closing := ebiten.IsWindowBeingClosed()
@@ -152,6 +155,31 @@ func parseSeed(s string, seed *uint32, ok *bool) {
 		return
 	}
 	*seed, *ok = uint32(v), true
+}
+
+// reloadConfig 是 F5 的调试路径（A186）：平台层读取 config/*.json，把字节交给 app，
+// app 重建配置 / 布局 / 质感表并刷新 ViewModel；字体仍是内嵌的 font.bin。
+func reloadConfig() {
+	files := map[string][]byte{}
+	entries, err := os.ReadDir("config")
+	if err != nil {
+		log.Printf("reload config: %v", err)
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join("config", e.Name()))
+		if err != nil {
+			log.Printf("reload config: %v", err)
+			return
+		}
+		files[e.Name()] = b
+	}
+	if !app.DebugReloadConfig(files) {
+		log.Print("reload config: invalid config")
+	}
 }
 
 func savePath() string {

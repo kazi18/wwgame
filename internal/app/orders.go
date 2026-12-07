@@ -52,8 +52,12 @@ func buildOrderView(f *flowState, v *screens.View) {
 	v.OrderTitle = f.fmtKey("ui.order.title", map[string]string{
 		"n": f.n(f.orderIndex + 1), "m": f.n(len(tl)),
 	})
+	// #4 逐单客人：从门口逐帧到柜台，流失单走到一半转身（A187）
+	l := st.dbg.Layout
+	v.CustomerShow, v.CustomerX, v.CustomerFrame = true, l.VisitorDoorX, 0
 	if sale.Lost != "" {
 		v.OrderLost = true
+		v.CustomerLost = true
 		key := "ui.order.lost.noskill"
 		if sale.Lost == core.LostBusy {
 			key = "ui.order.lost.busy"
