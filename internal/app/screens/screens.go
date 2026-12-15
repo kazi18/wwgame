@@ -224,6 +224,24 @@ func (c *Context) starRow(x, y int, stars []int) {
 	}
 }
 
+// fatigueRow 是员工列表右侧的疲劳值格子（5 格，每格 20 点；A237）。
+// 满格用 Tomato 提示该休息；只用 16 色，不做分配（B-8）。
+func (c *Context) fatigueRow(x, y, fatigue int) {
+	cell := c.Layout.DrinkCell
+	const cells = 5
+	for i := 0; i < cells; i++ {
+		col := render.Gray
+		if fatigue > i*20 {
+			col = render.Mint
+			if fatigue >= 80 {
+				col = render.Tomato
+			}
+		}
+		c.F.FillRect(x+i*(cell+1), y, cell, cell, col)
+		c.F.StrokeRect(x+i*(cell+1), y, cell, cell, render.Outline)
+	}
+}
+
 func (c *Context) bodyColor(breed string) render.Color {
 	if col, ok := c.Mock.BreedColors[breed]; ok {
 		return col

@@ -231,7 +231,13 @@ func serveTime(s *GameState, d *Dog, drink Drink, c *Config) float64 {
 	if mul <= 0 {
 		return 0
 	}
-	return def.BaseTime * (1 - c.Balance.ServeStarStep*float64(d.Stars[i]-1)) / mul
+	t := def.BaseTime * (1 - c.Balance.ServeStarStep*float64(d.Stars[i]-1)) / mul
+	// v2.5 / S10-B（A237）：疲劳值 ≥ fatigueWarn 时出品时间 × fatigueSlowMul；
+	// 默认路径 fatigueEnabled=false 且 Fatigue 恒 0，不触发。
+	if c.Balance.FatigueEnabled && d.Fatigue >= c.Balance.FatigueWarn {
+		t *= c.Balance.FatigueSlowMul
+	}
+	return t
 }
 
 func speedMul(s *GameState, d *Dog, drink Drink, c *Config) float64 {

@@ -18,6 +18,18 @@ func popupText() string {
 		b.WriteString(" ")
 		b.WriteString(r.Text)
 	}
+	if t := v.Popup.Table; t != nil {
+		for _, h := range t.Head {
+			b.WriteString(" ")
+			b.WriteString(h)
+		}
+		for _, row := range t.Rows {
+			for _, cell := range row {
+				b.WriteString(" ")
+				b.WriteString(cell)
+			}
+		}
+	}
 	return b.String()
 }
 
@@ -27,27 +39,51 @@ func TestT0PopupAndHire(t *testing.T) {
 	if st.flow.popup != popT0 {
 		t.Fatalf("新局应先弹 T-0 招聘：%s", st.flow.popup)
 	}
+	// S10-B：一次只显示一位，有「录用 / 上一位 / 下一位 / 完成」四个按钮。
 	v := st.dbg.View
-	count := 0
-	for _, h := range v.PopupHits {
-		if strings.HasPrefix(h.ID, "t0:") {
-			count++
+	for _, id := range []string{"t0.hire", "t0.prev", "t0.next", "t0.skip"} {
+		found := false
+		for _, h := range v.PopupHits {
+			if h.ID == id {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("逐位面试弹窗应有按钮 %s", id)
 		}
 	}
-	if count != int(st.cfg.Balance.T0CandidateCount) {
-		t.Errorf("候选命中区 = %d, want %d", count, st.cfg.Balance.T0CandidateCount)
-	}
 	text := popupText()
-	for _, want := range []string{"周薪", "星级"} {
+	for _, want := range []string{"期望周薪", "意式浓缩", "已录用 0 只", "第 1/3 位"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("T-0 弹窗应显示 %s：%s", want, text)
 		}
 	}
+	if strings.Contains(text, "星级 ") {
+		t.Errorf("不应再出现 6 位星级数字串：%s", text)
+	}
+	clickHitByID(t, "t0.next") // 看第 2 位
+	if st.flow.t0Index != 1 || !strings.Contains(popupText(), "第 2/3 位") {
+		t.Errorf("下一位后应显示第 2 位：%s", popupText())
+	}
+	clickHitByID(t, "t0.prev") // 翻回第 1 位
+	if st.flow.t0Index != 0 || !strings.Contains(popupText(), "第 1/3 位") {
+		t.Errorf("上一位应能回看第 1 位：%s", popupText())
+	}
 	before := len(st.flow.game.Dogs)
-	clickHitByID(t, "t0:0")
-	if len(st.flow.game.Dogs) != before+1 || !st.flow.game.T0Done || st.flow.popup != popIntro {
-		t.Errorf("选聘后 dogs=%d done=%v popup=%s", len(st.flow.game.Dogs),
-			st.flow.game.T0Done, st.flow.popup)
+	clickHitByID(t, "t0.hire") // 录用第 1 位，不结束
+	if len(st.flow.game.Dogs) != before+1 || st.flow.popup != popT0 {
+		t.Errorf("录用一位后 dogs=%d popup=%s", len(st.flow.game.Dogs), st.flow.popup)
+	}
+	if !strings.Contains(popupText(), "已录用 1 只") {
+		t.Errorf("应显示已录用数量：%s", popupText())
+	}
+	clickHitByID(t, "t0.hire") // 再录用一位
+	if len(st.flow.game.Dogs) != before+2 || st.flow.popup != popT0 {
+		t.Errorf("可连续录用：dogs=%d popup=%s", len(st.flow.game.Dogs), st.flow.popup)
+	}
+	clickHitByID(t, "t0.skip") // 点「完成」结束
+	if st.flow.popup != popIntro || !st.flow.game.T0Done {
+		t.Errorf("点完成应结束招聘：popup=%s done=%v", st.flow.popup, st.flow.game.T0Done)
 	}
 }
 

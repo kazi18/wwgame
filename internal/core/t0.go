@@ -56,18 +56,38 @@ func applyT0Start(s *GameState, r *Rng, c *Config) {
 	}
 }
 
+// applyT0Hire 录用一位候选：移除该候选、其余继续保留，可继续看可继续录（A233）。
+// 只有全部候选用完（或玩家点「完成」发 ActT0Skip）才置 T0Done。
 func applyT0Hire(s *GameState, a Action, c *Config) {
-	d := findT0Candidate(s, a.DogID)
-	if d == nil {
+	idx := -1
+	for i := range s.T0Candidates {
+		if s.T0Candidates[i].ID == a.DogID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
 		return
 	}
-	joinDog(s, *d, c)
+	joinDog(s, s.T0Candidates[idx], c)
 	// T-0 在第 1 天开张前选聘，让它当天就能上班（joinDog 默认次日上班）。
 	s.Dogs[len(s.Dogs)-1].StartsDay = s.Day
-	finishT0(s)
+	s.T0Candidates = append(s.T0Candidates[:idx], s.T0Candidates[idx+1:]...)
+	if len(s.T0Candidates) == 0 {
+		s.T0Done = true
+	}
 }
 
 func applyT0Skip(s *GameState) { finishT0(s) }
+
+// T0Attr 返回候选的吸引力（展示用派生值，不写进状态、不消耗 rng）。
+func T0Attr(s *GameState, id uint32, c *Config) float64 {
+	d := findT0Candidate(s, id)
+	if d == nil {
+		return 0
+	}
+	return deriveDog(s, d, 0, shiftCount(s), c).Attr
+}
 
 // T0Wage 返回候选的期望周薪（展示用派生值，不写进状态、不消耗 rng）。
 func T0Wage(s *GameState, id uint32, c *Config) float64 {

@@ -66,7 +66,7 @@ func TestRegionsMatchSpec52(t *testing.T) {
 		{"todayList", Rect{320, 154, 160, 60}},
 		{"dialog", Rect{0, 190, 320, 80}},
 		{"actions", Rect{320, 214, 160, 56}},
-		{"resumeCard", Rect{220, 30, 96, 110}},
+		{"resumeCard", Rect{220, 30, 96, 130}},
 		{"popup", Rect{120, 45, 240, 180}},
 	}
 	if len(c.Layout.Regions) != len(want) {

@@ -284,3 +284,91 @@
 | A207 | 6.5、7.5 S10、B-7 | `ww_sim batch --runs N [--weeks W]`：`seed = 1..N`（默认 100，上限 10000）、周数默认 `balance.totalWeeks`，严格走 `core.CreateGame` + 逐次 `core.AdvanceDay`（全选默认，A92/A102，不引入招人策略）。6 项统计口径：破产率 = `EndingBankrupt` 局数 / 局数；平均周净利率与平均工资占比 = **8 周 × 100 局合计** 的 `ΣNet / ΣRevenue`、`ΣWages / ΣRevenue`（与 `TestExpectedCmdTable` 的 23.93%/45.48% 同一口径）；事件触发次数按 `GameState.Newspaper` 的晨报 ID（`EVT_NONE` 抽中不入晨报、不计数）；事件链触发次数按 4 个链里程碑晨报 ID + `flag.jailbreak_hired` / `flag.good_shop`（每局每标志最多 1 次）；单次坏事最大损失取 `WeekReport.EventGold` 的最小负值，除以**当周净利绝对值**（亏损周避免负比值误判达标）。输出全英文、仿 `ww_sim expected` 的列格式，附 6.5 目标与 `ok/low/high` 状态 | — |
 | A208 | 6.5、7.5 S10、附录 A.4 | 6.5 对照只给「配置键 + 调整方向」的文字建议，**不落盘任何数值改动**（铁律 1、A158/A196 双路径）。批量模拟玩家全选默认、全程只有开局 1 只狗，而 6.2 / A.4 的期望值模型是 4 只狗 + 排入新闻，两者口径不同，因此「周净利率 / 工资占营收」不达标属结构性差异，不能直接当作调参结论；A.4 的「×5 倍」「40%→55%–60%」属设计背景、0.3 也规定 S10 不用读附录，不据此实现 | — |
 | A209 | 7.5 S10、B-5 | S10 限定「只改 `config/` 和 `cmd/sim`」；新增汉字触发 `go generate ./...` 更新 `internal/res/font.bin`（B-5 必需的生成物，不改 `tools/bakefont` 代码）。`go run ./tools/build all` 的 10 步**不含 batch**，因此「batch 能跑完」由单独执行 `go run ./cmd/sim batch --runs 100` 验证并把输出贴给用户；`docs/spec.md` 3.12 补 4 行与计数订正，避免规格与配置不一致 | — |
+
+## S10-B 规格变更（A210 起，v2.5：逐位面试 / 指派可视化 / 口碑经济）
+
+> 来源：用户 4 张真机截图 + 一段玩法设想。**本轮只把总结写进 md，尚未实现**；下列是"建议口径"，
+> 标「待确认」的必须在回复"开始"前拍板。规格集中在 `docs/spec.md` 3.8.2。
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A210 | 0.4、7.4/7.5、A158/A196 | 新增 **S10-B（在 S10 之后）**，v2.5 规格变更。沿用双路径范式：core 默认路径（验收、`tests/fixtures/excel_8w.json` 对账、`RunExpected`、`AdvanceDay`、批量模拟、B-3）算法、数值与 RNG 顺序逐位不变；小费 / 声望 / 商店 / 剩余次数只在正式玩家流程或新 `Action` 支路生效。`tests/acceptance`、`tests/fixtures`、`xlsx/` 零改动，25/25 仍通过 | `balance.live*` 系列 |
+| A211 | 3.8.2（1）、A199/A200 | T-0 改「一位一位来面试」：候选仍由 `ActT0Start` 一次性确定性生成（`t0CandidateCount` 不变、`CreateGame` 不变），弹窗一次只显示第 k 位的**属性词条**（名字 / 品种 / 表面性格 / 星级 / 期望周薪 / 擅长饮品），玩家选「录用 / 下一位 / 都不录用」，逐位消费后收敛 `t0Done`。候选游标是 UI 状态还是 GameState 字段**待确认**（进状态更利于读档恢复，但改存档形状） | `balance.t0CandidateCount`、`lines.ui.t0.*` |
+| A212 | 3.8.2（1）、A172/A189/A201 | 用户允许「调整排版」：只改 `hits.go` 内部的订单按钮矩形（建议 2×2，每个 74×14，可放 5 汉字），把文案换回完整词组；**5.2 的 8 个 `regions`、`palette`、`minHit/hitPad` 与 `TestRegionsMatchSpec52` 全不动**。`flow.go` 的「这一单 15」需避让第二排。`fits_test` 的 `[4]string` 与同排不重叠检查要按新排版调整 | `lines.ui.order.*` |
+| A213 | 3.8.2（1）、A197、A178 | 「今日剩余制作次数」= `DailyCups(d,c) − 今天已被玩家指派的杯数`。建议**新增正式流程支路的计数字段**（不写进 `Dog`，避免 #22/#24 全档案比对），`canServe` 只在开关开启时校验并给 `err.*` 原因；`runBusiness` 的局部 `served[]` / `cupCaps` 不变。员工详情去掉人效比，加剩余次数与「擅长饮品」（**待确认**：按 `Stars` 最高且会做的饮品，还是列出全部会做饮品与星级？） | `balance.dailyCupsByStar`、`lines.ui.dog.*` |
+| A214 | 3.8.2（2）、A161/A165/A178 | `ActServe` 后弹**反馈弹窗**（很好喝 / 一般 / 难喝）替代订单卡静态一行；档位由 `seed/day/orderIndex` 确定性哈希 + `guests.json` 概率配置抽取，不消耗 `rng()`。**一杯收入 = 基础价 + 小费**（小费归老板）：基础价沿用 `售价[d] × priceMul(dog,d)`，小费按档位 × 客人类型配置（挑剔客 + 低星级可为 0 或负评）。记账沿用 A161 差额覆盖 `Today.Revenue / Gold / Timeline[i]`；**待确认**：小费是否单独成 `Sale.Tip` / 账本行、是否进 `Dog.Week.*`（进则改 A178 与 `serve_test.go`） | `guests.json` 新增档位 / 小费键、`lines.guest.feedback.*` |
+| A215 | 3.8.2（2）（3）、A204/A206 | 「**配50%**」原文含义不明：建议理解为「很好喝且满意时按 **50% 概率**触发次日好评事件」，概率写进 `guests.json` / `balance` 配置，并在反馈文本里显示**可预测**的提示（如「客人说要推荐给朋友」）。好评 / 差评走 `Newspaper` 追加或 `Pending` 挂起，**不进 `pickEvent` 权重池、不消耗 `rng()`**，保住 A204 的 20 条事件计数与 A206 的随机序列耦合。**待用户确认含义** | 新 `balance.goodReviewChance` 等 |
+| A216 | 3.8.2（3）、A196、1.3 | 新增**声望**状态（初值 / 上下限 / 好评差评增减 / 衰减全进配置）；难喝 + 挑剔客 → 投诉 + 次日差评 → 声望下降 → **次日客人变少**。实现只用现有 `Effect{Type:"trafficMul", Days:1}` 的一天期乘数表达，不改 `expectedTraffic` 与默认客流公式；声望字段在 `CreateGame` / `AdvanceDay` 恒为零值，Clone/ToJSON 深拷贝，`version` 仍 3、旧存档缺字段按零值读入。声望初值与乘数**待确认** | `balance.reputation*` |
+| A217 | 3.8.2（4）、3.8、铁律 1 | 狗狗「老王」特殊商店：新 `Visitor.Kind` + 新 `ActionType`，只在正式流程触发（`AdvanceDay` 全选 default 不碰到）。商品建议「宣传」（一次性扣金币，次日且仅次日大客流乘数，第三日恢复，用 `Effect.DaysLeft=1`）与「扩展服务员上限」（只在正式流程支路放宽显示 / 判定，core `staffCap=5` 不变式、3.8「编制固定 5」、#21–#25 全不动）。**入口时机（早晨访客 / 打烊后 / 按钮）、商品清单与价格待确认** | `balance.shop*` 或新 `config/shop.json` |
+| A218 | 6.3、7.5 S10-B、B-5/B-7 | S10-B 要动 `internal/core` / `internal/app` / `internal/app/screens`（S10 提示词的「只改 config/ 和 cmd/sim」不适用于本阶段）；新汉字触发 `go generate`（B-5），core 内不得出现 0/1/-1 之外的数字字面量（铁律 3）、app/render/cmd 不得有非 ASCII 字面量（铁律 8）。门禁：25/25、`checkrules`、`build all`（B-1～B-8）、M-5 仍全部为"是"、19 张截图重生成 | — |
+
+## S10-B 实施（A219 起，v2.5 口碑经济）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A219 | 3.8.2、A196/A210 | 口碑开关沿用 `live*` 模式：`balance.reputationEnabled=false` 是 core 默认路径，`app.Init` 用 `liveReputationEnabled=true` 覆盖，只影响正式玩家流程。`GameState` 新增 `Reputation / PendingReview / ExtraStaff`（标量，Clone 自动带），`CreateGame` 设 `Reputation = reputationInit`；默认路径不发 `ActServe` / `ActShopBuy`，三者恒为初值或零值，`version` 仍 3、旧存档缺字段按零值 | `balance.reputationEnabled`、`liveReputationEnabled`、`reputationInit` |
+| A220 | 3.8.2（1）、A211 | T-0 候选仍由 `ActT0Start` 一次性确定性生成（`t0CandidateCount=3`、`CreateGame` 与 RNG 消耗不变），弹窗一次只显示第 `t0Index` 位：进度 / 名字·品种·表面性格 / 星级·周薪 / 最多 3 行饮品星级 / 吸引力 / 提示，共 ≤9 行；按钮「录用 / 下一位 / 都不录用」。`t0Index` 是 **UI 状态、不进存档**，读档回到第一位重看（A211 的取舍） | `lines.ui.t0.*` |
+| A221 | 3.8.2（1）、A212 | `SpeedRects` 改 2×2（`w=(actions.W-12)/2=74`），4 个文案换回完整词组「指定员工 / 一键自动 / 下一单 / 打烊」（48px ≤ 70px 可用宽）；当单金额从 `actions` 底部改画到订单卡第 5 行以避让第二排。**5.2 的 8 个 regions、palette、minHit/hitPad 与 `TestRegionsMatchSpec52` 全不动** | `lines.ui.order.*` |
+| A222 | 3.8.2（1）、A213 | 「今日剩余制作次数」不新增状态字段：由 `LiveCupsUsed`（遍历 `Timeline` 数 `Assigned && DogID`）与 `LiveCupsLeft = DailyCups − Used` 派生；`canServe` 只在 `DailyCupsEnabled` 开启时校验并给 `err.no_cups`，关闭时完全不校验（core 默认路径与 `serve_test.go` 不变）。选狗弹窗列出**全部**狗、可否点击由 `CanDo` 决定，置灰显示原因；员工详情去掉人效比、加剩余次数与「擅长 X N星」（按 `Stars` 最高且会做的饮品） | `balance.dailyCupsByStar`、`lines.err.no_cups`、`ui.dog.*` |
+| A223 | 3.8.2（2）、A214 | `ActServe` 后弹 `popReview`：「很好喝 / 一般 / 难喝」档位（按 `PayMul` 相对 1 判定）+ `guest.feedback.*` 文本 + 小费 + 当单金额 + 可预测提示，点「知道了」关闭；`applyAction` 已把游标 +1，弹窗显示的是 `reviewOrder` 那一单。**小费 = 当单售价 − 基础价**（`basePrice = round(售价 × priceMul)`），记为 `Sale.Tip`，沿用 A161 差额覆盖 `Today.Revenue/Gold/Timeline[i]`，不单独进 `Dog.Week.*`（A178 保持）；`payMulByStar` 公式与 `serve_test.go` 断言不变 | `guests.json`、`lines.ui.review.*` |
+| A224 | 3.8.2（3）、A215/A216 | 「配50%」按 **50% 好评概率**实现（`goodReviewChance=0.5`），用 `seed/day/orderIndex` 固定整数哈希判定、不消耗 `rng()`；很好喝涨声望并预告好评，难喝 + 挑剔客掉声望、记差评并追加 `Effect{trafficMul, Days:1, StartsDay=明天}` 使次日客人变少。次日 `morning` 在 `buildNewspaper` 后追加 `EVT_GOOD_REVIEW` / `EVT_BAD_REVIEW` 晨报（app 层 `newsTitle` 映射标题），**不进 `pickEvent` 权重池**，保住 A204 的 20 条计数与 A206 的 RNG 耦合 | `balance.goodReviewChance`、`reputation*`、`reputationTrafficMul` |
+| A225 | 3.8.2（4）、A217 | 老王商店**不新增 Visitor.Kind**（避免进默认访客队列），从设置弹窗的「联系老王」进入 `popShop`；购买发新 `ActShopBuy{shopItem}`，`CanDo` 校验 `ReputationEnabled` / 商品 / 金币（按钮置灰来自 CanDo）。宣传：一次性扣金币 + `Effect{trafficMul, Value=shopPromoMul, DaysLeft=shopPromoDays=1, StartsDay=明天}`，次日大客流、第三日恢复；扩编：`ExtraStaff++`，`staffFull` 改为 `len(Dogs) >= staffCap + ExtraStaff`（默认 0 → 不变式、#21–#25 不动） | `balance.shop*` |
+| A226 | 3.8.2、6.3 | 新增 `internal/core/review.go`（口碑与商店）、`review_test.go`、`internal/app/s10b_test.go`、`TestConfigS10bDefaults`；`core/config.go` 的 Balance 新键与 `balance.json` 一一对应，避免 `DisallowUnknownFields` 报错。19 张截图重生成；`go run ./tools/build all` 10 步全绿（B-1～B-8，包体 1.10 MB / 3.5 MB）、`checkwasm smoke` 逐字节一致 | — |
+
+## S10-B 澄清修订（A227 起，「配50%」与扩编阶梯）
+
+> 用户澄清：「配50%」不是好评概率，而是**咖啡师技能匹配度决定的搞砸概率**；
+> 咖啡好喝程度定义成 0~100 分数并分 5 档；老王改成按钮；扩编有明确的 4→8 阶梯价格。
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A227 | 3.8.2（2）、A215 | 咖啡好喝程度 = 0~100 分数。基础分按**该狗对点单饮品的星级**取 `coffeeScoreByStar=[62,78,92]`；用 `seed/day/orderIndex/dogID` 的固定整数哈希抽一次随机值（不消耗 `rng()`），若 `< coffeeRuinChanceByStar[star-1]=[0.5,0.25,0.08]` 则扣 `coffeeRuinPenalty=45`（搞砸），否则只在 `±coffeeJitter/2=±6` 内浮动；最后夹到 0~100。**擅长拿铁的狗做冰美式搞砸概率高、做拿铁低很多**由星级自然表达；哈希盐写成 const（B-7） | `balance.coffeeScoreByStar`、`coffeeRuinChanceByStar`、`coffeeRuinPenalty`、`coffeeJitter` |
+| A228 | 3.8.2（2）（3）、A223/A224 | 分数按阈值分 5 档：`[90,100] 完美 / [75,90) 好喝 / [50,75) 普通 / [30,50) 差劲 / [0,30) 糟糕`（`coffeePerfectMin/GoodMin/NormalMin/BadMin`）。售价乘 `coffeeTipByGrade=[1.35,1.15,1.0,0.75,0.0]`，因此完美 / 好喝多给小费、差劲少给、**糟糕全额退款**；`Sale.CoffeeScore/CoffeeGrade` 记录结果，反馈弹窗显示档位 / 分数 / 小费 / 金额，反馈文本用 `coffee.*` 五档键。完美或好喝按 `goodReviewChance` 预告次日好评并涨声望；差劲 + 挑剔客或糟糕档触发差评、掉声望、次日客流惩罚 | `balance.coffee*Min`、`coffeeTipByGrade`、`goodReviewChance`、`lines.coffee.*` |
+| A229 | 3.8.2（4）、A217 | 老王**就是按钮**：设置弹窗里的「联系老王」打开 `popShop`，不做上门访客、不新增 `Visitor.Kind`（避免进 `AdvanceDay` 默认访客队列）。商店常驻可进，不做"声望低才出现"的条件 | `lines.ui.settings.shop` |
+| A230 | 3.8.2（4）、A217、3.8 | 扩编阶梯：正式流程上限从 **4** 起，`shopStaffPrices=[500,1000,2000,5000]`，依次 4→5→6→7→8（满级 8）。`GameState.StaffCapLive` 记录当前上限（`CreateGame` 设 `shopStaffCapStart=4`），`staffFull` 只在 `ReputationEnabled` 且 `StaffCapLive>0` 时用它，默认路径仍 `staffCap=5`（#21–#25 不变式不动）；`ShopStaffPrice` 导出给商店弹窗显示当前档位价格，满级返回 0、按钮由 `CanDo` 置灰。员工列表标题同步显示 `StaffCapLive`。旧 `ExtraStaff` 字段保留兼容但不再使用 | `balance.shopStaffCapStart`、`shopStaffPrices` |
+| A231 | 3.6.1、A158/A196 | 新评分体系**只在 `ReputationEnabled=true`（正式流程）时生效**：`applyServe` 走 `coffeeScore → coffeeGrade → coffeeTipMul → applyCoffeeReview`；关闭时完全走原 `payMulByStar` 公式与 `guest.feedback.*` 键，因此 `serve_test.go` 的价格断言、默认路径的 `AdvanceDay` / 验收 / B-3 全部逐位不变，`Sale` 新字段在默认路径为零值 | `balance.reputationEnabled` |
+| A232 | 6.3、7.5 S10-B | 重写 `review.go` / `review_test.go`（`TestCoffeeScoreAndGrade`、`TestShopBuyPromoAndStaffLadder` 等），`TestConfigS10bDefaults` 补咖啡数组与阶梯价格断言，弹窗测试补「好喝程度」与「扩编 4→5」。新汉字触发 `go generate`（796 字形）；`go run ./tools/build all` 10 步全绿、M-5 逐条仍为"是"、19 张截图重生成 | — |
+
+## S10-B 澄清修订二（A233 起，T-0 可读性与翻页）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A233 | 3.8.2（1）、A220 | `ui.t0.stats` 去掉 6 位星级数字串（`starText`），改为只显示「期望周薪 {w}」；会做的饮品逐行显示「意式浓缩 1 星 / 美式 1 星 / …」（最多 3 行）。**员工详情技能页与名片夹同步**把星级数字串改成同样的饮品列表。`Sale` 不涉及；`starText` 仅剩名片夹旧用法已替换，函数保留未删 | `lines.ui.t0.stats`、`ui.t0.drink`、`ui.t0.hired` |
+| A234 | 3.8.2（1）、A220、A199 | T-0 改为**可连续录用多位**：`applyT0Hire` 只把该候选从 `T0Candidates` 移除（继续 `joinDog`、当天上班），只有候选清空才 `T0Done=true`；`ActT0Skip`（「完成」按钮）清空剩余并 `T0Done=true`。弹窗按钮改为「录用 / 上一位 / 下一位 / 完成」四个（`PopupButtonRects(l,4)` 每按钮 54px，文案均 ≤3 字），`t0.prev`/`t0.next` 边界不越界、不循环；弹窗显示「已录用 {n} 只」（`len(Dogs)-1`，开局 1 只）。录用后弹窗保持打开，全部录完自动回到开业须知 | `lines.ui.t0.*` |
+| A235 | 6.3、7.5 S10-B | 更新 `core/s8b_test.go`（连续录完 3 位）、`app/s8b_test.go`（翻页、已录用计数、不再出现星级数字串）；`clickHitByID` 的自动跳过名单补 `t0.prev`。`go generate`（796 字形）、`go test ./...` 全绿、`checkrules` OK、`go run ./tools/build all` 10 步全绿、19 张截图重生成 | — |
+
+## S10-B 澄清修订三（A236 起，咖啡保底与员工疲劳）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A236 | 3.8.2（2）、A227 | 用户要求咖啡分数按星级保底：`coffeeScoreFloorByStar=[55,60,65,70,80]`（1★ 55、2★ 60、3★ 65、4★ 70、5★ 80）。`coffeeScore` 算出分数后按该狗对点单饮品的星级取保底（下标 `min(star-1, len-1)`，`maxStar=3` 时用前 3 项），再夹 0..100。**副作用**：保底 55 起，差劲 / 糟糕档（30–50 / 0–30）不再出现，差评与退款链在默认配置下不触发；若要恢复差评链，把保底调低或调高 `coffeeBadMin` 即可（只建议，不改用户给定值） | `balance.coffeeScoreFloorByStar` |
+| A237 | 3.8.2（5）、A196 | **疲劳值**：`Dog.Fatigue int32`（0..`fatigueMax`=100）；`balance.fatigueEnabled=false` 为 core 默认路径、`liveFatigueEnabled=true` 由 `app.Init` 覆盖；每天早晨 `tickFatigue`：`OnShift && !OnLeave` → `+fatiguePerDay(30)` 封顶、否则 `−fatigueRest(60)` 下限 0；`Fatigue ≥ fatigueWarn(80)` 时 `serveTime × fatigueSlowMul(1.25)`。默认路径 Fatigue 恒 0，`AdvanceDay` / 验收 / B-3 逐位不变 | `balance.fatigue*`、`liveFatigueEnabled` |
+| A238 | 3.8.2（5）、3.2/4.2、5.3 | **打烊后休息安排**：进入打烊画面时弹 `popRest`（标题「安排明天休息」+ 提示 + 每只狗一行「名字 疲劳 N · 明天上班/明天休息」），点 `rest:i` 发 `ActSetShift`（`phaseAllows` 的 evening 放开 setShift），确认按钮 `popup.ok`；读档到 evening 不重弹。**员工列表右侧的 6 格技能星级改为 5 格疲劳值**（`fatigueRow`：每格 20 点，≥80 标红，空 Gray、满 Mint）；**员工行去掉 `staff:` 命中**（不再能点「上班」随意切休息，只保留点头像 `dog:` 看详情）；`starRow` 仍用于简历小卡/名片等其它画面 | `lines.ui.rest.*` |
+| A239 | 6.3、7.5 S10-B | 新增 `core/s10c_test.go`（保底分、疲劳 tick 与 slowdown、evening 的 setShift）与 `app/s10c_test.go`（休息弹窗、员工行无 staff 命中且显示疲劳）；`core/actions_test.go` 阶段表补 evening 的 `ActSetShift`；`clickHitByID` 增加 `popRest` 自动确认；`TestConfigS10bDefaults` 补保底分与疲劳断言。`go generate`（798 字形）、`go test ./...`、`checkrules`、`build all`、19 张截图 | — |
+
+## S10-B 澄清修订四（A240 起，选狗弹窗表格）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A240 | 3.8.2（1）、5.3、A213 | 选狗弹窗 `popPickOrder` 由单行文本改为**列对齐表格**：`screens.Popup` 新增 `Table *PopupTable{Head, Widths, Rows, Disabled}`，`drawFlowPopup` 有表格时跳过 Rows 循环、调用 `drawPopupTable`（表头灰、数据行 Cream 或置灰 Gray、单元格列内居中、最多 7 行数据）；命中区换成 `PopupTableRowRects`（表头占第 0 行，数据从第 1 行起）。列头 = `ui.pickdog.colName`(「员工」) + 6 款饮品**两字简称**（`drink.short.*`：浓缩 / 美式 / 拿铁 / 卡布 / 摩卡 / 冷萃）+ `ui.pickdog.colLeft`(「余」)；数据 = 名字 + 每饮品星级（0 显示 `-`）+ 今日剩余杯数；行宽按字体 `Measure` 算，总宽 ≤ 弹窗内宽 228px，置灰原因不再塞进行内（避免截断），改为底部 Hint「灰显=不能指派；横排是饮品星级」。`popPickDog`（事件 needDog 选狗）仍用原文本列表 | `lines.drink.short.*`、`lines.ui.pickdog.colName/colLeft/hint` |
+| A241 | 6.3、7.5 S10-B | 测试：`popupText()` 兼拼 `Popup.Table` 的表头/行文本；`TestPickOrderAndDogDetailShowAttributes` 改断言表格（列头含 4 个饮品简称与「余」「员工」，8 列、行数 = `pickIDs`、每行首尾非空）。新增汉字触发 `go generate`（801 字形）；`go test ./...`、`checkrules`、`build all`、19 张截图 | — |
+
+## S10-B 澄清修订五（A242 起，面试简历小卡可读化）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A242 | 3.8.2（1）、5.3、A233 | 面试者简历小卡（`resumeCard` 96×110）里「会做的饮品」6 格数字格改成**可读行**：`ViewResume.Skills []string` 由 `resumeSkills` 预格式化（「意式浓缩 1 星 / 拿铁 2 星」，`ui.t0.drink` 键，最多 3 行），`drawFlowResume` 用 `render.Outline` 深色绘制；未填 `Skills` 时回退到旧的 `starRow`（静态/测试兼容）。仍显示品种、性格与期望周薪；`resumeSkills` 用 `d.Drinks` 顺序、不改变 `Dog` 结构 | `lines.ui.t0.drink` |
+
+## S10-B 澄清修订六（A243 起，账本分页与好评晨报可见性）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A243 | 3.8.2（3）（4）、5.3 | 用户截图：账本弹窗第 1 页「阿福 2 杯 营收 43」与页码提示「翻页 1/2」重叠。根因：页 0 有 7 行汇总 + `scale=2` 净利（占 2 行）+ 每只狗行 + 备注，超出弹窗安全行数（有 Hint 时最多 8 行；行 8 的 y=177 起与 `r.Y+r.H-36=189` 的 Hint 重叠）。改为**账本 3 页**：页 0 = 汇总 7 行 + 净利；页 1 = 每只狗（最多 6 只）+ 备注（最多 2 条），空则显示 `ui.ledger.nodogs`；页 2 = 周报 7 行 + 榜首 1 行（`ui.week.top`，去掉原 board/rank 标题与多行排行）。`ledgerPages(g)` 决定页数（周结算次日才有第 3 页），`widgets.go` 的 `popup.page` 用它循环。 | `lines.ui.ledger.nodogs`、`ui.week.top` |
+| A244 | 4.2、5.3、A215 | 翻页按钮原来把 `ui.popup.page`（「翻页 {n}/{m}」）当固定文本传给 `f.line`，导致按钮显示 `翻页 {n}/{m}`；新增 `ui.popup.pageKey`（「翻页」）给按钮用，页码仍由 `p.Hint` 显示。**好评 / 差评晨报插到 `Newspaper` 最前**（`resolveReviewNews` 用 `append([]NewsItem{item}, s.Newspaper...)`），因为「今日事项」栏与 `popNews` 弹窗都只显示前 3 条，原先追加在末尾会被挤出可见区——这是用户「没看到好评事件」的直接原因；另一个原因是只有逐单 `ActServe` 且档位为完美/好喝时才有 50% 概率，1★ 保底 55 分属普通档不触发（A236） | `lines.ui.popup.pageKey` |
+| A245 | 6.3、7.5 S10-B | 新增 `app/s10d_test.go`（账本每页 ≤8 行且每狗行不挤汇总页、翻页按钮无 `{n}`、`ledgerPages` 2/3 页、好评插晨报最前且「今日事项」第一条是好评）；`go generate`、`go test ./...`（验收 25/25）、`checkrules`、`build all`、19 张截图 | — |
+
+## S10-B 澄清修订七（A246 起，简历卡加高与当前饮品优先）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A246 | 3.8.2（1）、5.2、A240/A242 | 用户要求「扩大简历卡片」并「优先展示当前客人要的饮品技能」。`ui.regions.resumeCard` 由 `[220,30,96,110]` 加高到 `[220,30,96,130]`（4 行技能不再被截），`drawFlowResume` 改为按卡片高度动态算可显示行数（`(p.Y+p.H-16-y)/LineHeight` = 4 行），`TestRegionsMatchSpec52`、`TestConfigUI` 与 spec 5.2 布局图同步。**当前订单饮品优先**：新增 `currentDrink()`（营业阶段当前订单的饮品）；`resumeSkills(d, pref)` 把该饮品技能行排第一、其余按 `Drinks` 原顺序；选狗表格 `buildPickOrderTable` 的列头与数据也把该饮品放第一列（其余按 `AllDrinks`）。面试时没有当前订单 → 顺序不变。新增 `TestResumeSkillsPreferOrderDrink`、`TestPickOrderTableColumnPriority` | `ui.regions.resumeCard` |

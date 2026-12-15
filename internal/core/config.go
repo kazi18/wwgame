@@ -143,6 +143,42 @@ type Balance struct {
 	NameMaxLen      int32 `json:"nameMaxLen"`
 	NameSuffixStart int32 `json:"nameSuffixStart"` // 名字池用完时追加的序号从几开始（A11、A71）
 
+	// v2.5 / S10-B：声望、好评与老王商店（A214–A217）。默认由 liveReputationEnabled 关闭，
+	// app.Init 覆盖正式流程；core 默认路径恒不触发，验收 / 对账逐位不变。
+	ReputationEnabled      bool      `json:"reputationEnabled"`     // core 默认路径关闭（A196/A216）
+	LiveReputationEnabled  bool      `json:"liveReputationEnabled"` // 正式流程由 app.Init 覆盖上来
+	ReputationInit         int32     `json:"reputationInit"`
+	ReputationMin          int32     `json:"reputationMin"`
+	ReputationMax          int32     `json:"reputationMax"`
+	ReputationGood         int32     `json:"reputationGood"`
+	ReputationBad          int32     `json:"reputationBad"`
+	ReputationLow          int32     `json:"reputationLow"`
+	ReputationTrafficMul   float64   `json:"reputationTrafficMul"`
+	GoodReviewChance       float64   `json:"goodReviewChance"`
+	ShopPromoPrice         float64   `json:"shopPromoPrice"`
+	ShopPromoMul           float64   `json:"shopPromoMul"`
+	ShopPromoDays          int32     `json:"shopPromoDays"`
+	ShopStaffCapStart      int32     `json:"shopStaffCapStart"`
+	ShopStaffPrices        []float64 `json:"shopStaffPrices"` // 4→5→6→7→8 的阶梯价格（v2.5）
+	CoffeeScoreByStar      []float64 `json:"coffeeScoreByStar"`
+	CoffeeRuinChanceByStar []float64 `json:"coffeeRuinChanceByStar"`
+	CoffeeRuinPenalty      float64   `json:"coffeeRuinPenalty"`
+	CoffeeJitter           float64   `json:"coffeeJitter"`
+	CoffeePerfectMin       float64   `json:"coffeePerfectMin"`
+	CoffeeGoodMin          float64   `json:"coffeeGoodMin"`
+	CoffeeNormalMin        float64   `json:"coffeeNormalMin"`
+	CoffeeBadMin           float64   `json:"coffeeBadMin"`
+	CoffeeTipByGrade       []float64 `json:"coffeeTipByGrade"`
+	CoffeeScoreFloorByStar []float64 `json:"coffeeScoreFloorByStar"` // 按星级保底分（A236）
+	// v2.5 / S10-B（A237）：疲劳值。core 默认路径关闭，app.Init 用 live* 覆盖。
+	FatigueEnabled     bool    `json:"fatigueEnabled"`
+	LiveFatigueEnabled bool    `json:"liveFatigueEnabled"`
+	FatiguePerDay      int32   `json:"fatiguePerDay"`
+	FatigueRest        int32   `json:"fatigueRest"`
+	FatigueMax         int32   `json:"fatigueMax"`
+	FatigueWarn        int32   `json:"fatigueWarn"`
+	FatigueSlowMul     float64 `json:"fatigueSlowMul"`
+
 	DrinkGroups map[string][]Drink `json:"drinkGroups"` // hot / milk（只按键查找）
 	BreedGroups map[string][]Breed `json:"breedGroups"` // small
 }

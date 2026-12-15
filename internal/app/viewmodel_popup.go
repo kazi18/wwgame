@@ -69,25 +69,48 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 	kv := func(key string, m map[string]string) string { return f.fmtKey(key, m) }
 
 	switch f.popup {
-	case popT0: // v2.4 / S8-b：3 只应聘狗，可看基础属性与周薪并点行选聘
+	case popT0: // v2.5 / S10-B：一位一位来面试，看完整属性词条再选（A211）
 		p.Title = f.line("ui.t0.title")
-		add(f.line("ui.t0.hint"), render.Gray, 1)
-		rects := screens.PopupRowRects(l, 1+len(g.T0Candidates)*2)
-		for i := range g.T0Candidates {
-			d := &g.T0Candidates[i]
+		if f.t0Index >= len(g.T0Candidates) {
+			f.t0Index = 0
+		}
+		if f.t0Index < len(g.T0Candidates) {
+			d := &g.T0Candidates[f.t0Index]
+			add(kv("ui.t0.progress", map[string]string{
+				"n": itoa(f.t0Index + 1), "m": itoa(len(g.T0Candidates)),
+			}), render.Gold, 1)
 			add(kv("ui.t0.candidate", map[string]string{
 				"n": d.Name, "b": f.line(breedKey(d.Breed)), "t": f.line(shownKey(d.Shown)),
 			}), render.Milk, 1)
+			// 用可读的饮品列表代替 6 位星级数字串（A233）；这里只显示周薪。
 			add(kv("ui.t0.stats", map[string]string{
-				"s": starText(d), "w": money(core.T0Wage(g, d.ID, &st.cfg)),
+				"w": money(core.T0Wage(g, d.ID, &st.cfg)),
 			}), render.Cream, 1)
-			if idx := 1 + i*2; idx < len(rects) {
-				r := rects[idx]
-				r.H *= 2
-				b.hidden("t0:"+itoa(i), r, core.Action{})
+			for i := range d.Drinks {
+				if i >= 3 { // 弹窗最多 9 行（A200）
+					break
+				}
+				add(kv("ui.t0.drink", map[string]string{
+					"n": f.drinkName(d.Drinks[i]),
+					"s": itoa(int(d.Stars[core.DrinkIndex(d.Drinks[i])])),
+				}), render.Latte, 1)
 			}
+			add(kv("ui.t0.attr", map[string]string{
+				"n": money(core.T0Attr(g, d.ID, &st.cfg)),
+			}), render.Gray, 1)
+			add(kv("ui.t0.hired", map[string]string{
+				"n": itoa(len(g.Dogs) - 1),
+			}), render.Mint, 1)
+			add(f.line("ui.t0.hint"), render.Gray, 1)
 		}
-		popupButtons(f, b, l, [][2]string{{"t0.skip", "ui.t0.skip"}}, nil)
+		t0Act := core.Action{}
+		if f.t0Index < len(g.T0Candidates) {
+			t0Act = core.Action{Type: core.ActT0Hire, DogID: g.T0Candidates[f.t0Index].ID}
+		}
+		popupButtons(f, b, l, [][2]string{
+			{"t0.hire", "ui.t0.hire"}, {"t0.prev", "ui.t0.prev"},
+			{"t0.next", "ui.t0.next"}, {"t0.skip", "ui.t0.skip"},
+		}, []core.Action{t0Act, {}, {}, {}})
 
 	case popIntro:
 		p.Title = f.line("ui.intro.title")
@@ -95,8 +118,14 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
 
 	case popLedger:
+		// v2.5（A243）：账本改 3 页，每页 ≤ 8 行（含 scale=2 的净利），避免与底部提示 / 按钮重叠。
 		p.Title = f.line("ui.ledger.title")
-		if f.page == 0 {
+		pages := ledgerPages(g)
+		if f.page >= pages {
+			f.page = 0
+		}
+		switch f.page {
+		case 0:
 			d := &g.Yesterday
 			add(kv("ui.ledger.customers", map[string]string{"n": itoa(int(d.Customers))}), render.Cream, 1)
 			add(kv("ui.ledger.lost", map[string]string{"a": itoa(int(d.LostNoSkill)), "b": itoa(int(d.LostBusy))}), render.Gray, 1)
@@ -107,16 +136,25 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			add(kv("ui.ledger.gold", map[string]string{"n": money(g.Gold)}), render.Cream, 1)
 			net := d.Revenue - d.Cost + d.EventGold - d.Wages // 4.1 注释的展示公式（A147）
 			add(kv("ui.ledger.net", map[string]string{"n": money(net)}), render.Gold, 2)
-			for _, pd := range d.PerDog {
-				name := dogName(g, pd.DogID)
+		case 1:
+			for i, pd := range g.Yesterday.PerDog {
+				if i >= 6 {
+					break
+				}
 				add(kv("ui.ledger.perDog", map[string]string{
-					"name": name, "a": itoa(int(pd.Cups)), "b": money(pd.Revenue),
+					"name": dogName(g, pd.DogID), "a": itoa(int(pd.Cups)), "b": money(pd.Revenue),
 				}), render.Latte, 1)
 			}
-			for _, key := range d.Notes {
+			for i, key := range g.Yesterday.Notes {
+				if i >= 2 {
+					break
+				}
 				add(f.line(key), render.Gray, 1)
 			}
-		} else {
+			if len(g.Yesterday.PerDog) == 0 && len(g.Yesterday.Notes) == 0 {
+				add(f.line("ui.ledger.nodogs"), render.Gray, 1)
+			}
+		default:
 			week := lastWeek(g)
 			add(kv("ui.week.title", map[string]string{"n": itoa(int(week.Week))}), render.Milk, 1)
 			add(kv("ui.week.revenue", map[string]string{"n": money(week.Revenue)}), render.Cream, 1)
@@ -125,49 +163,18 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			add(kv("ui.week.event", map[string]string{"n": money(week.EventGold)}), render.Tomato, 1)
 			add(kv("ui.week.net", map[string]string{"n": money(week.Net)}), render.Gold, 1)
 			add(kv("ui.week.gold", map[string]string{"n": money(week.GoldEnd)}), render.Cream, 1)
-			add(f.line("ui.week.board"), render.Milk, 1)
-			for i, dd := range f.derived.Dogs {
-				if i >= len(g.Dogs) || i >= 2 {
-					break
-				}
-				col := render.Cream
-				if dd.EfficiencyLow {
-					col = render.Tomato
-				}
-				add(kv("ui.week.row", map[string]string{
-					"name": g.Dogs[i].Name, "a": itoa(int(g.Dogs[i].Week.Served)), "b": money(dd.WeekRevenue),
-				}), col, 1)
-			}
-			add(f.line("ui.week.rank"), render.Milk, 1)
-			rank := append([]core.DogWeek(nil), week.PerDog...)
-			slices.SortStableFunc(rank, func(a, b core.DogWeek) int {
-				if a.Board > b.Board {
-					return -1
-				}
-				if a.Board < b.Board {
-					return 1
-				}
-				if a.DogID < b.DogID {
-					return -1
-				}
-				return 1
-			})
-			for i, dw := range rank {
-				if i >= 2 {
-					break
-				}
-				add(kv("ui.week.row", map[string]string{
-					"name": dogName(g, dw.DogID), "a": itoa(i + 1), "b": money(dw.Board),
+			if top := topWeekDog(week); top != nil {
+				add(kv("ui.week.top", map[string]string{
+					"name": dogName(g, top.DogID), "b": money(top.Board),
 				}), render.Latte, 1)
 			}
 		}
-		hasSecond := len(g.History) > 0 && g.Yesterday.Wages > 0
 		p.Hint = kv("ui.popup.page", map[string]string{
-			"n": itoa(f.page + 1), "m": itoa(2),
+			"n": itoa(f.page + 1), "m": itoa(pages),
 		})
-		if hasSecond {
+		if pages > 1 {
 			popupButtons(f, b, l, [][2]string{
-				{"popup.page", "ui.popup.page"}, {"popup.ok", "ui.popup.ok"},
+				{"popup.page", "ui.popup.pageKey"}, {"popup.ok", "ui.popup.ok"},
 			}, nil)
 		} else {
 			popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
@@ -204,9 +211,66 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		add(f.line("ui.settings.grain")+" "+state, render.Cream, 1)
 		popupButtons(f, b, l, [][2]string{
 			{"popup.grain", "ui.settings.grain"},
+			{"settings.shop", "ui.settings.shop"},
 			{"popup.new", "ui.settings.new"},
 			{"popup.back", "ui.popup.back"},
 		}, nil)
+
+	case popRest: // v2.5（A237）：打烊后安排明天休息，点员工切换
+		p.Title = f.line("ui.rest.title")
+		p.Hint = f.line("ui.rest.hint")
+		rects := screens.PopupRowRects(l, len(g.Dogs))
+		for i := range g.Dogs {
+			d := &g.Dogs[i]
+			state := f.line("ui.rest.on")
+			if !d.OnShift {
+				state = f.line("ui.rest.off")
+			}
+			add(kv("ui.rest.row", map[string]string{
+				"n": d.Name, "f": itoa(int(d.Fatigue)), "s": state,
+			}), render.Cream, 1)
+			if i < len(rects) {
+				b.plain("rest:"+f.n(i), screens.HitRect(rects[i], l))
+			}
+		}
+		popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
+
+	case popReview: // v2.5 / S10-B：很好喝 / 一般 / 难喝 + 小费（A214）
+		p.Title = f.line("ui.review.title")
+		if f.reviewOrder >= 0 && f.reviewOrder < len(g.Today.Timeline) {
+			sale := &g.Today.Timeline[f.reviewOrder]
+			// S10-B / A227：0 完美 / 1 好喝 / 2 普通 / 3 差劲 / 4 糟糕
+			add(f.line(sale.FeedbackKey), render.Milk, 1)
+			add(kv("ui.review.score", map[string]string{"n": itoa(int(sale.CoffeeScore))}), render.Cream, 1)
+			add(kv("ui.review.tip", map[string]string{"n": money(sale.Tip)}), render.Gold, 1)
+			add(kv("ui.review.price", map[string]string{"n": money(sale.Price)}), render.Cream, 1)
+			if sale.CoffeeGrade <= 1 {
+				add(f.line("ui.review.goodHint"), render.Mint, 1)
+			} else if sale.CoffeeGrade >= 3 {
+				add(f.line("ui.review.badHint"), render.Tomato, 1)
+			}
+		}
+		popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
+
+	case popShop: // v2.5 / S10-B：老王特殊商店（A217）
+		p.Title = f.line("ui.shop.title")
+		bal := &st.cfg.Balance
+		add(kv("ui.shop.reputation", map[string]string{"n": itoa(int(g.Reputation))}), render.Gold, 1)
+		add(kv("ui.shop.promo", map[string]string{"n": money(bal.ShopPromoPrice)}), render.Cream, 1)
+		price := core.ShopStaffPrice(g, &st.cfg)
+		add(kv("ui.shop.staff", map[string]string{
+			"a": itoa(int(g.StaffCapLive)), "b": itoa(int(g.StaffCapLive) + 1),
+			"n": money(price),
+		}), render.Cream, 1)
+		add(f.line("ui.shop.hint"), render.Gray, 1)
+		popupButtons(f, b, l, [][2]string{
+			{"shop.buy:0", "ui.shop.promo"},
+			{"shop.buy:1", "ui.shop.staff"},
+			{"popup.back", "ui.popup.back"},
+		}, []core.Action{
+			{Type: core.ActShopBuy, ShopItem: 0},
+			{Type: core.ActShopBuy, ShopItem: 1}, {},
+		})
 
 	case popNewGame:
 		p.Title = f.line("ui.settings.new")
@@ -234,7 +298,19 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			}
 			add(kv("ui.cards.intent", map[string]string{"n": itoa(int(c.Intent))}), render.Gold, 1)
 			add(kv("ui.cards.kept", map[string]string{"n": itoa(int(c.KeptDay))}), render.Gray, 1)
-			add(f.line("ui.cards.skills")+" "+starText(&c.Dog), render.Latte, 1)
+			// A233：名片也用可读的饮品列表代替 6 位星级数字串。
+			add(f.line("ui.cards.skills"), render.Milk, 1)
+			shown := 0
+			for i := range c.Dog.Drinks {
+				if shown >= 3 {
+					break
+				}
+				di := core.DrinkIndex(c.Dog.Drinks[i])
+				add(kv("ui.t0.drink", map[string]string{
+					"n": f.drinkName(c.Dog.Drinks[i]), "s": itoa(int(c.Dog.Stars[di])),
+				}), render.Latte, 1)
+				shown++
+			}
 			p.Hint = kv("ui.popup.page", map[string]string{
 				"n": itoa(f.page + 1), "m": itoa(len(g.Cards)),
 			})
@@ -293,7 +369,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		}
 		_ = n
 		popupButtons(f, b, l, [][2]string{
-			{"popup.page", "ui.popup.page"}, {"popup.back", "ui.popup.back"},
+			{"popup.page", "ui.popup.pageKey"}, {"popup.back", "ui.popup.back"},
 		}, nil)
 
 	case popDog:
@@ -312,13 +388,11 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 				add(kv("ui.dog.loyalty", map[string]string{"n": itoa(int(d.Loyalty))}), render.Gold, 1)
 				add(kv("ui.dog.contract", map[string]string{"n": money(d.ContractWage)}), render.Cream, 1)
 				add(kv("ui.dog.expected", map[string]string{"n": money(dd.ExpectedWage)}), render.Cream, 1)
-				if dd.HasEfficiency {
-					col := render.Cream
-					if dd.EfficiencyLow {
-						col = render.Tomato
-					}
-					add(kv("ui.dog.eff", map[string]string{"n": money(dd.Efficiency)}), col, 1)
-				}
+				// S10-B：去掉人效比，改显示今日剩余制作次数与擅长饮品（A213）。
+				add(kv("ui.dog.todayCups", map[string]string{
+					"n": itoa(int(core.LiveCupsLeft(g, d.ID, &st.cfg))),
+				}), render.Mint, 1)
+				add(f.bestDrinkText(d), render.Gold, 1)
 				add(kv("ui.dog.complaints", map[string]string{"n": itoa(len(d.ComplaintsLog))}), render.Gray, 1)
 			} else {
 				add(kv("ui.dog.avgStar", map[string]string{"n": money(dd.AvgStar)}), render.Gold, 1)
@@ -332,7 +406,18 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 				}
 				add(kv("ui.dog.cups", map[string]string{"n": itoa(int(d.Week.Served))}), render.Cream, 1)
 				add(f.line("ui.resume.skills"), render.Milk, 1)
-				add(starText(d), render.Latte, 1)
+				// A233：用「意式浓缩 1 星」的列表代替 6 位星级数字串（最多 3 行）。
+				shown := 0
+				for i := range d.Drinks {
+					if shown >= 3 {
+						break
+					}
+					di := core.DrinkIndex(d.Drinks[i])
+					add(kv("ui.t0.drink", map[string]string{
+						"n": f.drinkName(d.Drinks[i]), "s": itoa(int(d.Stars[di])),
+					}), render.Latte, 1)
+					shown++
+				}
 			}
 		}
 		id := uint32(0)
@@ -368,19 +453,150 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		if len(f.pickIDs) == 0 {
 			add(f.line("ui.pickdog.empty"), render.Gray, 1)
 		}
-		for i, id := range f.pickIDs {
-			add(itoa(i+1)+" "+dogName(g, id), render.Cream, 1)
-		}
-		rects := screens.PopupRowRects(l, len(f.pickIDs))
-		for i, id := range f.pickIDs {
-			if i < len(rects) {
+		if f.popup == popPickOrder {
+			// v2.5（A240）：选狗用表格——表头是 6 款饮品简称 + 剩余杯数，
+			// 每行是一只狗的饮品星级与今日剩余制作次数；置灰行不可点。
+			p.Table = buildPickOrderTable(f, g, l)
+			p.Hint = f.line("ui.pickdog.hint")
+			rects := screens.PopupTableRowRects(l, len(f.pickIDs))
+			for i := range f.pickIDs {
+				if i >= len(rects) {
+					break
+				}
 				b.plain("popup.pick:"+f.n(i), screens.HitRect(rects[i], l))
+				if i < len(f.pickReasons) && f.pickReasons[i] != "" {
+					b.hits[len(b.hits)-1].Disabled = true
+					b.hits[len(b.hits)-1].Reason = f.pickReasons[i]
+				}
 			}
-			_ = id
+		} else {
+			rects := screens.PopupRowRects(l, len(f.pickIDs))
+			for i, id := range f.pickIDs {
+				col := render.Cream
+				line := itoa(i+1) + " " + dogName(g, id)
+				if i < len(f.pickReasons) && f.pickReasons[i] != "" {
+					col = render.Gray
+					line += " " + f.pickReasons[i]
+				}
+				add(line, col, 1)
+				if i < len(rects) {
+					b.plain("popup.pick:"+f.n(i), screens.HitRect(rects[i], l))
+					if i < len(f.pickReasons) && f.pickReasons[i] != "" {
+						b.hits[len(b.hits)-1].Disabled = true
+						b.hits[len(b.hits)-1].Reason = f.pickReasons[i]
+					}
+				}
+			}
 		}
 		popupButtons(f, b, l, [][2]string{{"popup.cancel", "ui.popup.cancel"}}, nil)
 	}
 	return p, b.hits
+}
+
+// buildPickOrderTable 生成选狗表格的列头 / 数据 / 列宽（弹窗内宽 228px）。
+// 列：员工、6 款饮品（简称）、余（今日剩余杯数）。
+func buildPickOrderTable(f *flowState, g *core.GameState, l screens.Layout) *screens.PopupTable {
+	headName := f.line("ui.pickdog.colName")
+	headLeft := f.line("ui.pickdog.colLeft")
+	// v2.5（A246）：列顺序把当前客人点的饮品放最前，其余按 AllDrinks 顺序。
+	pref := f.currentDrink()
+	order := make([]int, 0, len(core.AllDrinks))
+	for i := range core.AllDrinks {
+		if core.AllDrinks[i] == pref {
+			order = append(order, i)
+		}
+	}
+	for i := range core.AllDrinks {
+		if core.AllDrinks[i] != pref {
+			order = append(order, i)
+		}
+	}
+	head := []string{headName}
+	for _, idx := range order {
+		head = append(head, f.line("drink.short."+string(core.AllDrinks[idx])))
+	}
+	head = append(head, headLeft)
+
+	rows := make([][]string, 0, len(f.pickIDs))
+	disabled := make([]bool, 0, len(f.pickIDs))
+	for i, id := range f.pickIDs {
+		d := f.dogByID(id)
+		if d == nil {
+			continue
+		}
+		row := []string{d.Name}
+		for _, k := range order {
+			st := int(d.Stars[k])
+			if st <= 0 {
+				row = append(row, "-")
+			} else {
+				row = append(row, itoa(st))
+			}
+		}
+		row = append(row, itoa(int(core.LiveCupsLeft(g, id, &st.cfg))))
+		rows = append(rows, row)
+		disabled = append(disabled, i < len(f.pickReasons) && f.pickReasons[i] != "")
+	}
+
+	widths := make([]int, len(head))
+	inner := l.Popup.W - 12
+	if f.hasFont() {
+		// 名字列 = 最宽的名字/表头 + 6；饮品列 = 最宽简称 + 4；余列 = 表头 + 4
+		nameW := f.textWidth(headName) + 6
+		for i := range f.pickIDs {
+			if w := f.textWidth(dogName(g, f.pickIDs[i])); w+6 > nameW {
+				nameW = w + 6
+			}
+		}
+		drinkW := 0
+		for i := range core.AllDrinks {
+			if w := f.textWidth(f.line("drink.short." + string(core.AllDrinks[i]))); w > drinkW {
+				drinkW = w
+			}
+		}
+		if drinkW < f.textWidth("0") {
+			drinkW = f.textWidth("0")
+		}
+		leftW := f.textWidth(headLeft) + 4
+		if leftW < f.textWidth("0")+4 {
+			leftW = f.textWidth("0") + 4
+		}
+		colW := drinkW + 4
+		widths[0] = nameW
+		for i := 1; i < len(widths)-1; i++ {
+			widths[i] = colW
+		}
+		widths[len(widths)-1] = leftW
+		// 超宽时压缩饮品列，保证不溢出弹窗。
+		if total := nameW + 6*colW + leftW; total > inner && len(widths) > 7 {
+			over := total - inner
+			shrink := (over + 5) / 6
+			colW -= shrink
+			if colW < drinkW {
+				colW = drinkW
+			}
+			for i := 1; i < len(widths)-1; i++ {
+				widths[i] = colW
+			}
+		}
+	} else {
+		widths[0] = 40
+		for i := 1; i < len(widths)-1; i++ {
+			widths[i] = 26
+		}
+		widths[len(widths)-1] = 16
+	}
+	return &screens.PopupTable{Head: head, Widths: widths, Rows: rows, Disabled: disabled}
+}
+
+// textWidth / hasFont 供 viewmodel 预估表格列宽（字体在 Init 时加载）。
+func (f *flowState) hasFont() bool { return st.dbg.Font != nil }
+
+func (f *flowState) textWidth(s string) int {
+	if st.dbg.Font == nil {
+		return 0
+	}
+	return st.dbg.Font.Measure(s, 1)
 }
 
 // popupButtons 在弹窗底部按按钮数均分矩形；acts 非空时用 CanDo 判定置灰。
@@ -459,6 +675,27 @@ func buildEndingView(f *flowState, v *screens.View, b *viewBuilder, l screens.La
 	v.Hits = b.hits
 }
 
+// ledgerPages：账本页数——页 0 汇总、页 1 每只狗 / 备注、页 2 周报（周结算当天次日才有）。
+func ledgerPages(g *core.GameState) int {
+	if len(g.History) > 0 && g.Yesterday.Wages > 0 {
+		return 3
+	}
+	return 2
+}
+
+// topWeekDog 返回周报里个人看板最高的一只狗（并列取 DogID 小的）。
+func topWeekDog(week core.WeekReport) *core.DogWeek {
+	var best *core.DogWeek
+	for i := range week.PerDog {
+		d := &week.PerDog[i]
+		if best == nil || d.Board > best.Board || (d.Board == best.Board && d.DogID < best.DogID) {
+			best = d
+		}
+	}
+	return best
+}
+
+// lastWeek 返回最近一周的周报（还没结算过时返回占位）。
 func lastWeek(g *core.GameState) core.WeekReport {
 	if len(g.History) == 0 {
 		return core.WeekReport{Week: g.Week - 1}

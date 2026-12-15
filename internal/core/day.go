@@ -28,8 +28,11 @@ func morning(s *GameState, r *Rng, c *Config) {
 	scriptedMorningPending(s, r, c)
 	// ⑤ 请假
 	rollLeaves(s, r, c)
+	// v2.5 / S10-B（A237）：疲劳值——今天上班的累积、今天休息的恢复。
+	tickFatigue(s, c)
 	// ⑥ 晨报与访客队列（晨报先抽，面试判定在后，A122）
 	events := buildNewspaper(s, r, c)
+	resolveReviewNews(s) // v2.5 / S10-B：次日晨报的好评 / 差评，不消耗 rng()
 	events = append(events, scriptedNewsVisitors(s, r, c)...)
 	buildMorningVisitors(s, r, events, c)
 	scriptedAfterVisitors(s, r, c)

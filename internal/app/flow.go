@@ -30,6 +30,9 @@ const (
 	popPickDog   = "pickdog"
 	popPickOrder = "pickorder" // S7b：逐单指派选狗
 	popT0        = "t0"        // S8-b：开局招聘 T-0
+	popReview    = "review"    // S10-B：指派后的客人反馈
+	popShop      = "shop"      // S10-B：老王特殊商店
+	popRest      = "rest"      // v2.5：打烊后安排明天休息
 
 	vpWalkIn = iota
 	vpTyping
@@ -50,11 +53,14 @@ type flowState struct {
 	popup  string
 	page   int
 
-	dogIndex   int
-	cardIndex  int
-	lastReason string
-	pickAction core.Action
-	pickIDs    []uint32
+	dogIndex    int
+	cardIndex   int
+	lastReason  string
+	pickAction  core.Action
+	pickIDs     []uint32
+	pickReasons []string // S10-B：与 pickIDs 一一对应的 CanDo 置灰原因
+	t0Index     int      // S10-B：T-0 逐位面试的当前候选下标（UI 状态）
+	reviewOrder int      // S10-B：反馈弹窗显示的是哪一单
 
 	visitorIndex int
 	visitorPhase int
@@ -136,10 +142,14 @@ func applyAction(a core.Action) bool {
 		f.orderIndex = firstOpenOrder(&f.game)
 	}
 	if a.Type == core.ActServe {
+		f.reviewOrder, f.popup = int(a.OrderIndex), popReview // S10-B：立刻弹客人反馈
 		f.orderIndex++
 	}
 	st.dirty = true
 	syncScreen()
+	if a.Type == core.ActFinishDay && f.screen == scrEvening {
+		f.popup = popRest // v2.5：打烊后弹出休息安排（A237）
+	}
 	if a.Type == core.ActNextDay && f.screen == scrMorning {
 		openMorningPopups()
 	}

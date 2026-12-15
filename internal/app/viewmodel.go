@@ -70,6 +70,13 @@ func (f *flowState) fmtKey(key string, kv map[string]string) string {
 
 // newsTitle 把 NewsItem.ID 映射到 lines.json 的标题键。
 func (f *flowState) newsTitle(id string) string {
+	// v2.5 / S10-B：次日晨报的好评 / 差评是追加的 NewsItem，不进 events.json（A215）。
+	if id == core.GoodReviewNewsID {
+		return f.line("evt.good_review.title")
+	}
+	if id == core.BadReviewNewsID {
+		return f.line("evt.bad_review.title")
+	}
 	for i := range st.cfg.News {
 		if st.cfg.News[i].ID == id {
 			return f.line(st.cfg.News[i].TitleKey)
@@ -168,8 +175,12 @@ func buildView() {
 	v.TopGold = f.fmtKey("ui.top.gold", map[string]string{"n": money(g.Gold)})
 	v.GoldText = v.TopGold
 	v.GoldSteps = goldSteps(f, g.Gold) // #6：金币变化时预格式化滚动文本
+	staffCap := int(st.cfg.Balance.StaffCap)
+	if st.cfg.Balance.ReputationEnabled && g.StaffCapLive > 0 {
+		staffCap = int(g.StaffCapLive) // v2.5 / S10-B：老王商店的扩编阶梯上限
+	}
 	v.StaffTitle = f.fmtKey("ui.staff.title", map[string]string{
-		"n": f.n(len(g.Dogs)), "m": f.n(int(st.cfg.Balance.StaffCap)),
+		"n": f.n(len(g.Dogs)), "m": f.n(staffCap),
 	})
 	v.TodayTitle = f.line("ui.today.title")
 	v.CardsText = f.fmtKey("ui.action.cards", map[string]string{
@@ -186,7 +197,7 @@ func buildView() {
 		}
 		v.Staff = append(v.Staff, screens.ViewStaff{
 			Name: d.Name, Status: status, Breed: string(d.Breed),
-			Mood: int(d.Mood), StatusColor: col, Stars: starsOf(&d),
+			Mood: int(d.Mood), Fatigue: int(d.Fatigue), StatusColor: col, Stars: starsOf(&d),
 		})
 	}
 
@@ -233,8 +244,9 @@ func buildView() {
 			v.ShowResume = true
 			v.Resume = &screens.ViewResume{
 				Breed: f.line(breedKey(a.Breed)), Trait: f.line(shownKey(a.Shown)),
-				Wage:  f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
-				Stars: starsOf(a),
+				Wage:   f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
+				Stars:  starsOf(a),
+				Skills: f.resumeSkills(a, f.currentDrink()),
 			}
 		}
 	}
@@ -290,6 +302,48 @@ func goldSteps(f *flowState, to float64) []string {
 
 func breedKey(b core.Breed) string { return "breed." + string(b) }
 
+// resumeSkills 生成简历小卡的「饮品 星级」行（A242 / A246）：
+// 有当前订单饮品时把它排在第一行（优先展示客人要的技能），其余按 Drinks 原顺序。
+func (f *flowState) resumeSkills(d *core.Dog, pref core.Drink) []string {
+	out := make([]string, 0, 4)
+	add := func(drink core.Drink) {
+		di := core.DrinkIndex(drink)
+		out = append(out, f.fmtKey("ui.t0.drink", map[string]string{
+			"n": f.drinkName(drink), "s": f.n(int(d.Stars[di])),
+		}))
+	}
+	if pref != "" {
+		for i := range d.Drinks {
+			if d.Drinks[i] == pref {
+				add(pref)
+				break
+			}
+		}
+	}
+	for i := range d.Drinks {
+		if d.Drinks[i] == pref {
+			continue
+		}
+		if len(out) >= 4 {
+			break
+		}
+		add(d.Drinks[i])
+	}
+	return out
+}
+
+// currentDrink 是营业阶段当前订单要做的饮品；没有订单时返回空。
+func (f *flowState) currentDrink() core.Drink {
+	if f.screen != scrOpen || f.orderIndex < 0 || f.orderIndex >= len(f.game.Today.Timeline) {
+		return ""
+	}
+	s := &f.game.Today.Timeline[f.orderIndex]
+	if s.Lost != "" {
+		return ""
+	}
+	return s.Drink
+}
+
 func shownKey(s core.Shown) string {
 	if s == core.ShownRefined || s == core.ShownShrewd {
 		return "shown." + string(s)
@@ -301,12 +355,10 @@ func shownKey(s core.Shown) string {
 func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.View, cur core.Visitor, has bool) {
 	b.plain("gear", screens.HitRect(screens.GearRect(l), l))
 	icons := screens.StaffIconRects(l, len(v.Staff))
-	names := screens.StaffNameRects(l, len(v.Staff))
 	for i := range v.Staff {
+		// v2.5（A237）：员工行只保留点头像打开详情；去掉点击「上班」随意切休息，
+		// 改由打烊后的休息弹窗决定第二天谁休息。
 		b.plain("dog:"+f.n(i), screens.HitRect(icons[i], l))
-		id := f.game.Dogs[i].ID
-		b.hidden("staff:"+f.n(i), screens.HitRect(names[i], l),
-			core.Action{Type: core.ActSetShift, DogID: id, Flag: !f.game.Dogs[i].OnShift})
 	}
 	newsRects := screens.NewsRowRects(l, len(v.News))
 	for i := range v.News {

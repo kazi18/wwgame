@@ -16,13 +16,14 @@ func phaseAllows(p Phase, t ActionType) bool {
 		switch t {
 		case ActAnswer, ActHire, ActKeepCard, ActRejectApplicant, ActSetShift, ActInvestigate,
 			ActFire, ActInviteCard, ActDiscardCard, ActOpenShop,
-			ActT0Start, ActT0Hire, ActT0Skip:
+			ActT0Start, ActT0Hire, ActT0Skip, ActShopBuy:
 			return true
 		}
 	case PhaseOpen:
 		return t == ActFinishDay || t == ActDiscardCard || t == ActServe
 	case PhaseEvening:
-		return t == ActAnswer || t == ActDiscardCard || t == ActNextDay
+		return t == ActAnswer || t == ActDiscardCard || t == ActNextDay || t == ActShopBuy ||
+			t == ActSetShift // v2.5：打烊后弹窗安排明天休息（A237）
 	}
 	return false
 }
@@ -98,6 +99,8 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		return canT0Start(s, c)
 	case ActT0Hire, ActT0Skip:
 		return canT0Choose(s, a, c)
+	case ActShopBuy:
+		return canBuyShop(s, a, c)
 	}
 	return Reason{}
 }
@@ -180,6 +183,8 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		applyT0Hire(ns, a, c)
 	case ActT0Skip:
 		applyT0Skip(ns)
+	case ActShopBuy:
+		applyBuyShop(ns, a, c)
 	}
 	ns.RngState = r.State
 	debugAssertInvariants(ns, c)

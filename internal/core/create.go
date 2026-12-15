@@ -41,6 +41,8 @@ func CreateGame(seed uint32, c *Config) GameState {
 		ShiftLog:      [][]uint32{},
 		MoodLog:       []float64{},
 		Pending:       []Pending{},
+		Reputation:    b.ReputationInit,    // v2.5 / S10-B：默认路径恒为初值，不随天数变化
+		StaffCapLive:  b.ShopStaffCapStart, // 正式流程起始上限；默认路径 staffFull 仍用 staffCap=5
 	}
 	for _, br := range c.Breeds {
 		s.BreedM[br.ID] = BreedNews{M: 1}

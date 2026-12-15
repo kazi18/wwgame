@@ -21,6 +21,7 @@ const (
 	ActT0Start         ActionType = "t0Start" // v2.4 / S8-b：生成开局招聘候选
 	ActT0Hire          ActionType = "t0Hire"  // v2.4 / S8-b：选聘 1 只候选
 	ActT0Skip          ActionType = "t0Skip"  // v2.4 / S8-b：不选
+	ActShopBuy         ActionType = "shopBuy" // v2.5 / S10-B：老王特殊商店购买
 )
 
 type Action struct {
@@ -31,6 +32,7 @@ type Action struct {
 	ApplicantDogID uint32     `json:"applicantDogId"` // hire / keepCard / rejectApplicant
 	CardDogID      uint32     `json:"cardDogId"`      // inviteCard / discardCard（按 DogID 定位，不用下标，3.8）
 	OrderIndex     int32      `json:"orderIndex"`     // serve：Today.Timeline 的订单下标（v2.3、3.6.1）
+	ShopItem       int32      `json:"shopItem"`       // shopBuy：0 宣传 / 1 扩编（v2.5、3.8.2）
 	Flag           bool       `json:"flag"`           // setShift：true = 上班；fire：true = 赔偿
 }
 
@@ -53,6 +55,7 @@ const (
 	ErrVisitorsPending = "err.visitors_pending"
 	ErrNoStaff         = "err.no_staff"
 	ErrNoSkill         = "err.no_skill" // v2.3 serve：狗不会做该饮品 / 不当班
+	ErrNoCups          = "err.no_cups"  // v2.5 / S10-B：今日制作次数已用尽
 
 	// VarPendingCount 是 err.visitors_pending 的变量名 {n}。
 	VarPendingCount = "n"

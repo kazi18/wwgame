@@ -139,7 +139,8 @@ func drawFlowBase(c *Context, v *View) {
 		c.F.FillRect(l.StaffList.X+22, y+l.StaffRowH-4, l.MoodBarW, l.MoodBarH, render.Gray)
 		c.F.FillRect(l.StaffList.X+22, y+l.StaffRowH-4,
 			l.MoodBarW*s.Mood/100, l.MoodBarH, barCol)
-		c.starRow(l.StaffList.X+80, y+3, s.Stars)
+		// v2.5（A237）：员工列表右侧由 6 格技能星级改为 5 格疲劳值。
+		c.fatigueRow(l.StaffList.X+80, y+3, s.Fatigue)
 	}
 
 	// 今日事项
@@ -187,17 +188,15 @@ func drawFlowBase(c *Context, v *View) {
 		}
 	}
 
-	// 行动区（按钮全部由 Hits 绘制；营业阶段底部显示当单金额）
+	// 行动区（按钮全部由 Hits 绘制）。S10-B 起营业按钮是 2×2，
+	// 占满 actions 底部，因此当单金额改画在订单卡第 5 行、其余阶段仍在 actions 底部。
 	c.panel(l.Actions, render.PanelDark)
-	extra, extraCol := v.MainReason, render.Tomato
 	if v.Screen == "open" {
-		extra, extraCol = v.OrderPrice, render.Gold
-		if v.OrderLost || v.OrderDone {
-			extra = ""
+		if !v.OrderLost && !v.OrderDone && v.OrderPrice != "" {
+			c.fitted(dx, l.Dialog.Y+4+4*l.LineHeight, v.OrderPrice, render.Gold, max)
 		}
-	}
-	if extra != "" {
-		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12, extra, extraCol, max)
+	} else if v.MainReason != "" {
+		c.fitted(l.Actions.X+4, l.Actions.Y+l.Actions.H-12, v.MainReason, render.Tomato, max)
 	}
 
 	// 简历小卡
@@ -213,8 +212,22 @@ func drawFlowResume(c *Context, r *ViewResume) {
 	c.line(p.X+4, p.Y+3, kResumeTitle, render.Outline)
 	c.fitted(p.X+4, p.Y+3+c.Layout.LineHeight, r.Breed, render.DarkBrown, c.Layout.DialogMaxChars)
 	c.fitted(p.X+4, p.Y+3+2*c.Layout.LineHeight, r.Trait, render.Coffee, c.Layout.DialogMaxChars)
-	c.line(p.X+4, p.Y+3+3*c.Layout.LineHeight, kResumeSkills, render.Gray)
-	c.starRow(p.X+4, p.Y+3+4*c.Layout.LineHeight, r.Stars)
+	// v2.5（A242）：用「拿铁 2星」这类可读行代替 6 格数字格（最多 3 行）。
+	y := p.Y + 3 + 3*c.Layout.LineHeight
+	if len(r.Skills) > 0 {
+		// 按小卡高度动态容纳技能行（A246：加高到 130 后最多 4 行）。
+		room := (p.Y + p.H - 16 - y) / c.Layout.LineHeight
+		for i, s := range r.Skills {
+			if i >= room {
+				break
+			}
+			c.fitted(p.X+4, y, s, render.Outline, c.Layout.DialogMaxChars)
+			y += c.Layout.LineHeight
+		}
+	} else {
+		c.line(p.X+4, y, kResumeSkills, render.Gray)
+		c.starRow(p.X+4, y+c.Layout.LineHeight, r.Stars)
+	}
 	c.fitted(p.X+4, p.Y+p.H-16, r.Wage, render.Gold, c.Layout.DialogMaxChars)
 }
 
@@ -264,24 +277,68 @@ func drawFlowPopup(c *Context, v *View) {
 	c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)
 	c.fitted(r.X+6, r.Y+3, p.Title, render.Milk, c.Layout.DialogMaxChars)
 	y := r.Y + 20
-	for i, row := range p.Rows {
-		if i >= 9 {
-			break
+	if p.Table != nil {
+		// v2.5（A240）：列对齐表格（选狗弹窗：饮品列头 + 星级 / 剩余杯数）。
+		c.drawPopupTable(r, p.Table)
+	} else {
+		for i, row := range p.Rows {
+			if i >= 9 {
+				break
+			}
+			scale := row.Scale
+			if scale < 1 {
+				scale = 1
+			}
+			if scale > 1 {
+				c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
+			} else {
+				// v2.4 / S8-b：弹窗行长文本按像素宽截断，不再溢出弹窗（①）。
+				c.fittedWidth(r.X+6, y, row.Text, row.Color, r.W-12)
+			}
+			y += c.Layout.LineHeight * scale
 		}
-		scale := row.Scale
-		if scale < 1 {
-			scale = 1
-		}
-		if scale > 1 {
-			c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
-		} else {
-			// v2.4 / S8-b：弹窗行长文本按像素宽截断，不再溢出弹窗（①）。
-			c.fittedWidth(r.X+6, y, row.Text, row.Color, r.W-12)
-		}
-		y += c.Layout.LineHeight * scale
 	}
 	if p.Hint != "" {
 		c.fitted(r.X+6, r.Y+r.H-36, p.Hint, render.Gray, c.Layout.DialogMaxChars)
 	}
 	drawHits(c, v.PopupHits)
+}
+
+// drawPopupTable 绘制弹窗表格：首行是列头（灰），其后最多 7 行数据（置灰行用 Gray）。
+// 单元格在列宽内居中；表格内容由 app 预先定宽，不做截断、不分配内存（B-8）。
+func (c *Context) drawPopupTable(r Rect, t *PopupTable) {
+	x0 := r.X + 6
+	y := r.Y + 20
+	if len(t.Head) > 0 {
+		x := x0
+		for j := 0; j < len(t.Head) && j < len(t.Widths); j++ {
+			c.drawCell(x, y, t.Widths[j], t.Head[j], render.Gray)
+			x += t.Widths[j]
+		}
+		y += c.Layout.LineHeight
+	}
+	for i := 0; i < len(t.Rows) && i < 7; i++ {
+		col := render.Cream
+		if i < len(t.Disabled) && t.Disabled[i] {
+			col = render.Gray
+		}
+		x := x0
+		for j := 0; j < len(t.Rows[i]) && j < len(t.Widths); j++ {
+			c.drawCell(x, y, t.Widths[j], t.Rows[i][j], col)
+			x += t.Widths[j]
+		}
+		y += c.Layout.LineHeight
+	}
+}
+
+// drawCell 在列宽内居中绘制一个单元格。
+func (c *Context) drawCell(x, y, width int, text string, col render.Color) {
+	if text == "" {
+		return
+	}
+	off := (width - c.Font.Measure(text, 1)) / 2
+	if off < 0 {
+		off = 0
+	}
+	c.F.Text(c.Font, x+off, y, text, col, 1)
 }

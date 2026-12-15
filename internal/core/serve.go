@@ -66,7 +66,38 @@ func canServe(s *GameState, a Action, c *Config) Reason {
 	if DrinkIndex(sale.Drink) < 0 || !dogKnows(d, sale.Drink) {
 		return reason(ErrNoSkill)
 	}
+	// v2.5 / S10-B：正式流程支路的「今日剩余制作次数」，关闭时完全不校验（双路径 A196）。
+	if cap := DailyCups(d, c); cap > 0 && LiveCupsUsed(s, a.DogID) >= cap {
+		return reason(ErrNoCups)
+	}
 	return Reason{}
+}
+
+// LiveCupsUsed 是正式流程里该狗今天已被玩家指派的杯数（从 Timeline 派生，不新增状态字段）。
+func LiveCupsUsed(s *GameState, dogID uint32) int32 {
+	used := int32(0)
+	for i := range s.Today.Timeline {
+		if s.Today.Timeline[i].Assigned && s.Today.Timeline[i].DogID == dogID {
+			used++
+		}
+	}
+	return used
+}
+
+// LiveCupsLeft 返回今日剩余制作次数；支路关闭时返回 0 表示"不启用"。
+func LiveCupsLeft(s *GameState, dogID uint32, c *Config) int32 {
+	if !c.Balance.DailyCupsEnabled {
+		return 0
+	}
+	d := findDogPtr(s, dogID)
+	if d == nil {
+		return 0
+	}
+	left := DailyCups(d, c) - LiveCupsUsed(s, dogID)
+	if left < 0 {
+		left = 0
+	}
+	return left
 }
 
 // applyServe 重算指定订单：price = round(售价 × priceMul(狗, 饮品) × payMulByStar[星级])。
@@ -89,15 +120,33 @@ func applyServe(s *GameState, a Action, c *Config) {
 		return
 	}
 	payMul := g.PayMulByStar[si]
-	newPrice := roundPrice(def.Price * priceMul(d, sale.Drink, c) * payMul)
+	basePrice := roundPrice(def.Price * priceMul(d, sale.Drink, c)) // v2.5：咖啡基础价
+	// v2.5 / S10-B（A227）：正式流程按咖啡师对该饮品的星级算 0..100 好喝分数，
+	// 分 5 档决定小费 / 退款 / 评价；默认路径（ReputationEnabled=false）完全走原公式。
+	tipMul, grade, score := 1.0, gradeNormal, 0.0
+	if c.Balance.ReputationEnabled {
+		score = coffeeScore(s, idx, d, sale.Drink, c)
+		grade = coffeeGrade(score, c)
+		tipMul = coffeeTipMul(grade, c)
+	}
+	newPrice := roundPrice(def.Price * priceMul(d, sale.Drink, c) * payMul * tipMul)
 	delta := newPrice - sale.Price
 	s.Today.Revenue += delta
 	s.Gold += delta
 	sale.Price = newPrice
 	sale.DogID = a.DogID
 	sale.PayMul = payMul
-	sale.FeedbackKey = g.FeedbackKeys[si]
 	sale.Assigned = true
+	// 一杯收入 = 基础价 + 小费（小费归老板；糟糕咖啡可全额退款）。
+	sale.Tip = newPrice - basePrice
+	if c.Balance.ReputationEnabled {
+		sale.CoffeeScore = int32(score)
+		sale.CoffeeGrade = int32(grade)
+		sale.FeedbackKey = coffeeGradeKey(grade)
+		applyCoffeeReview(s, grade, g.ID, idx, c)
+	} else {
+		sale.FeedbackKey = g.FeedbackKeys[si]
+	}
 }
 
 func roundPrice(v float64) float64 {

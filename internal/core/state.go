@@ -91,7 +91,8 @@ type Dog struct {
 	Week          WeekStat          `json:"week"`
 	AttrMods      []Mod             `json:"attrMods"`
 	SpeedMods     []Mod             `json:"speedMods"`
-	Tell          string            `json:"tell"` // 面试时露出的线索；名片、入职后原样保留（3.8，ASSUMPTIONS A95）
+	Tell          string            `json:"tell"`    // 面试时露出的线索；名片、入职后原样保留（3.8，ASSUMPTIONS A95）
+	Fatigue       int32             `json:"fatigue"` // v2.5 / S10-B：疲劳值 0..fatigueMax（默认路径恒 0，A237）
 }
 
 // Applicant 只存当天的面试者，最多 1 个（3.8）。Tell 与 Dog.Tell 相同。
@@ -135,6 +136,9 @@ type Sale struct {
 	PayMul      float64 `json:"payMul"`
 	FeedbackKey string  `json:"feedbackKey"`
 	Assigned    bool    `json:"assigned"`
+	Tip         float64 `json:"tip"`         // v2.5 / S10-B：小费（归老板，= 当单售价 − 基础价）
+	CoffeeScore int32   `json:"coffeeScore"` // 0..100 好喝分数（正式流程支路）
+	CoffeeGrade int32   `json:"coffeeGrade"` // 0 完美 / 1 好喝 / 2 普通 / 3 差劲 / 4 糟糕
 }
 
 type DogDay struct {
@@ -240,6 +244,13 @@ type GameState struct {
 	// 默认路径恒为零值（空 / false），旧存档缺字段按零值读入（4.5）。
 	T0Candidates []Dog `json:"t0Candidates"`
 	T0Done       bool  `json:"t0Done"`
+
+	// v2.5 / S10-B：声望 / 次日晨报评价 / 老王商店额外编制。
+	// 默认路径（AdvanceDay 全选默认）从不发 ActServe / ActShopBuy，三者恒为初值或零值（A216）。
+	Reputation    int32 `json:"reputation"`
+	PendingReview int32 `json:"pendingReview"` // 0 无 / 1 好评 / 2 差评，次日晨报消费
+	ExtraStaff    int32 `json:"extraStaff"`    // 旧字段保留兼容（不再由商店使用）
+	StaffCapLive  int32 `json:"staffCapLive"`  // v2.5 / S10-B：正式流程的咖啡师上限（4→8）
 }
 
 // ScriptedState 保存 4 条事件链的进度；全部为纯数据，GameState.Clone 会深拷贝其中的 Dog。

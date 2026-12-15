@@ -115,22 +115,34 @@ func TestT0RecruitBranch(t *testing.T) {
 		t.Error("已有候选时不应重复生成")
 	}
 
+	// S10-B / A233：录用一位后只移除该候选，可继续录用其余；全部处理完才 T0Done。
 	id := out.T0Candidates[0].ID
 	hired := mustDo(t, c, out, Action{Type: ActT0Hire, DogID: id})
-	if len(hired.Dogs) != len(s.Dogs)+1 || !hired.T0Done || len(hired.T0Candidates) != 0 {
-		t.Errorf("选聘后 dogs=%d done=%v candidates=%d", len(hired.Dogs), hired.T0Done, len(hired.T0Candidates))
+	if len(hired.Dogs) != len(s.Dogs)+1 || hired.T0Done || len(hired.T0Candidates) != want-1 {
+		t.Errorf("录用一位后 dogs=%d done=%v candidates=%d", len(hired.Dogs), hired.T0Done, len(hired.T0Candidates))
 	}
 	newDog := hired.Dogs[len(hired.Dogs)-1]
 	if newDog.ID != id || newDog.StartsDay != hired.Day || !newDog.OnShift {
 		t.Errorf("选聘的狗应当天上班：%d / %+v", id, newDog)
 	}
+	// 继续录用第二位与第三位，最后自动 T0Done
+	cur := hired
+	for i := 0; i < want-1; i++ {
+		if len(cur.T0Candidates) == 0 {
+			t.Fatalf("第 %d 位候选过早用完", i+2)
+		}
+		cur = mustDo(t, c, cur, Action{Type: ActT0Hire, DogID: cur.T0Candidates[0].ID})
+	}
+	if !cur.T0Done || len(cur.T0Candidates) != 0 || len(cur.Dogs) != len(s.Dogs)+want {
+		t.Errorf("全部录用后 dogs=%d done=%v candidates=%d", len(cur.Dogs), cur.T0Done, len(cur.T0Candidates))
+	}
+	if CanDo(&cur, Action{Type: ActT0Hire, DogID: id}, c).OK() {
+		t.Error("T-0 完成后不应再选聘")
+	}
 
 	skipped := mustDo(t, c, out, Action{Type: ActT0Skip})
 	if len(skipped.Dogs) != len(s.Dogs) || !skipped.T0Done || len(skipped.T0Candidates) != 0 {
 		t.Error("跳过不应改变员工名单")
-	}
-	if CanDo(&skipped, Action{Type: ActT0Hire, DogID: id}, c).OK() {
-		t.Error("T-0 完成后不应再选聘")
 	}
 }
 

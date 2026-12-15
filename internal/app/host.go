@@ -84,6 +84,8 @@ func Init(save []byte) error {
 	// core 默认路径（验收 / 对账 / DebugSimHash / checkwasm smoke）仍用关闭 + 第 7 天，逐位不变。
 	st.cfg.Balance.DailyCupsEnabled = st.cfg.Balance.LiveDailyCupsEnabled
 	st.cfg.Balance.PaydayWeekday = st.cfg.Balance.LivePaydayWeekday
+	st.cfg.Balance.ReputationEnabled = st.cfg.Balance.LiveReputationEnabled // v2.5 / S10-B
+	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled       // v2.5 / S10-B：疲劳值
 	st.scr.init(&st)
 	if ok {
 		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}

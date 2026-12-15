@@ -138,7 +138,8 @@ func TestWrongPhaseTable(t *testing.T) {
 	allowed := map[Phase][]ActionType{
 		PhaseMorning: {ActAnswer, ActHire, ActKeepCard, ActRejectApplicant, ActSetShift, ActInvestigate, ActFire, ActInviteCard, ActDiscardCard, ActOpenShop},
 		PhaseOpen:    {ActFinishDay, ActDiscardCard},
-		PhaseEvening: {ActAnswer, ActDiscardCard, ActNextDay},
+		// v2.5（A237）：打烊后弹窗可安排明天休息，evening 允许 setShift。
+		PhaseEvening: {ActAnswer, ActDiscardCard, ActNextDay, ActSetShift},
 		PhaseEnded:   {},
 	}
 	s := morningState(t, c, testDog(1, BreedTeddy, TraitChill, 1))

@@ -83,12 +83,6 @@ func click(x, y int) {
 		f.dogIndex = atoi(hitArg(h.ID))
 		f.popup, f.page = popDog, 0 // 属性面板从第 1 页开始
 		buildView()
-	case "staff":
-		i := atoi(hitArg(h.ID))
-		if i < len(f.game.Dogs) {
-			d := &f.game.Dogs[i]
-			applyAction(core.Action{Type: core.ActSetShift, DogID: d.ID, Flag: !d.OnShift})
-		}
 	case "opt":
 		i := atoi(hitArg(h.ID))
 		cur, has := f.currentVisitor()
@@ -137,16 +131,52 @@ func seedClick(arg string) {
 func popupClick(id string) {
 	f := &st.flow
 	g := &f.game
-	// v2.4 / S8-b：T-0 候选行（点行选聘 1 只），完成后回到开业须知。
-	if strings.HasPrefix(id, "t0:") {
+	// v2.5：打烊后的休息弹窗里，点某只员工切换"明天休息 / 明天上班"。
+	if strings.HasPrefix(id, "rest:") {
 		i := atoi(hitArg(id))
-		if i < len(g.T0Candidates) {
-			f.popup = popIntro
-			applyAction(core.Action{Type: core.ActT0Hire, DogID: g.T0Candidates[i].ID})
+		if i < len(f.game.Dogs) {
+			d := &f.game.Dogs[i]
+			applyAction(core.Action{Type: core.ActSetShift, DogID: d.ID, Flag: !d.OnShift})
+		}
+		return
+	}
+	// v2.5 / S10-B：老王商店购买（弹窗内），可否点击由 CanDo 的按钮置灰决定。
+	if strings.HasPrefix(id, "shop.buy:") {
+		applyAction(core.Action{Type: core.ActShopBuy, ShopItem: int32(atoi(hitArg(id)))})
+		return
+	}
+	// v2.5 / S10-B：T-0 一位一位面试，可翻页回看、可多次录用，点「完成」结束（A233）。
+	switch id {
+	case "settings.shop":
+		f.popup = popShop
+	case "t0.hire":
+		if f.t0Index < len(g.T0Candidates) {
+			id := g.T0Candidates[f.t0Index].ID
+			applyAction(core.Action{Type: core.ActT0Hire, DogID: id})
+			if f.t0Index >= len(g.T0Candidates) {
+				f.t0Index = len(g.T0Candidates) - 1
+				if f.t0Index < 0 {
+					f.t0Index = 0
+				}
+			}
+			if len(g.T0Candidates) == 0 {
+				f.popup = popIntro // 全部录完
+			}
+			buildView()
 			return
 		}
-	}
-	switch id {
+	case "t0.prev":
+		if f.t0Index > 0 {
+			f.t0Index--
+		}
+		buildView()
+		return
+	case "t0.next":
+		if f.t0Index+1 < len(g.T0Candidates) {
+			f.t0Index++
+		}
+		buildView()
+		return
 	case "t0.skip":
 		f.popup = popIntro
 		applyAction(core.Action{Type: core.ActT0Skip})
@@ -172,7 +202,7 @@ func popupClick(id string) {
 		if (f.popup == popBook || f.popup == popDog) && f.page > 1 {
 			f.page = 0
 		}
-		if f.popup == popLedger && (f.page > 1 || !(len(g.History) > 0 && g.Yesterday.Wages > 0)) {
+		if f.popup == popLedger && f.page >= ledgerPages(g) {
 			f.page = 0
 		}
 	case "popup.back":

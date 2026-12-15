@@ -17,7 +17,17 @@ func findDogPtr(s *GameState, id uint32) *Dog {
 func staffCap(c *Config) int { return int(c.Balance.StaffCap) }
 func cardCap(c *Config) int  { return int(c.Balance.CardCap) }
 
-func staffFull(s *GameState, c *Config) bool { return len(s.Dogs) >= staffCap(c) }
+// staffFull：v2.5 / S10-B 老王商店的「扩编」只在正式流程支路放宽；
+// ExtraStaff 默认 0，core 的 staffCap=5 不变式与 #21–#25 全部保持（A217）。
+func staffFull(s *GameState, c *Config) bool {
+	cap := staffCap(c)
+	// 正式流程用老王商店的扩编上限（4→5→6→7→8）；默认路径 ReputationEnabled=false，
+	// 仍用 staffCap=5，不变式与 #21–#25 全部保持（A217、A228）。
+	if c.Balance.ReputationEnabled && s.StaffCapLive > 0 {
+		cap = int(s.StaffCapLive)
+	}
+	return len(s.Dogs) >= cap
+}
 func cardsFull(s *GameState, c *Config) bool { return len(s.Cards) >= cardCap(c) }
 
 // findCard 按名片里狗的 ID 定位（不用下标，3.8）。

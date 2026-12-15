@@ -208,8 +208,16 @@ func TestServePointerFlow(t *testing.T) {
 		t.Fatalf("应打开选狗弹窗：%s", st.flow.popup)
 	}
 	clickHitByID(t, "popup.pick:0")
+	// S10-B：指派后先弹客人反馈，点「知道了」再回到订单卡。
+	if st.flow.popup != popReview {
+		t.Fatalf("选完狗应弹客人反馈：%s", st.flow.popup)
+	}
+	if !strings.Contains(popupText(), "小费") {
+		t.Errorf("反馈弹窗应显示小费：%s", popupText())
+	}
+	clickHitByID(t, "popup.ok")
 	if st.flow.popup != "" {
-		t.Fatalf("选完狗应关闭弹窗：%s", st.flow.popup)
+		t.Fatalf("关掉反馈后弹窗应为空：%s", st.flow.popup)
 	}
 	if st.dbg.View == nil || st.dbg.View.OrderFeedback == "" {
 		t.Error("订单卡应显示客人反馈")
@@ -360,8 +368,13 @@ func TestWindowsPointerEndToEnd(t *testing.T) {
 func clickHitByID(t *testing.T, id string) {
 	t.Helper()
 	// S8-b：新局先弹 T-0 招聘，既有测试点其它按钮前先跳过它。
-	if st.flow.popup == popT0 && id != "t0.skip" && !strings.HasPrefix(id, "t0:") {
+	if st.flow.popup == popT0 && id != "t0.skip" && id != "t0.hire" &&
+		id != "t0.next" && id != "t0.prev" {
 		clickHitByID(t, "t0.skip")
+	}
+	// v2.5：打烊后的休息安排弹窗会挡住 evening 的按钮，点其它按钮前先确认关闭。
+	if st.flow.popup == popRest && id != "popup.ok" && !strings.HasPrefix(id, "rest:") {
+		clickHitByID(t, "popup.ok")
 	}
 	v := st.dbg.View
 	if v == nil {

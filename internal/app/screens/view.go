@@ -19,6 +19,7 @@ type Hit struct {
 type ViewStaff struct {
 	Name, Status, Breed string
 	Mood                int
+	Fatigue             int // v2.5：疲劳值 0..100（员工列表右侧格子，A237）
 	StatusColor         render.Color
 	Stars               []int
 }
@@ -29,6 +30,7 @@ type ViewNews struct{ Tag, Text string }
 type ViewResume struct {
 	Breed, Trait, Wage string
 	Stars              []int
+	Skills             []string // v2.5（A242）：预格式化的「饮品 星级」行，代替 6 格数字格
 }
 
 // PopupRow 是弹窗里的一行文本；Scale=2 用于 24px 数字（5.3）。
@@ -38,10 +40,19 @@ type PopupRow struct {
 	Scale int
 }
 
+// PopupTable 是弹窗内的列对齐表格（v2.5：选狗弹窗的饮品星级矩阵，A240）。
+type PopupTable struct {
+	Head     []string   // 列头
+	Widths   []int      // 每列像素宽（由 app 预先算好）
+	Rows     [][]string // 数据行，每行与 Head 对齐
+	Disabled []bool     // 行是否置灰（不能指派）
+}
+
 // Popup 是当前弹窗；打开时下层不响应点击（5.4）。
 type Popup struct {
 	Title string
 	Rows  []PopupRow
+	Table *PopupTable
 	Hint  string
 }
 

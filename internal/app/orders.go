@@ -74,19 +74,32 @@ func buildOrderView(f *flowState, v *screens.View) {
 		return
 	}
 
-	// 选狗候选：逐只问 CanDo，app 不自行判断"会不会做 / 当不当班"（M-5⑩）。
+	// S10-B：列出全部狗，能否选择 / 置灰原因完全由 CanDo 决定（M-5⑩）。
+	// 次数用尽的狗仍显示，但按钮置灰并给出 err.no_cups（A213）。
+	f.pickIDs, f.pickReasons = nil, nil
+	allDisabled := true
+	firstReason := ""
 	for i := range f.game.Dogs {
 		a := core.Action{
 			Type: core.ActServe, OrderIndex: int32(f.orderIndex),
 			DogID: f.game.Dogs[i].ID,
 		}
-		if core.CanDo(&f.game, a, &st.cfg).OK() {
-			f.pickIDs = append(f.pickIDs, a.DogID)
+		r := core.CanDo(&f.game, a, &st.cfg)
+		f.pickIDs = append(f.pickIDs, a.DogID)
+		why := ""
+		if !r.OK() {
+			why = f.line(r.Key)
+			if firstReason == "" {
+				firstReason = why
+			}
+		} else {
+			allDisabled = false
 		}
+		f.pickReasons = append(f.pickReasons, why)
 	}
-	v.OrderPickDisabled = len(f.pickIDs) == 0
-	if v.OrderPickDisabled {
-		v.OrderPickReason = f.line(core.ErrNoSkill)
+	v.OrderPickDisabled = allDisabled
+	if allDisabled {
+		v.OrderPickReason = firstReason
 	} else {
 		v.OrderFeedback = f.line("ui.order.hint")
 	}
@@ -100,4 +113,33 @@ func (f *flowState) orderDogName(id uint32) string {
 		}
 	}
 	return ""
+}
+
+// dogByID 供弹窗展示属性；返回 nil 时调用方回退到空文本。
+func (f *flowState) dogByID(id uint32) *core.Dog {
+	for i := range f.game.Dogs {
+		if f.game.Dogs[i].ID == id {
+			return &f.game.Dogs[i]
+		}
+	}
+	return nil
+}
+
+// bestDrinkText 返回最擅长（星级最高且会做）的饮品名与星级（A213）。
+func (f *flowState) bestDrinkText(d *core.Dog) string {
+	if d == nil {
+		return f.line("ui.dog.none")
+	}
+	best, star := core.Drink(""), int32(0)
+	for i, drink := range core.AllDrinks {
+		if d.Stars[i] > star {
+			star, best = d.Stars[i], drink
+		}
+	}
+	if best == "" {
+		return f.line("ui.dog.none")
+	}
+	return f.fmtKey("ui.dog.best", map[string]string{
+		"n": f.drinkName(best), "s": f.n(int(star)),
+	})
 }

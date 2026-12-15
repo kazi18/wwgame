@@ -477,7 +477,7 @@ func TestConfigUI(t *testing.T) {
 		"todayList":  {320, 154, 160, 60},
 		"dialog":     {0, 190, 320, 80},
 		"actions":    {320, 214, 160, 56},
-		"resumeCard": {220, 30, 96, 110},
+		"resumeCard": {220, 30, 96, 130}, // v2.5 / A246：加高以容纳 4 行技能
 		"popup":      {120, 45, 240, 180},
 	}
 	if !reflect.DeepEqual(raw.Regions, regions) {
@@ -557,6 +557,60 @@ func TestConfigS8bDefaults(t *testing.T) {
 	}
 	if b.LivePaydayWeekday <= 0 || b.LivePaydayWeekday >= b.DaysPerWeek {
 		t.Errorf("正式流程发薪日 = %d，应在每周之内且不是周结算日", b.LivePaydayWeekday)
+	}
+}
+
+// v2.5 / S10-B：口碑与商店配置默认关闭，正式流程由 app.Init 覆盖（A196/A216）。
+func TestConfigS10bDefaults(t *testing.T) {
+	c := loadTestConfig(t)
+	b := &c.Balance
+	if b.ReputationEnabled || !b.LiveReputationEnabled {
+		t.Error("口碑默认关闭、正式流程开启")
+	}
+	if b.ReputationInit < b.ReputationMin || b.ReputationInit > b.ReputationMax {
+		t.Errorf("声望初值应在 [%d,%d] 内", b.ReputationMin, b.ReputationMax)
+	}
+	if b.ReputationGood <= 0 || b.ReputationBad >= 0 {
+		t.Error("好评应涨声望、差评应掉声望")
+	}
+	if b.GoodReviewChance <= 0 || b.GoodReviewChance > 1 {
+		t.Errorf("好评概率 = %v", b.GoodReviewChance)
+	}
+	if b.ShopPromoPrice <= 0 || b.ShopPromoMul <= 1 || b.ShopPromoDays <= 0 {
+		t.Error("商店价格 / 宣传乘数 / 持续天数不合法")
+	}
+	if len(b.ShopStaffPrices) == 0 || b.ShopStaffCapStart+int32(len(b.ShopStaffPrices)) > b.StaffCap {
+		// 正式流程阶梯可超过 core 的 staffCap=5，但至少要有起始上限与价格表
+		if b.ShopStaffCapStart <= 0 {
+			t.Error("扩编起始上限不合法")
+		}
+	}
+	for i, p := range b.ShopStaffPrices {
+		if p <= 0 || (i > 0 && p <= b.ShopStaffPrices[i-1]) {
+			t.Error("扩编价格应递增且为正")
+		}
+	}
+	if len(b.CoffeeScoreByStar) != int(b.MaxStar) || len(b.CoffeeRuinChanceByStar) != int(b.MaxStar) ||
+		len(b.CoffeeTipByGrade) != 5 {
+		t.Error("咖啡评分 / 搞砸概率 / 5 档小费数组长度不合法")
+	}
+	// v2.5（A236）：保底分随星级递增且不超过 100
+	if len(b.CoffeeScoreFloorByStar) == 0 {
+		t.Error("缺少 coffeeScoreFloorByStar")
+	}
+	for i, v := range b.CoffeeScoreFloorByStar {
+		if v <= 0 || v > 100 || (i > 0 && v < b.CoffeeScoreFloorByStar[i-1]) {
+			t.Errorf("咖啡保底分应递增且在 0..100：%v", b.CoffeeScoreFloorByStar)
+			break
+		}
+	}
+	// v2.5（A237）：疲劳支路默认关闭、正式流程开启；休息恢复 > 每日累积
+	if b.FatigueEnabled || !b.LiveFatigueEnabled {
+		t.Error("疲劳默认关闭、正式流程开启")
+	}
+	if b.FatiguePerDay <= 0 || b.FatigueRest <= b.FatiguePerDay || b.FatigueMax <= 0 ||
+		b.FatigueWarn < 0 || b.FatigueWarn > b.FatigueMax || b.FatigueSlowMul <= 1 {
+		t.Errorf("疲劳配置不合法：%+v", b)
 	}
 }
 
