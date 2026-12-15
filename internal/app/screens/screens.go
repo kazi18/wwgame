@@ -161,7 +161,31 @@ func (c *Context) button(r Rect, label string, state int) {
 	if y < r.Y {
 		y = r.Y
 	}
-	c.F.Text(c.Font, x, y, label, fg, 1)
+	// v2.4 / S8-b：按像素宽截断，避免长文案溢出后被相邻按钮的面板覆盖（①）。
+	c.fittedWidth(x, y, label, fg, r.W-4)
+}
+
+// fittedWidth 按像素宽截断并补省略号；只遍历 rune、不分配内存（B-8）。
+func (c *Context) fittedWidth(x, y int, s string, col render.Color, width int) int {
+	ell := c.Lines[kEllipsis]
+	avail := width - c.Font.Measure(ell, 1)
+	if avail < 0 {
+		avail = 0
+	}
+	used, end := 0, len(s)
+	for i, r := range s {
+		w := c.Font.Advance(r)
+		if used+w > avail {
+			end = i
+			break
+		}
+		used += w
+	}
+	if end < len(s) {
+		x = c.F.Text(c.Font, x, y, s[:end], col, 1)
+		return c.F.Text(c.Font, x, y, ell, col, 1)
+	}
+	return c.F.Text(c.Font, x, y, s, col, 1)
 }
 
 func (c *Context) icon(x, y int, col render.Color) {

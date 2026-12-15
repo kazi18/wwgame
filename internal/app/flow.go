@@ -29,6 +29,7 @@ const (
 	popDiscard   = "discard"
 	popPickDog   = "pickdog"
 	popPickOrder = "pickorder" // S7b：逐单指派选狗
+	popT0        = "t0"        // S8-b：开局招聘 T-0
 
 	vpWalkIn = iota
 	vpTyping
@@ -183,6 +184,8 @@ func restorePopups() {
 	f := &st.flow
 	day := f.game.Day
 	switch {
+	case day == 1 && !f.game.T0Done && len(f.game.T0Candidates) > 0:
+		f.popup = popT0 // S8-b：读档恢复未完成的 T-0
 	case day == 1 && st.ui.LedgerSeenDay < day && st.ui.NewsSeenDay < day:
 		f.popup = popIntro
 	case st.ui.LedgerSeenDay < day:
@@ -205,6 +208,10 @@ func startGame(seed uint32) {
 	st.ui.LedgerSeenDay, st.ui.NewsSeenDay = 0, 0
 	st.dirty = true
 	openMorningPopups()
+	// v2.4 / S8-b：第 1 天开张前的 T-0 招聘，随机 3 只候选供玩家选聘。
+	if applyAction(core.Action{Type: core.ActT0Start}) {
+		st.flow.popup = popT0
+	}
 	buildView()
 }
 

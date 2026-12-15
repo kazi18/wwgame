@@ -80,6 +80,10 @@ func Init(save []byte) error {
 			Atlas: atlas, Effects: render.NewEffects(layout.GrainStrength, layout.VignetteRadius),
 		},
 	}
+	// v2.4 / S8-b：正式玩家流程开启新支路（数值来自 balance.json 的 live* 键）。
+	// core 默认路径（验收 / 对账 / DebugSimHash / checkwasm smoke）仍用关闭 + 第 7 天，逐位不变。
+	st.cfg.Balance.DailyCupsEnabled = st.cfg.Balance.LiveDailyCupsEnabled
+	st.cfg.Balance.PaydayWeekday = st.cfg.Balance.LivePaydayWeekday
 	st.scr.init(&st)
 	if ok {
 		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}

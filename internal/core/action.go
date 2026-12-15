@@ -17,7 +17,10 @@ const (
 	ActOpenShop        ActionType = "openShop"
 	ActFinishDay       ActionType = "finishDay"
 	ActNextDay         ActionType = "nextDay"
-	ActServe           ActionType = "serve" // v2.3：open 阶段逐单指派（3.6.1）
+	ActServe           ActionType = "serve"   // v2.3：open 阶段逐单指派（3.6.1）
+	ActT0Start         ActionType = "t0Start" // v2.4 / S8-b：生成开局招聘候选
+	ActT0Hire          ActionType = "t0Hire"  // v2.4 / S8-b：选聘 1 只候选
+	ActT0Skip          ActionType = "t0Skip"  // v2.4 / S8-b：不选
 )
 
 type Action struct {

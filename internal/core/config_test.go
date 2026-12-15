@@ -530,6 +530,36 @@ func TestConfigGuests(t *testing.T) {
 	}
 }
 
+// v2.4 / S8-b：新配置键的默认值必须保持 3.6 原行为（双路径范式 A158、A196）。
+func TestConfigS8bDefaults(t *testing.T) {
+	c := loadTestConfig(t)
+	b := &c.Balance
+	if b.DailyCupsEnabled {
+		t.Error("dailyCupsEnabled 默认应为 false（默认路径逐位不变）")
+	}
+	if len(b.DailyCupsByStar) != int(b.MaxStar) {
+		t.Errorf("dailyCupsByStar 长度 = %d, want maxStar = %d", len(b.DailyCupsByStar), b.MaxStar)
+	}
+	if len(b.DailyCupsByStar) > 0 {
+		lo, hi := b.DailyCupsByStar[0], b.DailyCupsByStar[len(b.DailyCupsByStar)-1]
+		if lo <= 0 || hi < lo {
+			t.Errorf("每日杯数上限应随星级递增且为正：%v", b.DailyCupsByStar)
+		}
+	}
+	if b.PaydayWeekday != b.DaysPerWeek {
+		t.Errorf("paydayWeekday 默认应为每周第 %d 天，实际 %d", b.DaysPerWeek, b.PaydayWeekday)
+	}
+	if b.T0CandidateCount <= 0 || b.T0CandidateCount > b.StaffCap {
+		t.Errorf("t0CandidateCount = %d 不合理", b.T0CandidateCount)
+	}
+	if !b.LiveDailyCupsEnabled {
+		t.Error("正式玩家流程应开启每日杯数上限")
+	}
+	if b.LivePaydayWeekday <= 0 || b.LivePaydayWeekday >= b.DaysPerWeek {
+		t.Errorf("正式流程发薪日 = %d，应在每周之内且不是周结算日", b.LivePaydayWeekday)
+	}
+}
+
 func TestConfigLinesAndNames(t *testing.T) {
 	c := loadTestConfig(t)
 	errKeys := []string{

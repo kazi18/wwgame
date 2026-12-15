@@ -274,7 +274,7 @@
 
   "ui.dog.title": "员工详情",
   "ui.dog.trait": "表面性格 {n}",
-  "ui.dog.contract": "合同工资 {n}",
+  "ui.dog.contract": "合同周薪 {n}",
   "ui.dog.expected": "期望工资 {n}",
   "ui.dog.loyalty": "忠诚 {n}",
   "ui.dog.cups": "本周杯数 {n}",
@@ -346,11 +346,24 @@
   "ui.order.lost.busy": "忙不过来，客人走了",
   "ui.order.assigned": "由 {n} 出品",
   "ui.order.price": "这一单 {n}",
-  "ui.order.pick": "指定员工",
-  "ui.order.auto": "一键自动",
-  "ui.order.next": "下一单",
+  "ui.order.pick": "指派",
+  "ui.order.auto": "自动",
+  "ui.order.next": "换单",
   "ui.order.finish": "打烊",
   "ui.order.none": "今天的客人都处理完了",
   "ui.order.hint": "选一只会做这款饮品的狗",
-  "ui.order.pick.title": "请选一只狗"
+  "ui.order.pick.title": "请选一只狗",
+
+  "ui.t0.title": "开张前的应聘者",
+  "ui.t0.hint": "点其中一只狗聘用，也可都不录用",
+  "ui.t0.candidate": "{n} · {b} · {t}",
+  "ui.t0.stats": "星级 {s} 周薪 {w}",
+  "ui.t0.skip": "都不录用",
+
+  "ui.dog.attr": "吸引力 {n}",
+  "ui.dog.speed": "出品 {n} 分钟",
+  "ui.dog.avgStar": "平均星级 {n}",
+  "ui.dog.dailyCups": "每日上限 {n} 杯",
+  "ui.payday": "周五发薪",
+  "ui.popup.dogpage": "翻页"
 }

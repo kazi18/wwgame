@@ -69,6 +69,26 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 	kv := func(key string, m map[string]string) string { return f.fmtKey(key, m) }
 
 	switch f.popup {
+	case popT0: // v2.4 / S8-b：3 只应聘狗，可看基础属性与周薪并点行选聘
+		p.Title = f.line("ui.t0.title")
+		add(f.line("ui.t0.hint"), render.Gray, 1)
+		rects := screens.PopupRowRects(l, 1+len(g.T0Candidates)*2)
+		for i := range g.T0Candidates {
+			d := &g.T0Candidates[i]
+			add(kv("ui.t0.candidate", map[string]string{
+				"n": d.Name, "b": f.line(breedKey(d.Breed)), "t": f.line(shownKey(d.Shown)),
+			}), render.Milk, 1)
+			add(kv("ui.t0.stats", map[string]string{
+				"s": starText(d), "w": money(core.T0Wage(g, d.ID, &st.cfg)),
+			}), render.Cream, 1)
+			if idx := 1 + i*2; idx < len(rects) {
+				r := rects[idx]
+				r.H *= 2
+				b.hidden("t0:"+itoa(i), r, core.Action{})
+			}
+		}
+		popupButtons(f, b, l, [][2]string{{"t0.skip", "ui.t0.skip"}}, nil)
+
 	case popIntro:
 		p.Title = f.line("ui.intro.title")
 		add(f.line("ui.intro.body"), render.Cream, 1)
@@ -277,6 +297,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		}, nil)
 
 	case popDog:
+		// v2.4 / S8-b：属性面板分两页（基础属性 / 技能特性），弹窗最多 9 行。
 		p.Title = f.line("ui.dog.title")
 		if f.dogIndex >= len(g.Dogs) {
 			f.dogIndex = 0
@@ -285,30 +306,46 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			d := &g.Dogs[f.dogIndex]
 			dd := findDerived(f, d.ID)
 			add(d.Name, render.Milk, 1)
-			add(kv("ui.dog.trait", map[string]string{"n": f.line(shownKey(d.Shown))}), render.Cream, 1)
-			add(kv("ui.dog.contract", map[string]string{"n": money(d.ContractWage)}), render.Cream, 1)
-			add(kv("ui.dog.expected", map[string]string{"n": money(dd.ExpectedWage)}), render.Cream, 1)
-			add(kv("ui.dog.loyalty", map[string]string{"n": itoa(int(d.Loyalty))}), render.Gold, 1)
-			add(kv("ui.dog.cups", map[string]string{"n": itoa(int(d.Week.Served))}), render.Cream, 1)
-			if dd.HasEfficiency {
-				col := render.Cream
-				if dd.EfficiencyLow {
-					col = render.Tomato
+			if f.page == 0 {
+				add(kv("ui.dog.trait", map[string]string{"n": f.line(shownKey(d.Shown))}), render.Cream, 1)
+				add(kv("ui.dog.attr", map[string]string{"n": money(dd.Attr)}), render.Cream, 1)
+				add(kv("ui.dog.loyalty", map[string]string{"n": itoa(int(d.Loyalty))}), render.Gold, 1)
+				add(kv("ui.dog.contract", map[string]string{"n": money(d.ContractWage)}), render.Cream, 1)
+				add(kv("ui.dog.expected", map[string]string{"n": money(dd.ExpectedWage)}), render.Cream, 1)
+				if dd.HasEfficiency {
+					col := render.Cream
+					if dd.EfficiencyLow {
+						col = render.Tomato
+					}
+					add(kv("ui.dog.eff", map[string]string{"n": money(dd.Efficiency)}), col, 1)
 				}
-				add(kv("ui.dog.eff", map[string]string{"n": money(dd.Efficiency)}), col, 1)
+				add(kv("ui.dog.complaints", map[string]string{"n": itoa(len(d.ComplaintsLog))}), render.Gray, 1)
+			} else {
+				add(kv("ui.dog.avgStar", map[string]string{"n": money(dd.AvgStar)}), render.Gold, 1)
+				add(kv("ui.dog.dailyCups", map[string]string{"n": itoa(int(dd.DailyCups))}), render.Mint, 1)
+				for i, drink := range core.AllDrinks {
+					if dd.ServeTime[i] > 0 {
+						add(kv("ui.dog.speed", map[string]string{"n": money(dd.ServeTime[i])}), render.Cream, 1)
+						break
+					}
+					_ = drink
+				}
+				add(kv("ui.dog.cups", map[string]string{"n": itoa(int(d.Week.Served))}), render.Cream, 1)
+				add(f.line("ui.resume.skills"), render.Milk, 1)
+				add(starText(d), render.Latte, 1)
 			}
-			add(kv("ui.dog.complaints", map[string]string{"n": itoa(len(d.ComplaintsLog))}), render.Gray, 1)
 		}
 		id := uint32(0)
 		if len(g.Dogs) > 0 {
 			id = g.Dogs[f.dogIndex].ID
 		}
 		popupButtons(f, b, l, [][2]string{
+			{"popup.page", "ui.popup.dogpage"},
 			{"popup.investigate", "ui.dog.investigate"},
 			{"popup.fire", "ui.dog.fire"},
 			{"popup.back", "ui.popup.back"},
 		}, []core.Action{
-			{Type: core.ActInvestigate, DogID: id},
+			{}, {Type: core.ActInvestigate, DogID: id},
 			{Type: core.ActFire, DogID: id, Flag: true}, {},
 		})
 

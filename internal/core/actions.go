@@ -15,7 +15,8 @@ func phaseAllows(p Phase, t ActionType) bool {
 	case PhaseMorning:
 		switch t {
 		case ActAnswer, ActHire, ActKeepCard, ActRejectApplicant, ActSetShift, ActInvestigate,
-			ActFire, ActInviteCard, ActDiscardCard, ActOpenShop:
+			ActFire, ActInviteCard, ActDiscardCard, ActOpenShop,
+			ActT0Start, ActT0Hire, ActT0Skip:
 			return true
 		}
 	case PhaseOpen:
@@ -93,6 +94,10 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		}
 	case ActServe:
 		return canServe(s, a, c)
+	case ActT0Start:
+		return canT0Start(s, c)
+	case ActT0Hire, ActT0Skip:
+		return canT0Choose(s, a, c)
 	}
 	return Reason{}
 }
@@ -169,6 +174,12 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		nextDay(ns, &r, c)
 	case ActServe:
 		applyServe(ns, a, c)
+	case ActT0Start:
+		applyT0Start(ns, &r, c)
+	case ActT0Hire:
+		applyT0Hire(ns, a, c)
+	case ActT0Skip:
+		applyT0Skip(ns)
 	}
 	ns.RngState = r.State
 	debugAssertInvariants(ns, c)

@@ -235,6 +235,11 @@ type GameState struct {
 	WeekAcc        WeekReport    `json:"weekAcc"`        // 本周已结束各天的营收 / 成本 / 事件收支 / 工资累计
 	Pending        []Pending     `json:"pending"`        // 挂起的延时事项（S5，ASSUMPTIONS A113）
 	Scripted       ScriptedState `json:"scripted"`       // 4 条 scripted 事件链的进度（S5b，ASSUMPTIONS A135）
+
+	// v2.4 / S8-b：T-0 开局招聘候选，独立字段、不占 Applicants / Visitors；
+	// 默认路径恒为零值（空 / false），旧存档缺字段按零值读入（4.5）。
+	T0Candidates []Dog `json:"t0Candidates"`
+	T0Done       bool  `json:"t0Done"`
 }
 
 // ScriptedState 保存 4 条事件链的进度；全部为纯数据，GameState.Clone 会深拷贝其中的 Dog。

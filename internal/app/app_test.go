@@ -108,11 +108,16 @@ func TestFlowSaveRoundTrip(t *testing.T) {
 	if !StartSeed(20261203) {
 		t.Fatal("StartSeed 失败")
 	}
-	if !st.flow.hasGame || st.flow.screen != scrMorning || st.flow.popup != popIntro {
+	if !st.flow.hasGame || st.flow.screen != scrMorning || st.flow.popup != popT0 {
 		t.Fatalf("开局后 = %+v", st.flow)
 	}
+	clickHitByID(t, "t0.skip") // S8-b：完成 T-0 招聘后回到开业须知
+	if st.flow.popup != popIntro {
+		t.Fatalf("T-0 后应回到开业须知：%s", st.flow.popup)
+	}
+	clicks := st.clicks
 	Pointer(pointerDown, 10, 10) // 画面外
-	if st.clicks != 0 {
+	if st.clicks != clicks {
 		t.Error("画面外的点击不应计数")
 	}
 	Pointer(pointerDown, 500, 320)

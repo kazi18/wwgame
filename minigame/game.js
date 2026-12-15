@@ -216,6 +216,7 @@ function start(result) {
   if (wx.onWindowResize) {
     wx.onWindowResize(function () {
       info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      dpr = info.pixelRatio || 1; // 2.9：窗口变化后 pixelRatio 也可能变（A190）
       canvas.width = Math.round(info.windowWidth * dpr);
       canvas.height = Math.round(info.windowHeight * dpr);
       setViewport();

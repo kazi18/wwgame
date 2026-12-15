@@ -101,12 +101,35 @@ func finishDay(s *GameState, r *Rng, c *Config) {
 	resolveEveningPending(s, r, c)
 }
 
+// paydayWeekday / isPayday：v2.4 / S8-b 的「每周五发周薪」。
+// 默认 paydayWeekday = daysPerWeek(7)，等价于原来的「周结算第 1 步发薪」，逐位不变；
+// 正式流程把它设为 5，则第 5 天单独发薪、第 7 天周结算不再重复发。
+func paydayWeekday(c *Config) int32 {
+	w := c.Balance.PaydayWeekday
+	if w <= 0 || w > c.Balance.DaysPerWeek {
+		w = c.Balance.DaysPerWeek
+	}
+	return w
+}
+
+func isPayday(s *GameState, c *Config) bool {
+	w := paydayWeekday(c)
+	day := s.Day % c.Balance.DaysPerWeek
+	if w == c.Balance.DaysPerWeek {
+		return day == 0
+	}
+	return day == w
+}
+
 // nextDay：若当天是每周第 7 天，先做周结算；记下当天结束时的金币；未结束则执行"早晨"。
 func nextDay(s *GameState, r *Rng, c *Config) {
 	weekly := s.Day%c.Balance.DaysPerWeek == 0
 	if weekly {
 		weeklySettlement(s, r, c)
 	} else {
+		if isPayday(s, c) {
+			step01PayWages(s, c)
+		}
 		addDay(&s.WeekAcc, &s.Today)
 	}
 	s.Today.GoldAfter = s.Gold

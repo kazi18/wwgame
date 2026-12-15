@@ -161,6 +161,10 @@ func buildView() {
 		"w": f.n(int(g.Week)), "d": f.weekdayName(), "n": f.n(int(g.Day)),
 	})
 	v.TopPhase = f.line("ui.phase." + f.screen)
+	// v2.4 / S8-b：正式流程在发薪日（周五）的顶栏提示。
+	if g.Day%st.cfg.Balance.DaysPerWeek == st.cfg.Balance.PaydayWeekday {
+		v.TopPhase += " " + f.line("ui.payday")
+	}
 	v.TopGold = f.fmtKey("ui.top.gold", map[string]string{"n": money(g.Gold)})
 	v.GoldText = v.TopGold
 	v.GoldSteps = goldSteps(f, g.Gold) // #6：金币变化时预格式化滚动文本

@@ -39,13 +39,15 @@
 | S5 事件 | 0、3.10–3.12、4.4 | 5、附录 |
 | S6–S8 界面 | 0、2.2、2.6、2.10、4.5、5 全部、3.2（只看阶段） | 3 的其余部分、附录 |
 | **S7b 主玩法** | **0、1.2–1.5、2.5、2.7、3.2、3.6、4.1、4.2、4.3、4.5、5.3、5.4、5.9、6.3（B-1/B-3/B-7/B-8）、6.4（M-5）、7.4** | 3 的其余部分、附录 |
-| S9 微信适配 | 0、2.6、2.9、6.3 | 3、附录 |
+| **S8-b 用人体验** | **0、1.2、1.4、2.5、3.2、3.3、3.6（含 3.6.1）、3.8、3.14、4.1、4.2、4.3、5.3、5.9、6.1、6.3、6.4（M-5）、7.4** | 附录 |
+| S9 微信适配 | 0、2.6、2.9、5.9、6.3、6.4（M-2、M-4） | 3、附录 |
 | S10 内容 | 0、3.10–3.13、6.5 | 5、附录 |
 
 ### 0.4 版本记录（只列对实现有影响的变化）
 
 | 版本 | 变化 |
 |---|---|
+| v2.4 | **用人体验与开局招聘（S8-b，待实施）**：①选择框文字完整显示；②修掉开局"忙不过来"（由③的支路解决）；③每狗每日杯数上限按星级（至少 3 杯、满级 10 杯）并成为技能特性；④每只狗配属性面板；⑤新局第一天 T-0 事件随机 3 只狗应聘、可看基础属性与周薪并选聘；⑥周薪改为每周五（每周第 5 天）结算。**沿用 v2.3/S7b 的双路径范式**：新增配置键与 ActionType 的默认值保持 `CreateGame / runBusiness / AdvanceDay / RunExpected` 的算法、数值与 RNG 顺序逐位不变，`tests/acceptance`、`tests/fixtures`、`xlsx/` 零改动；新行为只在正式玩家流程生效。阶段表新增 S8-b（在 S8 与 S9 之间） |
 | v2.3 | **主玩法改为逐单指派（S7b）**：营业不再自动播放 20 秒 / ×1 ×2 ×4 / 跳过，改为今天来的 N 位客人逐个上柜台，玩家指定当班的狗制作，客人按出品星级给出反馈并影响当单售价。新增 `config/guests.json`、`ActServe`、`Sale` 反馈字段；**默认 / 自动指派路径（验收 / 对账 / 批量模拟）保持 3.6 原算法与 RNG 序列逐位不变**，`tests/acceptance`、`tests/fixtures`、`xlsx/` 零改动。1.3 设计原则补"两个出口"的唯一例外；1.5 把小费 / 指名排队改为简化版首版功能。阶段表新增 S7b（在 S7 与 S8 之间），S8 顺延并基于新营业画面做素材 / 动画 |
 | v2.2 | **人事规则重写**（3.8）：编制全程固定 5、名片夹固定 5，开局 1 只狗；面试改为"从第 2 天起每天早晨按概率判定，每天最多 1 位"，编制满了也照常面试；名片 = 该狗的完整档案（同一个 `DogID`，邀请入职后属性、性格完全一致）；新增 `discardCard`（随时丢弃名片）；所有入职途径统一走 `joinDog`。**扩店删除**（冷萃改为第 6 周解锁），`ShopLevel`、`expandShop`、condition 键 `shopLevel` 一并删除。`inviteCard` 改用 `CardDogID` 定位。周结算第 8 步改为空步。验收 #18 重写，新增 #21–#25。迁移见 7.8 第二段提示词 |
 | v2.1 | **逻辑语言从 C++17 改为 Go 1.24**：微信端用 wasip1 reactor（`go:wasmexport`），Windows 端用 Ebitengine；构建改为 `go run ./tools/build`，不再需要 CMake、Visual Studio、emsdk、Node.js；确定性规则新增 Go 特有的 map 遍历与 FMA 约束（2.7）；新增门禁 B-8（每帧堆分配） |
@@ -80,7 +82,8 @@
         （挑剔客嫌难喝少给钱 / 富有的傻白甜照给）→ 逐单处理完（或「一键自动」）
         ──▶ 打烊（可能有晚间访客）
      ⑥ [进入下一天] ──▶ 回到 ①
-每周第 7 天打烊后自动发工资；第 8 天早晨的账本多一页周报
+每周第 7 天打烊后自动周结算；第 8 天早晨的账本多一页周报。
+新局第 1 天还有 T-0 开局招聘；正式流程在每周第 5 天发周薪（见 3.8.1）
 ```
 
 ### 1.3 设计原则（实现时遇到文档没写的取舍，按这三条判断）
@@ -342,8 +345,8 @@ fonts/*.ttf + 全部配置里出现的字符 ──go run ./tools/bakefont──
 | 桩函数语义 | `fd_write` 转 `console.log`；`random_get` 用 `Math.random` 填充（只影响 Go 运行时内部，规则随机数不用它，见 D-1）；`clock_time_get` 写入当前时间（纳秒，**用两次 32 位写入，不用 BigInt**）；`poll_oneoff`、`sched_yield` 直接返回 0；`proc_exit` 抛错停止；其他返回 0 或 `ENOSYS`(52) |
 | 64 位参数 | Go 的 WASI 导入里有 i64 参数（如 `clock_time_get`），需要 JS 引擎支持 wasm 的 BigInt 互操作（iOS 15+ 的 JavaScriptCore、Android 的 V8 均支持）。真机报 i64 / BigInt 相关错误时，见 A.6 的应对 |
 | 内存 | Go 运行时会增长内存；**每帧重新取 `memory.buffer`** 再建帧缓冲视图（增长后旧视图失效）。帧缓冲地址不变（Go 的 GC 不移动对象） |
-| 显示 | `wx.createCanvas()` 得到主画布，尺寸设为 `windowWidth × pixelRatio` 和 `windowHeight × pixelRatio`；WebGL 1，一张 480×270 纹理，`NEAREST` 过滤；每帧 `texSubImage2D` 后画到 `ww_blit_*` 的矩形 |
-| 安全区 | 用 `wx.getSystemInfoSync().safeArea`（乘以 `pixelRatio`）调用 `ww_set_viewport`，画面放在安全区内 |
+| 显示 | `wx.createCanvas()` 得到主画布，尺寸设为 `windowWidth × pixelRatio` 和 `windowHeight × pixelRatio`；WebGL 1，一张 480×270 纹理，`NEAREST` 过滤；每帧 `texSubImage2D` 后画到 `ww_blit_*` 的矩形。窗口变化（`wx.onWindowResize`）时**重取 `pixelRatio`** 再重设画布（A190） |
+| 安全区 | 优先用 `wx.getWindowInfo()`、没有时退回 `wx.getSystemInfoSync()`（A59②）取 `safeArea`，乘以 `pixelRatio` 后调用 `ww_set_viewport`，画面放在安全区内 |
 | 输入 | `wx.onTouchStart / onTouchMove / onTouchEnd`，只取第一个触点，坐标乘 `pixelRatio` 后传给 `ww_pointer` |
 | 存档 | `wx.setStorageSync('wwgame_save', str)` / `wx.getStorageSync`；`wx.onHide` 时如果 `ww_save_dirty()` 为 1 立即保存。单个 key 上限 1MB，所以存档必须 < 512KB（#19） |
 | 循环 | `requestAnimationFrame`，dt 由 JS 计算后传入 |
@@ -672,6 +675,28 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 **销冠跳槽**（周结算第 6 步）：本周个人营收第 1 且 `m ≥ 1.3` → 访客「猎头来挖销冠」：合同工资 +20% 留下 / 放走（默认）。
 
 **狗狗工会**：怒气 ≥ 100 → 访客「工会代表」：谈判（所有合同工资提到 ≥ 期望工资，怒气清零，永久客流 ×1.1，设 `flag.good_shop`）/ 硬扛（默认，接下来 3 天罢工停业：`openShop` 后客流为 0；怒气降到 50；触发意向度 −20）。
+
+#### 3.8.1 开局招聘与用人体验（v2.4 / S8-b 实施回写）
+
+本节规则都是**正式玩家流程的配置支路**；验收、Excel 对账、`RunExpected`、`AdvanceDay`、
+`checkwasm` 的默认路径由 `balance.json` 的默认值保持 3.6 / 3.8 原算法与 RNG 顺序逐位不变
+（A158、A196）。`app.Init` 把 `dailyCupsEnabled` / `paydayWeekday` 覆盖成
+`liveDailyCupsEnabled` / `livePaydayWeekday`；core 自己 `LoadConfig` 得到的仍是默认值。
+
+- **T-0 开局招聘**：新局第 1 天「开始营业」前，由 `t0Start` 生成 `t0CandidateCount`（3）只应聘狗，
+  弹窗显示名字 / 品种 / 表面性格 / 6 款星级 / 期望周薪；`t0Hire{dogId}` 选聘 1 只
+  （`joinDog` 后当天即上班），`t0Skip` 都不录用。候选放 `GameState.t0Candidates` 独立字段，
+  不占 `applicants`（≤1）与 `visitors`（≤3），`CreateGame` 默认状态与 RNG 消耗不变。
+- **每日杯数上限（技能特性）**：`dailyCupsEnabled` 开启时，`runBusiness` 的按狗上限由
+  `ceil(customers × capRatio)` 改为 `dailyCupsByStar[该狗最高星级 − 1]`（1★ = 3 杯、满级 = 10 杯），
+  仍与 `dayMinutes` / `serveTime` 取交集；`DogDerived.dailyCups` 暴露给员工详情。默认关闭时逐位不变。
+- **周五发周薪**：`ContractWage` 本来就是周薪。`paydayWeekday` 默认 = `daysPerWeek`（7，
+  即周结算第 1 步发薪）；正式流程设为 5 时，`nextDay` 在每周第 5 天单独发薪，
+  周结算（仍在第 7 天）不再重复发；周报 / 清零 / 解锁 / 结局的边界不变，顶栏在发薪日显示「周五发薪」。
+- **属性面板**：员工详情弹窗分两页（`popup.page` 翻页）。基础页：品种、表面性格、吸引力、忠诚、
+  合同周薪、期望周薪、人效比、投诉数；技能页：平均星级、每日杯数上限、出品分钟、本周杯数、6 款星级。
+- **选择框文字**：`screens.button` 与弹窗行按像素宽截断补 `…`；4 个订单按钮文案缩短为
+  「指派 / 自动 / 换单 / 打烊」（均 2 字，可完整显示）。8 个 `regions` 与 `minHit/hitPad` 不变。
 
 ### 3.9 阴险狗、玻璃心与识人线索
 
@@ -1066,7 +1091,7 @@ type Action struct {
 | 项 | 规格 |
 |---|---|
 | 逻辑分辨率 | 480 × 270，横屏。所有坐标、尺寸单位都是逻辑像素 |
-| 缩放 | `scale = max(1, floor(min(安全区宽 / 480, 安全区高 / 270)))`，画面居中放在安全区内，其余填 `#1b1420`。**只允许整数倍**，由 `ww_set_viewport` 计算，`ww_blit_rect` 返回结果 |
+| 缩放 | `scale = max(1, floor(min(安全区宽 / 480, 安全区高 / 270)))`，画面居中放在安全区内，其余填 `#1b1420`。**只允许整数倍**，由 `ww_set_viewport` 计算，结果由 2.6 的 `ww_blit_x` / `ww_blit_y` / `ww_blit_w` / `ww_blit_h` 四个导出返回 |
 | 采样 | 平台层放大时只用最近邻（WebGL `NEAREST`；Ebitengine `FilterNearest`） |
 | 字体 | 12px 像素中文字体烘焙的 1 位位图。24px 标题 = 12px 字形整数 2 倍放大。数字按 6px 等宽排版 |
 | 排版 | 行高 14；对话框一行最多 24 个汉字；超长文本截断加 `…`，**禁止**缩小字号 |
@@ -1224,8 +1249,10 @@ count     uint16 = 条目数
 ### 5.9 触屏可用性
 
 - 可点击元素最小 14×14 逻辑像素；命中判定区域向外扩 2 像素。
-- 最小屏幕按 `scale = 2` 设计（如 1334×750 的手机），12px 字在 2 倍下必须清晰可读。
+- 最小屏幕按 `scale = 2` 设计（如 1334×750 的横屏手机），12px 字在 2 倍下必须清晰可读。
 - 不支持多指、长按、滑动手势；只用单击。
+
+> v2.3 / S9 判定口径（A189）：可读性用 `go run ./cmd/sim screenshot` 导出的 **960×540（2 倍最近邻）** 画面目视确认；命中区域用 `internal/app/screens/hits_test.go`（全部命中矩形扩 pad 后 ≥ `minHit`、不越界、同排按钮中心不互相覆盖）与 `internal/app/small_screen_test.go`（`1334×750` scale=2、`2400×1080` 安全区 scale=4 的物理→逻辑换算与真实 `Pointer` 点击）自动检查。**S6 已确认的 8 个 `regions` 与全部坐标不因此调整**；若目视发现问题，须按规格变更同时改 `ui.json`、5.2 与 `TestRegionsMatchSpec52`。
 
 ---
 
@@ -1292,7 +1319,7 @@ count     uint16 = 条目数
 | B-1 | `gofmt -l .` 为空；`go vet ./...` 无报错；`go test ./...` 全部通过 | Go 工具链 |
 | B-2 | wasm 只导入 `wasi_snapshot_preview1` 模块，且全部导入都在 `minigame/wasi_imports.txt` 中；`game.js` 为列表里每一项都提供了桩函数 | `tools/checkwasm imports`（解析 wasm 二进制的 import 段） |
 | B-3 | 种子 1–20 各跑 8 周：原生 `core.StateHash` 与 wasm 的 `ww_debug_sim_hash` 逐个相等 | `tools/checkwasm hash`（用 wazero 在同一进程里加载 `build/wwgame.wasm`，先调 `_initialize`） |
-| B-4 | `minigame/` 目录总大小 ≤ 3.5MB；只含 `wwgame.wasm.br`，不含未压缩的 `.wasm`、`.map`、`.bak` 和旧版本文件 | `tools/checkwasm size` |
+| B-4 | `minigame/` 目录总大小 ≤ 3.5MB；只允许 `game.js` / `game.json` / `project.config.json` / `wasi_imports.txt` 四个壳文件加 **唯一一个** `wwgame.wasm.br`（A55），不含未压缩的 `.wasm`、`.map`、`.bak` 和旧版本文件；`project.private.config.json` 允许存在但不计大小 | `tools/checkwasm size` |
 | B-5 | 字体覆盖全部配置文本 | `tools/bakefont`（`go generate` 时） |
 | B-6 | `assets_src/` 全部素材只用 16 色，尺寸与帧数符合 5.6 | `tools/packassets`（挂在 `internal/res/embed.go` 的 `//go:generate`，**报错即 generate 步骤失败**，`tools/build all` 第一步因此失败；A185） |
 | B-7 | 静态规则检查（用 `go/ast` + `go/types`）：`internal/core` 满足 D-1～D-9（禁用的包、`math` 超越函数、`float32`、range 遍历 map、`sort.Slice`、`go` 语句、channel、`panic`、包级可变变量）；除 `detmath.go` 和 `const` 声明外不含 0、1、-1 以外的数字字面量；`internal/render`、`internal/app`、`cmd/` 不含非 ASCII 字符串字面量；`unsafe` 只出现在 `cmd/wwgame-wasm`；第三方依赖只在 2.1 白名单规定的包里使用；`minigame/game.js` ≤ 300 行 | `tools/checkrules` |
@@ -1391,6 +1418,7 @@ count     uint16 = 条目数
 | S7 | 接上完整一天流程（Windows） | M-1、M-3、M-5、B-8 通过 |
 | **S7b** | **主玩法：逐单指派与客人反馈**（新 `serve` / `guests.json` / 订单卡与反馈 / 删倍速与跳过） | **验收 25/25 仍通过、`tests/acceptance` 与 `tests/fixtures` 零改动；B-1、B-3、B-7、B-8；M-5 逐条仍为"是"；`go run ./tools/build all` 全绿** |
 | S8 | 正式素材与 8 种动画、颗粒质感（**基于 S7b 的营业画面**） | B-6、B-8 通过；流程不变 |
+| **S8-b** | **用人体验与开局招聘（v2.4）**：选择框文字完整、开局产能、每日杯数上限与技能特性、狗的属性面板、T-0 三人应聘选聘、周五发周薪 | **验收 25/25 仍通过、`tests/acceptance`/`tests/fixtures`/`xlsx` 零改动；B-1～B-8 全绿；`go run ./tools/build all` 全绿；M-5 逐条仍为"是"** |
 | S9 | 微信小游戏完整适配（安全区、存档、生命周期、包体） | B-2、B-3、B-4 通过；M-2、M-4 通过 |
 | S10 | 事件补齐到 20 条、批量模拟调参建议 | `ww_sim batch` 输出统计表 |
 
@@ -1542,6 +1570,34 @@ count     uint16 = 条目数
 
 > 像素画由美术提供（或你用 Aseprite 画）。AI 只负责接入，**不要指望它画出合格的像素画**；图像生成模型的产物不是真正的像素网格，只能当草图参考。
 
+**S8-b · 用人体验与开局招聘（v2.4 规格变更）**
+
+```
+阅读 spec 0.3、1.2、1.4、3.2、3.3、3.6（含 3.6.1）、3.8、3.14、4.1、4.2、5.3、5.9、6.1、6.3、6.4（M-5），
+以及 AGENTS.md 铁律 1 / 3 / 6 / 7。本阶段实现下列 6 项，一律沿用 S7b 的**双路径范式**（A158）：
+新增配置键 / ActionType / 状态字段的默认值必须让 `CreateGame → runBusiness → AdvanceDay → RunExpected`
+的算法、数值与 RNG 顺序逐位不变；tests/acceptance、tests/fixtures、xlsx/ 零改动；
+新行为只在正式玩家流程（app 开新局 / 玩家操作）生效。
+
+1. 选择框文字完整：screens.button 与弹窗行改走按像素宽的截断（或缩短 lines.json 的 ui.order.* 文案），
+   4 个 SpeedRects 按钮（35px / 2 个汉字）不得互相覆盖；不改 8 个 regions、minHit/hitPad 与任何坐标（A188/A189）。
+2. 修掉开局"忙不过来"：由第 3 条的每日杯数上限支路解决；capRatio 默认路径、LostBusy 语义与 A169 不变。
+3. 每日杯数上限成为技能特性：新增 balance.dailyCupsByStar（1★=3、3★=10，中间按星级插值）与开关，
+   开启时 sales.go 的按狗上限改取该值；DogDerived 暴露 DailyCups，员工详情 / 简历卡显示。
+   默认关闭时 runBusiness 与 expected.go 的 splitCups 逐位不变。
+4. 每只狗的属性面板：员工详情弹窗 / 简历小卡展示品种、表面性格、吸引力、出品速度、平均星级、
+   每日杯数上限、合同周薪、期望周薪、心情、忠诚；不改 Dog 结构（#22/#24 的档案比对）。
+5. T-0 开局招聘：新局第一天「开始营业」前，随机 3 只狗应聘，弹窗展示每只的基础属性与周薪，
+   玩家选聘 1 只（也可不选）；用新 ActionType + 独立候选字段，不塞进 Applicants/Visitors
+   （maxApplicants=1 不变式、ui.maxVisitors=3），CreateGame 默认状态与 RNG 消耗不变。
+6. 周薪与周五结算：ContractWage 本来就是周薪；新增 balance.paydayWeekday（默认 7 保持不变），
+   正式流程设为 5（每周五 = 每周第 5 天）发薪，周报 / 清零 / 结局仍在每周第 7 天。
+
+门禁：验收 25/25 且 tests/acceptance、tests/fixtures 零改动；B-1～B-8 与 go run ./tools/build all 全绿；
+M-5 逐条仍为"是"；新配置键同步 Config/ValidateConfig/config_test，新汉字重跑 go generate（B-5）。
+实施时把上述规格回写 1.2 / 3.2 / 3.3 / 3.6 / 3.8 / 4.1 / 4.2 / 5.3 与 ASSUMPTIONS.md（从 A196 起）。
+```
+
 **S9 · 微信小游戏完整适配**
 
 ```
@@ -1639,7 +1695,7 @@ docs/spec.md 已从 v2.1 升级到 v2.2，变更只涉及人事规则，清单�
 | 顺手做延后功能 | 出现贷款、音效、分享代码 | 搜 1.5 的关键词 | 铁律 5 |
 | 期望值模式另写一套公式 | 对账通过但正常模式算错 | 两套代码重复 | S4 要求复用 derive.go |
 | 一个阶段塞太多 | 测试大面积失败 | 单次改动文件 > 15 个 | 严格分阶段，每阶段新会话 |
-| 包体超限 | 上传失败或"假成功" | B-4 | 只放 `.wasm.br`，不留旧产物 |
+| 包体超限 | 上传失败或"假成功" | B-4 | 只放 `.wasm.br`；多余 / 旧产物由 `checkwasm size` 检测并让构建失败（不自动删除，A191） |
 
 ### 7.10 用量量级
 

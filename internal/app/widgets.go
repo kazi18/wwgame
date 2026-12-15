@@ -81,7 +81,7 @@ func click(x, y int) {
 		buildView()
 	case "dog":
 		f.dogIndex = atoi(hitArg(h.ID))
-		f.popup = popDog
+		f.popup, f.page = popDog, 0 // 属性面板从第 1 页开始
 		buildView()
 	case "staff":
 		i := atoi(hitArg(h.ID))
@@ -137,7 +137,20 @@ func seedClick(arg string) {
 func popupClick(id string) {
 	f := &st.flow
 	g := &f.game
+	// v2.4 / S8-b：T-0 候选行（点行选聘 1 只），完成后回到开业须知。
+	if strings.HasPrefix(id, "t0:") {
+		i := atoi(hitArg(id))
+		if i < len(g.T0Candidates) {
+			f.popup = popIntro
+			applyAction(core.Action{Type: core.ActT0Hire, DogID: g.T0Candidates[i].ID})
+			return
+		}
+	}
 	switch id {
+	case "t0.skip":
+		f.popup = popIntro
+		applyAction(core.Action{Type: core.ActT0Skip})
+		return
 	case "popup.ok":
 		switch f.popup {
 		case popLedger:
@@ -156,7 +169,7 @@ func popupClick(id string) {
 		st.dirty = true
 	case "popup.page":
 		f.page++
-		if f.popup == popBook && f.page > 1 {
+		if (f.popup == popBook || f.popup == popDog) && f.page > 1 {
 			f.page = 0
 		}
 		if f.popup == popLedger && (f.page > 1 || !(len(g.History) > 0 && g.Yesterday.Wages > 0)) {

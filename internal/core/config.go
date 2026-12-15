@@ -34,9 +34,18 @@ type Balance struct {
 	RefAttr           float64 `json:"refAttr"`
 	TrafficElasticity float64 `json:"trafficElasticity"`
 	CapRatio          float64 `json:"capRatio"`
-	NominateRatio     float64 `json:"nominateRatio"`
-	LowMoodComplaint  float64 `json:"lowMoodComplaint"`
-	ShortHoursMul     float64 `json:"shortHoursMul"`
+	// v2.4 / S8-b：以下 4 项默认保持 3.6 原行为（双路径范式 A158、A196）。
+	// app 层开新局时把 DailyCupsEnabled / PaydayWeekday 改为正式流程的值。
+	DailyCupsEnabled bool    `json:"dailyCupsEnabled"`
+	DailyCupsByStar  []int32 `json:"dailyCupsByStar"`
+	PaydayWeekday    int32   `json:"paydayWeekday"`
+	T0CandidateCount int32   `json:"t0CandidateCount"`
+	// live* 是正式玩家流程（app.Init）覆盖到的值，core 默认路径不用它们（A196）。
+	LiveDailyCupsEnabled bool    `json:"liveDailyCupsEnabled"`
+	LivePaydayWeekday    int32   `json:"livePaydayWeekday"`
+	NominateRatio        float64 `json:"nominateRatio"`
+	LowMoodComplaint     float64 `json:"lowMoodComplaint"`
+	ShortHoursMul        float64 `json:"shortHoursMul"`
 
 	MoodWorkCost       int32   `json:"moodWorkCost"`
 	MoodRestGain       int32   `json:"moodRestGain"`

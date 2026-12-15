@@ -246,3 +246,30 @@
 | A186 | 2.10、A154、A136 | `F5` 纳入 S8：`cmd/wwgame` 在 `//go:build windows && wwdebug` 之外的普通构建里也响应 F5，从**当前工作目录的 `config/`** 读全部 `*.json`（平台层负责 IO），把 `map[string][]byte` 传给新增的仅调试导出 `app.DebugReloadConfig`；app 用 `core.LoadConfig` + `screens.ParseUI` 重建 cfg / Layout / Mock / Lines 并 `buildView()`，字体不重载（仍是 embed 的 `font.bin`，新文案若含未烘焙字会显示 fallback，故改文案仍需 `go generate`）。`loadDebugUI` 增加 files 参数以支持磁盘 ui.json；`cmd/wwgame-wasm` / `game.js` 不调用，2.6 导出表不变 | — |
 | A187 | 5.7、铁律 3 | 8 种动画的数值语义统一为"逐帧切换、不做插值"：#2 说话每 `talkFrameMs` 在 2 帧间切换；#4 订单客人按 `walkMs/walkFrames` 逐帧从门口到柜台（流失单走到一半转身，头顶 `ui.open.lost` 的 `?`）；#5 飘字 `floatMs` 内上移 `floatPx`（总位移，分 4 步），`serve` 后当单 `Sale.PayMul < 1` 用番茄红、否则金色；#6 金币 `goldMs` 内 `goldSteps` 步线性取整；#7 弹窗 `popupMs` 内 `popupSteps` 步从上方落到居中（命中区保持最终位置，动画期间 200ms 的偏差可接受）；#8 见 A182。新增 `ui.anim.goldMs` / `closeMs` 与 `ui.vignetteRadius`，全部数值进配置 | `ui.anim.*`、`ui.vignetteRadius` |
 | A188 | A142、A172、5.6 | 静态 8 图接入 atlas 精灵（缺素材仍回退占位图）但**不叠加颗粒 / 暗角、不播放动画**，保证 16 色断言与 5.2 坐标对照表不变；8 个 `regions`、`palette`、`minHit/hitPad` 与所有坐标零改动。NPC 数量按 5.6 的 7 个（含 `police`），A121 的 6 个列表视为历史遗漏；`PlaceholderCustomer` 由 #4 启用；`openSeconds` / `playSpeeds` 按 A164 保留但继续不消费 | — |
+
+## S9 新增（A189 起，微信小游戏完整适配）
+
+> S9 提示词第 1 条的 7 项（安全区、pixelRatio、每帧重取 `memory.buffer`、`wx.onHide` 存档、`WXWebAssembly` 提示、只加载 `.wasm.br`、`ww_set_viewport`）在 S1 已全部实现；本阶段只补缺口、订正文档、做小屏客观回归。
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A189 | 5.9、7.5 S9、A172、A188 | 「12px 字在 2 倍下清晰可读」的判定口径：`cmd/sim screenshot` 的 960×540（2 倍最近邻）PNG 目视；命中区由 `screens/hits_test.go`（扩 pad 后 ≥ `minHit`、不越界、同排按钮中心不互相覆盖）与 `app/small_screen_test.go`（1334×750 scale=2、2400×1080 安全区 scale=4 的换算与真实 `Pointer` 点击）自动检查。**S6 已确认的 8 个 `regions`、全部坐标、`minHit/hitPad` 一律不动**；若目视发现问题，按规格变更同时改 `ui.json`、spec 5.2 与 `TestRegionsMatchSpec52`，而不是随手调坐标 | `ui.minHit`、`ui.hitPad` |
+| A190 | 2.9 显示、A59⑥ | `wx.onWindowResize` 时除重取窗口信息外**也要重取 `pixelRatio`**（`dpr = info.pixelRatio \|\| 1`）再设画布尺寸并 `setViewport()`；WebGL 纹理不变，`present()` 每帧 `gl.viewport` 自适应，无需重建 GL。这是 2.9「画布 = windowWidth × pixelRatio」在窗口变化后的唯一缺口 | — |
+| A191 | 7.9、6.3 B-4 | 「不留旧产物」由 `checkwasm size` 的白名单**检测并让构建失败**实现，不自动删除 `minigame/` 里的任何文件（避免误删用户文件）；`buildWasm` 只覆盖 `wwgame.wasm.br` | — |
+| A192 | 0.3、2.9、5.1、6.3、7.9 | 本阶段只订正文字与现状不符处，不改实现：0.3 的 S9 必读补 5.9/6.4；2.9 安全区改为「优先 `wx.getWindowInfo`、退回 `getSystemInfoSync`」（A59②）；5.1 的幽灵符号 `ww_blit_rect` 改为 2.6 的 `ww_blit_x/y/w/h` 四个导出；6.3 B-4 明确 4 个壳文件 + 唯一 `.wasm.br` 与 1 个忽略文件（A55）；7.9 措辞与 A191 对齐。2.9「64 位参数」指向附录 A.6 的引用**有效**（A.6 风险表确有 `wasm-opt --legalize-js-interface` 应对），不订正 | — |
+| A193 | 6.4 M-2 / M-4、7.5 S9 | 真机预览步骤由 AI 在阶段汇报里给出，不写进 spec（按 S9 门禁措辞）；`750p 小屏` 统一理解为 5.9 的横屏 1334×750（scale=2）；「画面清晰 / 按钮点得准 / 玩完 1 周不卡顿」分别对照 960×540 截图、B-8（≤20 次/帧）、B-4 与 B-3，不另设量化阈值。M-2 / M-4 由用户实测后回复结果，AI 不代报通过 | — |
+| A194 | 2.9 64 位参数、附录 A.6 | `clock_time_get` 的 i64 `precision` 参数仍需引擎的 i64↔JS 互操作；实现只用两次 32 位写入规避 BigInt **写内存**，本阶段不引入 `wasm-opt` 等后处理工具（A.6 要求"需人确认后再引入"）；iOS 若报 i64 / BigInt 错误，列为 M-4 的真机结果再按 A.6 处理 | — |
+| A195 | 2.9 `game.js`、6.3 B-7、铁律 10 | `game.js` 300 行上限由 `checkrules` 的 `checkGameJS` 只数 `\n` 实现（空行 / 注释也计入，末尾无换行 +1）；不检查「不引入 npm / 适配器 / 框架 / 不用 wasm_exec.js」，由人工审查。S9 增补 1 行后为 234 行，仍有余量；本阶段不改检查器口径 | — |
+
+## S8-b 实施（A196 起，v2.4 用人体验）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A196 | 3.8.1、铁律 1、A158 | **双路径范式延续**：`balance.json` 的 `dailyCupsEnabled=false` / `paydayWeekday=7` 是 core 默认路径（验收 / `xlsx` 对账 / `RunExpected` / `AdvanceDay` / `DebugSimHash` / `checkwasm`），逐位不变；另设 `liveDailyCupsEnabled` / `livePaydayWeekday` 两个配置键，由 `app.Init` 覆盖到 `st.cfg.Balance`，只影响正式玩家流程。这样既不改锁定夹具，又不需要在 Go 里写死数值（铁律 3） | `balance.dailyCupsEnabled`、`paydayWeekday`、`liveDailyCupsEnabled`、`livePaydayWeekday` |
+| A197 | 3.6、3.8.1、5.3 | 「每狗每日至少 3 杯、满级 10 杯」实现为 `DailyCups(d,c)` 派生：按该狗**最高饮品星级**查 `dailyCupsByStar`（长度 = `maxStar`，下标 = 星级−1），开启时替换 `runBusiness` 的统一 `capServed`，仍与 `dayMinutes` / `serveTime` 取交集；关闭时返回 0 沿用 `ceil(customers×capRatio)`。**不写进 `Dog` 结构**（#22/#24 的完整档案比对、存档格式都不动），只在 `DogDerived.dailyCups` 暴露为技能特性 | `balance.dailyCupsByStar` |
+| A198 | 1.2、3.2、3.8.1 | 「每周五结算」= 每周第 5 天**发周薪**（`ContractWage` 本来就是周薪），周报 / 清零 / 解锁 / `Ending` / `WeekAcc` 边界仍在每周第 7 天。`nextDay` 只在非周结算日且 `isPayday` 时调 `step01PayWages`；`weeklySettlement` 在 `paydayWeekday != daysPerWeek` 时跳过第 1 步，避免双发。默认 7 时完全走原路径；顶栏在发薪日追加「周五发薪」，用 ASCII 空格分隔（B-7） | `balance.paydayWeekday` |
+| A199 | 3.8.1、4.1、4.2、7.5 S8-b | T-0 用 3 个新 `ActionType`（`t0Start` / `t0Hire` / `t0Skip`）+ `GameState.t0Candidates` / `t0Done` 独立字段实现；候选复用 `newApplicant` 的抽取顺序，只消耗本次 `Apply` 的 `Rng`。**不塞进 `Applicants`（`maxApplicants=1` 不变式）与 `Visitors`（`ui.maxVisitors=3`）**，`CreateGame` 默认状态与 RNG 次数不变（#18/#21/#19/B-3 不受影响）。`t0Hire` 走 `joinDog` 后把 `StartsDay` 改为当天，让第一天开张就能用；`t0Skip` 也收敛 `t0Done`。读档时 `restorePopups` 恢复未完成的 T-0 弹窗 | `balance.t0CandidateCount` |
+| A200 | 3.8.1、5.3 | 弹窗最多 9 行，因此员工详情做**两页**（`popup.page` 翻页）：基础属性 / 技能特性；T-0 弹窗每个候选占 2 行（名字·品种·性格 / 星级·周薪），共 7 行，候选行用不绘制的命中区（`hidden`）点击。候选周薪由 `core.T0Wage` 派生（`deriveDog`），app 不做规则计算（铁律 7） | `lines.ui.t0.*`、`ui.dog.*` |
+| A201 | 5.9、A188/A189 | ① 的解决方式：`screens.button` 与弹窗行新增 `fittedWidth`（按 `Font.Advance` 逐 rune 累加、超宽补 `…`，不分配内存），并把 4 个订单按钮文案缩短为「指派 / 自动 / 换单 / 打烊」（2 字 = 24px ≤ 35px 按钮）。**不改 8 个 `regions`、`minHit/hitPad` 与任何坐标** | `lines.ui.order.*` |
+| A202 | 4.5、A145 | 存档 `version` 仍为 3；`t0Candidates` / `t0Done` 在默认路径为零值，`FromJSON` 用普通 `json.Unmarshal`，旧存档缺字段按零值读入（视为 T-0 已完成或未触发），不迁移、不废弃进度；`Clone` 用 `cloneEach(..., cloneDog)` 深拷贝候选 | — |
+| A203 | 7.5 S8-b、测试 | 既有 app 测试用 `StartSeed` 开新局后会先遇到 T-0 弹窗，因此 `clickHitByID` 辅助在目标不是 T-0 按钮时自动先点 `t0.skip`；`TestWindowsPointerEndToEnd` / `TestFlowSaveRoundTrip` 显式验证 T-0 → 开业须知的顺序。新增 `core/s8b_test.go`、`app/s8b_test.go`、`screens.TestOrderButtonLabelsFit` 覆盖 6 项需求 | — |

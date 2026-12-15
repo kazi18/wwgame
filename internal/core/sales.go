@@ -46,6 +46,14 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 	}
 	s.Today.Customers = customers
 	capServed := int32(math.Ceil(float64(customers) * b.CapRatio))
+	// v2.4 / S8-b：开启时按狗的最高星级取 dailyCupsByStar，替换 3.6 的统一 capServed。
+	var cupCaps []int32
+	if b.DailyCupsEnabled {
+		cupCaps = make([]int32, len(shift))
+		for i, d := range shift {
+			cupCaps[i] = DailyCups(d, c)
+		}
+	}
 
 	minutes := float64(b.DayMinutes)
 	if s.CrisisWeeksLeft > 0 {
@@ -81,7 +89,11 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 				continue
 			}
 			able = append(able, i)
-			if served[i] < capServed && left[i] >= serveTime(s, d, drink, c) {
+			limit := capServed
+			if cupCaps != nil && cupCaps[i] > 0 {
+				limit = cupCaps[i]
+			}
+			if served[i] < limit && left[i] >= serveTime(s, d, drink, c) {
 				free = append(free, i)
 			}
 		}

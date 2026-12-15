@@ -189,6 +189,9 @@ func TestServePointerFlow(t *testing.T) {
 	SetViewport(1440, 810, 0, 0, 1440, 810)
 	Frame(16)
 	clickHitByID(t, "start")
+	if st.flow.popup == popT0 {
+		clickHitByID(t, "t0.skip")
+	}
 	if st.flow.popup == popIntro {
 		clickHitByID(t, "popup.ok")
 	}
@@ -311,8 +314,12 @@ func TestWindowsPointerEndToEnd(t *testing.T) {
 	if SaveData() == nil || !SaveDirty() {
 		t.Fatal("开局后应有待写存档")
 	}
+	if st.flow.popup != popT0 {
+		t.Fatalf("第 1 天应先弹 T-0 招聘：%s", st.flow.popup)
+	}
+	clickHitByID(t, "t0.skip")
 	if st.flow.popup != popIntro {
-		t.Fatalf("第 1 天应弹开业须知：%s", st.flow.popup)
+		t.Fatalf("T-0 后应回到开业须知：%s", st.flow.popup)
 	}
 	clickHitByID(t, "popup.ok")
 	if st.flow.popup != "" {
@@ -352,6 +359,10 @@ func TestWindowsPointerEndToEnd(t *testing.T) {
 // clickHitByID 按 ViewModel 里的命中矩形中心换算成物理像素，模拟一次鼠标左键按下。
 func clickHitByID(t *testing.T, id string) {
 	t.Helper()
+	// S8-b：新局先弹 T-0 招聘，既有测试点其它按钮前先跳过它。
+	if st.flow.popup == popT0 && id != "t0.skip" && !strings.HasPrefix(id, "t0:") {
+		clickHitByID(t, "t0.skip")
+	}
 	v := st.dbg.View
 	if v == nil {
 		t.Fatal("没有 ViewModel")

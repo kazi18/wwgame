@@ -23,6 +23,7 @@ type DogDerived struct {
 	Efficiency    float64 `json:"efficiency"`
 	HasEfficiency bool    `json:"hasEfficiency"`
 	EfficiencyLow bool    `json:"efficiencyLow"` // 人效比 < ui.effWarn，界面标红
+	DailyCups     int32   `json:"dailyCups"`     // v2.4 / S8-b：每日杯数上限技能特性（关闭时为 0）
 }
 
 // Derived 界面需要的派生数值。Dogs 按 DogID 升序；Applicants / Cards 与 GameState 中的顺序一一对应，
@@ -84,11 +85,36 @@ func deriveDog(s *GameState, d *Dog, weeks int32, shift int32, c *Config) DogDer
 		Attr:          attr(s, d, shift, c),
 		ExpectedWage:  expectedWage(s, d, weeks, c),
 		WeeksEmployed: weeks,
+		DailyCups:     DailyCups(d, c),
 	}
 	for i, drink := range AllDrinks {
 		dd.ServeTime[i] = serveTime(s, d, drink, c)
 	}
 	return dd
+}
+
+// DailyCups 是 v2.4 / S8-b 的「每日杯数上限」技能特性（spec 3.6、5.3）：
+// 关闭时返回 0，调用方沿用 3.6 的 ceil(customers × capRatio)；开启时按该狗最高星级
+// 查 balance.dailyCupsByStar（1★ 至少 3 杯、满级 10 杯）。不写进 Dog 结构，只做派生。
+func DailyCups(d *Dog, c *Config) int32 {
+	b := &c.Balance
+	if !b.DailyCupsEnabled || len(b.DailyCupsByStar) == 0 {
+		return 0
+	}
+	star := int32(0)
+	for i := range d.Stars {
+		if d.Stars[i] > star {
+			star = d.Stars[i]
+		}
+	}
+	if star <= 0 {
+		star = 1
+	}
+	idx := star - 1
+	if int(idx) >= len(b.DailyCupsByStar) {
+		idx = int32(len(b.DailyCupsByStar) - 1)
+	}
+	return b.DailyCupsByStar[idx]
 }
 
 // onShift：当班 = 排了班、未请假、不在调查中、已到上班日（3.6、3.9；ASSUMPTIONS A76）。

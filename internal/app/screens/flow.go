@@ -272,7 +272,12 @@ func drawFlowPopup(c *Context, v *View) {
 		if scale < 1 {
 			scale = 1
 		}
-		c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
+		if scale > 1 {
+			c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
+		} else {
+			// v2.4 / S8-b：弹窗行长文本按像素宽截断，不再溢出弹窗（①）。
+			c.fittedWidth(r.X+6, y, row.Text, row.Color, r.W-12)
+		}
 		y += c.Layout.LineHeight * scale
 	}
 	if p.Hint != "" {

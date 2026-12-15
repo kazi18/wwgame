@@ -30,6 +30,7 @@ func (s *GameState) Clone() GameState {
 	out.Pending = slices.Clone(s.Pending)
 	out.Scripted = s.Scripted
 	out.Scripted.JailbreakReturn = cloneDog(s.Scripted.JailbreakReturn)
+	out.T0Candidates = cloneEach(s.T0Candidates, cloneDog) // v2.4 / S8-b
 	return out
 }
 

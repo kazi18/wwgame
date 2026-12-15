@@ -6,7 +6,11 @@ import "slices"
 // 第 5、6、9 步生成的访客进入 Queue，排在下一天早晨（A80）。
 
 func weeklySettlement(s *GameState, r *Rng, c *Config) {
-	step01PayWages(s, c)
+	// v2.4 / S8-b：paydayWeekday 不是每周最后一天时，工资已在该周发薪日
+	// 由 nextDay 单独发过，周结算不能再发一次。默认 7 时完全走原路径。
+	if paydayWeekday(c) == c.Balance.DaysPerWeek {
+		step01PayWages(s, c)
+	}
 	step02Sly(s, r, c)
 	step03CardIntent(s, c)
 	step04BreedDecay(s, r, c)
