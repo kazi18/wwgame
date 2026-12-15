@@ -801,7 +801,7 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 
 **scripted 事件**：配置写 `"scripted": "<名字>"`，在 `internal/core/scripted_<名字>.go` 实现（与 core 同包：scripted 要用 core 的类型，core 又要调用它，分包会循环依赖），接口 `func(s GameState, r *Rng, c *Config) GameState`（传入的 `s` 已是副本）。首版只有 4 个：`jailbreak`、`union`、`romance`、`door_shiba`。
 
-**事件池**（首版 20 条，S10 补齐；下面 15 条已定）
+**事件池**（首版 20 条，S10 已补齐；下表 16 条含 `EVT_NONE` + S10 新增 4 条）
 
 | id | 类 | 内容 | 效果 / 选项 |
 |---|---|---|---|
@@ -821,6 +821,10 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 | `EVT_SQUIRREL` | info | 松鼠出没 | 当天全员 speed ×0.8 |
 | `EVT_DOOR_SHIBA` | opportunity | 门口的神秘柴犬 | scripted `door_shiba`：连续 7 天出现，第 7 天「给它一碗水」→ 招到隐藏员工"门神"（忠诚 100）；入职按 3.8「事件招人时编制已满的兜底」 |
 | `EVT_NONE` | info | 无事件 | 无（只参与资讯抽取） |
+| `EVT_SHIFT_TRAINING` | info | 员工轮训开班（S10） | 全员 speed ×1.15，3 天 |
+| `EVT_STAFF_MEAL` | info | 员工聚餐（S10） | 全员心情 +8 |
+| `EVT_RECRUIT_FAIR` | opportunity | 狗狗招聘会（S10） | 「合办」check `shiftAvgStar ≥ 2`：pass 全员忠诚 +5 / fail 全员心情 −5；「谢绝」默认无事 |
+| `EVT_UNION_BONUS` | warning | 工会申请奖金（S10） | 「发奖金」默认：金币 −120、全员心情 +10；「驳回」全员忠诚 −8 |
 
 **事件链**
 

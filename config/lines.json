@@ -132,6 +132,18 @@
   "evt.none.title": "今天风平浪静，适合晒太阳",
   "evt.union_flyer.title": "工会在店门口发传单",
   "evt.jailbreak_police.title": "警方寻找走失嫌疑犬",
+  "evt.training.title": "员工轮训开班",
+  "evt.meal.title": "员工聚餐",
+  "evt.fair.title": "狗狗招聘会",
+  "evt.bonus.title": "工会申请奖金",
+
+  "visit.fair": "猎头狐狸来问要不要合办招聘会",
+  "visit.bonus": "工会代表递上一份奖金申请",
+
+  "opt.fair_host": "合办",
+  "opt.fair_skip": "谢绝",
+  "opt.bonus_pay": "发奖金",
+  "opt.bonus_refuse": "驳回",
 
   "opt.hire": "录用",
   "opt.keep_card": "收下名片",

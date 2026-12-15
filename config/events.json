@@ -95,5 +95,34 @@
 
   { "id": "EVT_DOOR_SHIBA", "tag": "opportunity", "titleKey": "evt.door_shiba.title",
     "condition": { "notFlag": "door_shiba_seen" }, "weight": 6, "cooldownDays": 0,
-    "scripted": "door_shiba" }
+    "scripted": "door_shiba" },
+
+  { "id": "EVT_SHIFT_TRAINING", "tag": "info", "titleKey": "evt.training.title",
+    "condition": { "weekGte": 1 }, "weight": 8, "cooldownDays": 14,
+    "default": [ { "type": "dogStat", "target": "all", "stat": "speed", "mul": 1.15, "days": 3 } ] },
+
+  { "id": "EVT_STAFF_MEAL", "tag": "info", "titleKey": "evt.meal.title",
+    "condition": { "weekGte": 1 }, "weight": 8, "cooldownDays": 14,
+    "default": [ { "type": "dogStat", "target": "all", "stat": "mood", "delta": 8 } ] },
+
+  { "id": "EVT_RECRUIT_FAIR", "tag": "opportunity", "titleKey": "evt.fair.title",
+    "condition": { "weekGte": 1 }, "weight": 8, "cooldownDays": 14,
+    "visitor": { "sprite": "npc_fox_hunter", "lineKey": "visit.fair" },
+    "options": [
+      { "labelKey": "opt.fair_host", "check": { "stat": "shiftAvgStar", "gte": 2 },
+        "pass": [ { "type": "dogStat", "target": "all", "stat": "loyalty", "delta": 5 } ],
+        "fail": [ { "type": "dogStat", "target": "all", "stat": "mood", "delta": -5 } ] },
+      { "labelKey": "opt.fair_skip", "isDefault": true }
+    ] },
+
+  { "id": "EVT_UNION_BONUS", "tag": "warning", "titleKey": "evt.bonus.title",
+    "condition": { "weekGte": 2 }, "weight": 8, "cooldownDays": 21,
+    "visitor": { "sprite": "npc_union_rep", "lineKey": "visit.bonus" },
+    "options": [
+      { "labelKey": "opt.bonus_pay", "isDefault": true,
+        "effects": [ { "type": "gold", "value": -120 },
+          { "type": "dogStat", "target": "all", "stat": "mood", "delta": 10 } ] },
+      { "labelKey": "opt.bonus_refuse",
+        "effects": [ { "type": "dogStat", "target": "all", "stat": "loyalty", "delta": -8 } ] }
+    ] }
 ]

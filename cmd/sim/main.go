@@ -40,7 +40,7 @@ func main() {
 	case "hash":
 		err = hashCmd(os.Args[2:], os.Stdout)
 	case "batch":
-		err = fmt.Errorf("%s: not implemented yet (S10)", os.Args[1])
+		err = batchCmd(os.Args[2:], os.Stdout)
 	default:
 		usage()
 	}
@@ -55,7 +55,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "       ww_sim expected --fixture <json>")
 	fmt.Fprintln(os.Stderr, "       ww_sim random --seed N --weeks W")
 	fmt.Fprintln(os.Stderr, "       ww_sim hash --seed N --weeks W      (16 hex digits)")
-	fmt.Fprintln(os.Stderr, "       ww_sim batch ...                    (not implemented yet)")
+	fmt.Fprintln(os.Stderr, "       ww_sim batch --runs N [--weeks W]")
 	os.Exit(exitUsage)
 }
 
