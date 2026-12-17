@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"wwgame/internal/app/screens"
 	"wwgame/internal/core"
 )
 
@@ -188,9 +189,22 @@ func TestCardsAndResumeShowIDPhoto(t *testing.T) {
 	g.Cards = []core.Card{{Dog: g.Dogs[0], Intent: 100, KeptDay: 1}}
 	clickHitByID(t, "cards")
 	ph := st.dbg.View.Popup.Photo
-	wantSprite := "dog_" + string(g.Dogs[0].Breed) + "_id"
-	if ph == nil || ph.Sprite != wantSprite || ph.W != 32 || ph.H != 40 {
+	// A258：名片夹证件照同样裁自这张立绘（dog_<breed>）第 0 帧的头部，仍是 32×40。
+	wantSprite := "dog_" + string(g.Dogs[0].Breed)
+	if ph == nil || ph.Sprite != wantSprite || !ph.Crop || ph.W != 32 || ph.H != 40 {
 		t.Fatalf("名片夹应显示证件照 %q 32×40：%+v", wantSprite, ph)
+	}
+	if cp := st.dbg.Layout.CardPhoto; ph.SX != cp.X || ph.SY != cp.Y {
+		t.Errorf("名片夹证件照裁切起点 (%d,%d)，应取 ui.cardPhoto %+v", ph.SX, ph.SY, cp)
+	}
+	l := st.dbg.Layout
+	// 照片旁的前 3 行（名字 / 品种 / 性格）文案完整放得下。
+	for i := 0; i < 3 && i < len(st.dbg.View.Popup.Rows); i++ {
+		row := st.dbg.View.Popup.Rows[i]
+		width := screens.PopupTextWidth(l, l.Popup, st.dbg.View.Popup, l.Popup.Y+20+i*l.LineHeight)
+		if w := st.font.Measure(row.Text, 1); w > width {
+			t.Errorf("名片夹第 %d 行 %q 宽 %dpx，超过可用的 %dpx", i, row.Text, w, width)
+		}
 	}
 	clickHitByID(t, "popup.back")
 	// 面试简历小卡同样带证件照。
@@ -202,8 +216,71 @@ func TestCardsAndResumeShowIDPhoto(t *testing.T) {
 	st.flow.screen, st.flow.popup = scrMorning, ""
 	st.flow.derived = core.Derive(g, &st.cfg)
 	buildView()
+	// A258：简历小卡的证件照改为裁这位面试者立绘（dog_<breed>）第 0 帧的头部，
+	// 与柜台前的立绘是同一张素材，不再是单独生成的 dog_<breed>_id。
+	wantPortrait := "dog_" + string(g.Dogs[0].Breed)
 	if !st.dbg.View.ShowResume || st.dbg.View.Resume == nil ||
-		st.dbg.View.Resume.PhotoSprite != wantSprite {
-		t.Fatalf("简历小卡应带证件照 %q：%+v", wantSprite, st.dbg.View.Resume)
+		st.dbg.View.Resume.PhotoSprite != wantPortrait {
+		t.Fatalf("简历小卡应裁自立绘 %q：%+v", wantPortrait, st.dbg.View.Resume)
+	}
+	if st.dbg.View.VisitorSprite != wantPortrait || st.dbg.View.Resume.PhotoSprite != wantPortrait {
+		t.Errorf("简历证件照应与访客立绘 %q 同源，实际 %q", st.dbg.View.VisitorSprite, st.dbg.View.Resume.PhotoSprite)
+	}
+}
+
+// A258：开局招聘弹窗右侧显示当前应聘者的证件照（立绘第 0 帧头部裁切，坐标取 ui.t0Photo），
+// 照片旁边的每一行文案都完整放得下，底部提示行与四个按钮的命中区不变。
+func TestT0PopupHeadPhoto(t *testing.T) {
+	mustInit(t, nil)
+	StartSeed(7)
+	l, font := st.dbg.Layout, st.font
+	if want := (screens.Rect{X: 24, Y: 0, W: 48, H: 48}); l.T0Photo != want {
+		t.Fatalf("ui.t0Photo = %+v, want %+v", l.T0Photo, want)
+	}
+	for k := 0; k < 3; k++ {
+		v := st.dbg.View
+		cand := st.flow.game.T0Candidates[st.flow.t0Index]
+		want := "dog_" + string(cand.Breed)
+		ph := v.Popup.Photo
+		if ph == nil || ph.Sprite != want || !ph.Crop || ph.Breed != string(cand.Breed) {
+			t.Fatalf("第 %d 位应聘者应显示证件照 %q：%+v", k+1, want, ph)
+		}
+		if ph.SX != l.T0Photo.X || ph.SY != l.T0Photo.Y || ph.W != l.T0Photo.W || ph.H != l.T0Photo.H {
+			t.Errorf("证件照裁切 = (%d,%d,%d,%d)，应取 ui.t0Photo %+v", ph.SX, ph.SY, ph.W, ph.H, l.T0Photo)
+		}
+		if !st.dbg.Atlas.Has(want) {
+			t.Errorf("图集里没有立绘 %q", want)
+		}
+		// 照片矩形不进入提示行与按钮行；与照片同高的行文案完整放得下（不改文案）。
+		r := l.Popup
+		rect := screens.PopupPhotoRect(r, ph)
+		if rect.Y+rect.H > r.Y+r.H-36 {
+			t.Errorf("照片底边 %d 进入提示行（顶 %d）", rect.Y+rect.H, r.Y+r.H-36)
+		}
+		for i, row := range v.Popup.Rows {
+			if row.Scale > 1 {
+				continue
+			}
+			width := screens.PopupTextWidth(l, r, v.Popup, r.Y+20+i*l.LineHeight)
+			if w := font.Measure(row.Text, 1); w > width {
+				t.Errorf("第 %d 位第 %d 行 %q 宽 %dpx，超过可用的 %dpx", k+1, i, row.Text, w, width)
+			}
+		}
+		if k < 2 {
+			clickHitByID(t, "t0.next")
+		}
+	}
+	var buttons []screens.Rect
+	for _, h := range st.dbg.View.PopupHits {
+		buttons = append(buttons, h.R)
+	}
+	want := screens.PopupButtonRects(l, 4)
+	if len(buttons) != len(want) {
+		t.Fatalf("开局弹窗按钮命中区 = %+v，应为 %+v", buttons, want)
+	}
+	for i := range want {
+		if buttons[i] != want[i] {
+			t.Errorf("按钮 %d 命中区 = %+v, want %+v", i, buttons[i], want[i])
+		}
 	}
 }

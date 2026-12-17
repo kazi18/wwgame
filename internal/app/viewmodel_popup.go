@@ -76,6 +76,12 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		}
 		if f.t0Index < len(g.T0Candidates) {
 			d := &g.T0Candidates[f.t0Index]
+			breed := string(d.Breed)
+			// A258：弹窗右侧放这位应聘者的证件照（立绘第 0 帧头部裁切，坐标取 ui.t0Photo）。
+			p.Photo = &screens.PopupPhoto{
+				Sprite: "dog_" + breed, Breed: breed,
+				W: l.T0Photo.W, H: l.T0Photo.H, SX: l.T0Photo.X, SY: l.T0Photo.Y, Crop: true,
+			}
 			add(kv("ui.t0.progress", map[string]string{
 				"n": itoa(f.t0Index + 1), "m": itoa(len(g.T0Candidates)),
 			}), render.Gold, 1)
@@ -333,10 +339,11 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			}
 			add(kv("ui.cards.intent", map[string]string{"n": itoa(int(c.Intent))}), render.Gold, 1)
 			add(kv("ui.cards.kept", map[string]string{"n": itoa(int(c.KeptDay))}), render.Gray, 1)
+			// A258：与简历小卡 / 开局招聘弹窗同一种证件照——立绘第 0 帧头部裁切，坐标取 ui.cardPhoto。
+			breed := string(c.Dog.Breed)
 			p.Photo = &screens.PopupPhoto{
-				Sprite: "dog_" + string(c.Dog.Breed) + "_id",
-				Breed:  string(c.Dog.Breed),
-				W:      32, H: 40,
+				Sprite: "dog_" + breed, Breed: breed,
+				W: l.CardPhoto.W, H: l.CardPhoto.H, SX: l.CardPhoto.X, SY: l.CardPhoto.Y, Crop: true,
 			}
 			// A233：名片也用可读的饮品列表代替 6 位星级数字串。
 			add(f.line("ui.cards.skills"), render.Milk, 1)

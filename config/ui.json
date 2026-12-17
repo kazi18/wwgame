@@ -55,6 +55,9 @@
   "effWarn": 2.0,
   "grainStrength": 0.02,
   "vignetteRadius": 0.9,
+  "resumePhoto": [30, 0, 36, 36],
+  "t0Photo": [24, 0, 48, 48],
+  "cardPhoto": [32, 0, 32, 40],
   "palette": [
     "#1b1420", "#3a2a32", "#5c3d2e", "#8a5a3c",
     "#c08552", "#e3b27a", "#f5e6c8", "#f0a6a0",

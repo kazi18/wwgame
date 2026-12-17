@@ -248,8 +248,9 @@ func buildView() {
 			v.ShowResume = true
 			v.Resume = &screens.ViewResume{
 				Breed: f.line(breedKey(a.Breed)), Trait: f.line(shownKey(a.Shown)),
-				Wage:        f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
-				PhotoSprite: "dog_" + string(a.Breed) + "_id",
+				Wage: f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
+				// A258：证件照改为裁这张立绘第 0 帧的头部，与柜台前的狗是同一张脸。
+				PhotoSprite: "dog_" + string(a.Breed),
 				Stars:       starsOf(a),
 				Skills:      f.resumeSkills(a, f.currentDrink()),
 			}

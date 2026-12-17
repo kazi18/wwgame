@@ -29,7 +29,7 @@ type ViewNews struct{ Tag, Text string }
 // ViewResume 是面试者简历小卡。
 type ViewResume struct {
 	Breed, Trait, Wage string
-	PhotoSprite        string // 证件照图集名（dog_<breed>_id）；缺素材回退占位证件照
+	PhotoSprite        string // 证件照来源图集名（dog_<breed>，裁第 0 帧头部，A258）；缺素材回退占位证件照
 	Stars              []int
 	Skills             []string // v2.5（A242）：预格式化的「饮品 星级」行，代替 6 格数字格
 }
@@ -85,11 +85,15 @@ type PopupPerfect struct {
 	Phase       int
 }
 
-// PopupPhoto 是名片夹弹窗里的狗狗证件照。
+// PopupPhoto 是弹窗右侧的狗狗证件照。
+// Crop=false：整张 Sprite（兼容旧用法）；
+// Crop=true：Sprite 第 0 帧里 (SX, SY) 起的 W×H 裁切（简历小卡 / 开局招聘 / 名片夹弹窗，A258）。缺素材回退 PlaceholderPhoto。
 type PopupPhoto struct {
 	Sprite string
 	Breed  string
 	W, H   int
+	SX, SY int
+	Crop   bool
 }
 
 // Popup 是当前弹窗；打开时下层不响应点击（5.4）。

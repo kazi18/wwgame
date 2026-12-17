@@ -3,7 +3,11 @@ package screens
 // S7 动态绘制（spec 5.3、5.4）：与 8 张静态调试图共用同一套控件与 5.2 坐标。
 // 所有文字/数值来自 View（app 层由 core.Derive / CanDo / GameState 构造），本文件不做规则计算。
 
-import "wwgame/internal/render"
+import (
+	"strings"
+
+	"wwgame/internal/render"
+)
 
 // DrawFlow 画正式流程的一帧；Popup 打开时下层仍在，但输入由 app 层只放行弹窗按钮。
 func DrawFlow(c *Context) {
@@ -213,9 +217,11 @@ func drawFlowResume(c *Context, r *ViewResume) {
 	lh := c.Layout.LineHeight
 	c.panel(p, render.Cream)
 	c.line(p.X+4, p.Y+3, kResumeTitle, render.Outline)
-	c.photo(p.X+4, p.Y+16, 32, 40, r.PhotoSprite, photoBreed(r.PhotoSprite))
-	c.fittedWidth(p.X+38, p.Y+18, r.Breed, render.DarkBrown, p.W-42)
-	c.fittedWidth(p.X+38, p.Y+18+lh, r.Trait, render.Coffee, p.W-42)
+	// A258：证件照取立绘第 0 帧的头部裁切，品种 / 性格排在照片右侧并按像素宽截断。
+	photo, tx, tw := resumePhotoLayout(c.Layout, p)
+	c.idPhoto(photo.X, photo.Y, c.Layout.ResumePhoto, r.PhotoSprite, photoBreed(r.PhotoSprite))
+	c.fittedWidth(tx, p.Y+18, r.Breed, render.DarkBrown, tw)
+	c.fittedWidth(tx, p.Y+18+lh, r.Trait, render.Coffee, tw)
 	// 证件照下方继续显示可读的技能行（最多 4 行，随卡片高度自适应）。
 	y := p.Y + 56
 	if len(r.Skills) > 0 {
@@ -234,14 +240,9 @@ func drawFlowResume(c *Context, r *ViewResume) {
 	c.fitted(p.X+4, p.Y+p.H-16, r.Wage, render.Gold, c.Layout.DialogMaxChars)
 }
 
-// photoBreed 从证件照图集名反推品种 id（缺素材占位时用）。
+// photoBreed 从立绘图集名 dog_<breed> 取品种 id（缺素材占位证件照的用色）。
 func photoBreed(sprite string) string {
-	const prefix, suffix = "dog_", "_id"
-	if len(sprite) > len(prefix)+len(suffix) && sprite[:len(prefix)] == prefix &&
-		sprite[len(sprite)-len(suffix):] == suffix {
-		return sprite[len(prefix) : len(sprite)-len(suffix)]
-	}
-	return ""
+	return strings.TrimPrefix(sprite, "dog_")
 }
 
 func drawFlowTitle(c *Context, v *View) {
@@ -318,11 +319,7 @@ func drawFlowPopup(c *Context, v *View) {
 				c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
 			} else {
 				// v2.4 / S8-b：弹窗行长文本按像素宽截断，不再溢出弹窗（①）。
-				width := r.W - 12
-				if p.Photo != nil && y < r.Y+20+p.Photo.H {
-					width = r.W - 12 - p.Photo.W - 4
-				}
-				end := c.fittedWidth(r.X+6, y, row.Text, row.Color, width)
+				end := c.fittedWidth(r.X+6, y, row.Text, row.Color, PopupTextWidth(c.Layout, r, p, y))
 				if row.Tag != "" && end+12 <= r.X+r.W-6 {
 					c.newsIcon(end+4, y+2, row.Tag)
 				}
@@ -342,8 +339,15 @@ func drawFlowPopup(c *Context, v *View) {
 			c.drawPopupCard(card, face, text, p.Card)
 		}
 	}
+	// A258：照片只画在右侧空白，文字行已在 PopupTextWidth 里让出它的宽度。
 	if p.Photo != nil {
-		c.photo(r.X+r.W-6-p.Photo.W, r.Y+20, p.Photo.W, p.Photo.H, p.Photo.Sprite, p.Photo.Breed)
+		ph := PopupPhotoRect(r, p.Photo)
+		if p.Photo.Crop {
+			c.idPhoto(ph.X, ph.Y, Rect{p.Photo.SX, p.Photo.SY, p.Photo.W, p.Photo.H},
+				p.Photo.Sprite, p.Photo.Breed)
+		} else {
+			c.photo(ph.X, ph.Y, p.Photo.W, p.Photo.H, p.Photo.Sprite, p.Photo.Breed)
+		}
 	}
 	drawHits(c, v.PopupHits)
 }

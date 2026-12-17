@@ -34,6 +34,9 @@ type Layout struct {
 	FontPx, LineHeight, DigitW                                        int
 	MinHit, HitPad, DrinkCount                                        int
 	PopupDim, GrainStrength, VignetteRadius                           float64
+	// A258：证件照 = 立绘 dog_<breed> 第 0 帧里的头部裁切 [sx, sy, w, h]（ui.json 的
+	// resumePhoto / t0Photo / cardPhoto）；零值表示未配置，绘制时回退占位证件照。
+	ResumePhoto, T0Photo, CardPhoto Rect
 
 	// S7：5.7 动画 / 营业播放参数，全部来自 ui.json（A148、A156）。
 	Anim        AnimConfig
@@ -135,6 +138,9 @@ type rawUI struct {
 	HitPad            int              `json:"hitPad"`
 	GrainStrength     float64          `json:"grainStrength"`
 	VignetteRadius    float64          `json:"vignetteRadius"`
+	ResumePhoto       []int            `json:"resumePhoto"`
+	T0Photo           []int            `json:"t0Photo"`
+	CardPhoto         []int            `json:"cardPhoto"`
 	Anim              rawAnim          `json:"anim"`
 	PlaySpeeds        []int            `json:"playSpeeds"`
 	OpenSeconds       int              `json:"openSeconds"`
@@ -233,6 +239,9 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 		MinHit: raw.MinHit, HitPad: raw.HitPad, DrinkCount: drinkCount,
 		PopupDim: raw.PopupDim, GrainStrength: raw.GrainStrength,
 		VignetteRadius: raw.VignetteRadius,
+		ResumePhoto:    photoCrop(raw.ResumePhoto),
+		T0Photo:        photoCrop(raw.T0Photo),
+		CardPhoto:      photoCrop(raw.CardPhoto),
 		Anim: AnimConfig{
 			WalkMs: raw.Anim.WalkMs, WalkFrames: raw.Anim.WalkFrames,
 			TalkFrameMs: raw.Anim.TalkFrameMs, TypeCps: raw.Anim.TypeCps,
@@ -272,6 +281,14 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 		}
 	}
 	return l, buildMock(raw, l, lines, breedColors), nil
+}
+
+// photoCrop 把 ui.json 里的 [sx, sy, w, h] 转成 Rect；长度不是 4 或含非正尺寸时返回零值（= 未配置）。
+func photoCrop(v []int) Rect {
+	if len(v) != 4 || v[2] <= 0 || v[3] <= 0 || v[0] < 0 || v[1] < 0 {
+		return Rect{}
+	}
+	return Rect{v[0], v[1], v[2], v[3]}
 }
 
 func rectLabel(r Rect) string {

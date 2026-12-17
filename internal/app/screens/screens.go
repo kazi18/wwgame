@@ -175,6 +175,27 @@ func (c *Context) photo(x, y, w, h int, sprite, breed string) {
 	c.F.PlaceholderPhoto(x, y, w, h, c.bodyColor(breed))
 }
 
+// idPhoto 画狗狗证件照（A258）：crop 是立绘 sprite 第 0 帧里的头部区域 [sx, sy, w, h]，
+// 1:1 不缩放地画在 (x, y)；缺素材或未配置裁切时回退蓝底占位证件照，不 panic。
+func (c *Context) idPhoto(x, y int, crop Rect, sprite, breed string) {
+	if crop.W > 0 && crop.H > 0 &&
+		c.F.DrawSpritePart(c.Atlas, sprite, 0, crop.X, crop.Y, crop.W, crop.H, x, y) {
+		return
+	}
+	c.F.PlaceholderPhoto(x, y, crop.W, crop.H, c.bodyColor(breed))
+}
+
+// resumePhotoLayout 返回简历小卡里证件照矩形，以及照片右侧品种 / 性格文字的 x 与可用宽度（A258）。
+// 文字区右缘留 4 像素；裁切未配置（宽为 0）时文字仍从原来的 x+38 起。
+func resumePhotoLayout(l Layout, card Rect) (photo Rect, textX, textW int) {
+	photo = Rect{card.X + 4, card.Y + 16, l.ResumePhoto.W, l.ResumePhoto.H}
+	textX = photo.X + photo.W + 2
+	if photo.W <= 0 {
+		textX = card.X + 38
+	}
+	return photo, textX, card.X + card.W - 4 - textX
+}
+
 // buttonIcon uses only the free space beside a centered label.
 func (c *Context) buttonIcon(r Rect, label string, icon int) {
 	if icon >= 0 && (r.W-c.Font.Measure(label, 1))/2 >= 14 {
@@ -565,9 +586,10 @@ func drawResumeCard(c *Context) {
 	c.panel(r, render.Cream)
 	c.line(r.X+4, r.Y+3, kResumeTitle, render.Outline)
 	breed := c.text("mock.visitorBreed")
-	c.photo(r.X+4, r.Y+16, 32, 40, "dog_"+breed+"_id", breed)
-	c.fitted(r.X+38, r.Y+18, c.text("mock.resumeBreed"), render.DarkBrown, c.Layout.DialogMaxChars)
-	c.fitted(r.X+38, r.Y+18+lh, c.text("mock.resumeTrait"), render.Coffee, c.Layout.DialogMaxChars)
+	photo, tx, tw := resumePhotoLayout(c.Layout, r)
+	c.idPhoto(photo.X, photo.Y, c.Layout.ResumePhoto, c.text("mock.visitorSprite"), breed)
+	c.fittedWidth(tx, r.Y+18, c.text("mock.resumeBreed"), render.DarkBrown, tw)
+	c.fittedWidth(tx, r.Y+18+lh, c.text("mock.resumeTrait"), render.Coffee, tw)
 	c.line(r.X+4, r.Y+56, kResumeSkills, render.Gray)
 	c.starRow(r.X+4, r.Y+56+lh, c.Mock.ResumeStars)
 	c.line(r.X+4, r.Y+r.H-16, kResumeWage, render.Gold)

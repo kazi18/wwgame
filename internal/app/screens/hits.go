@@ -161,6 +161,26 @@ func PopupTableRowRects(l Layout, n int) []Rect {
 	return out
 }
 
+// PopupPhotoRect 返回弹窗照片的位置（A258）：贴弹窗右内侧、顶边与第 1 行文字对齐，
+// 不进入底部提示行（r.Y+r.H-36 起）和按钮行（r.Y+r.H-20 起）。
+func PopupPhotoRect(r Rect, p *PopupPhoto) Rect {
+	return Rect{r.X + r.W - 6 - p.W, r.Y + 20, p.W, p.H}
+}
+
+// PopupTextWidth 返回弹窗里顶边为 y 的一行文字可用的像素宽（A258）：
+// 与照片矩形在竖直方向有交集的行让出照片宽度 + 4 像素间隔，其余行照旧用满内宽。
+func PopupTextWidth(l Layout, r Rect, p *Popup, y int) int {
+	width := r.W - 12
+	if p.Photo == nil {
+		return width
+	}
+	ph := PopupPhotoRect(r, p.Photo)
+	if y < ph.Y+ph.H && y+l.LineHeight > ph.Y {
+		width -= p.Photo.W + 4
+	}
+	return width
+}
+
 // 名片卡（A250）：popupCardEdge 与 ui_panel 九宫格的边宽（24/3）一致；
 // 头像是立绘第 0 帧顶部、宽 popupCardFaceW 的 1:1 裁切（不缩放）。
 const (
