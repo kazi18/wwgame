@@ -2,6 +2,7 @@
 //
 //	go run ./tools/build all  [--accept=require|report]   generate → vet → test → checkrules → win → wasm（B-2、smoke、B-3、B-4）
 //	go run ./tools/build win                               只出 Windows exe
+//	go run ./tools/build mac                               只出 macOS 二进制
 //	go run ./tools/build wasm                              只出微信包并跑 B-2、smoke、B-4
 //
 // --accept：验收用例（tests/acceptance）的处理方式。require（默认）= 有失败即构建失败；
@@ -21,6 +22,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -30,6 +32,7 @@ import (
 const (
 	acceptPkg   = "wwgame/tests/acceptance"
 	exeOut      = "build/wwgame.exe"
+	macOut      = "build/wwgame_mac"
 	wasmOut     = "build/wwgame.wasm"
 	brOut       = "minigame/wwgame.wasm.br"
 	brQuality   = 11
@@ -39,7 +42,9 @@ const (
 )
 
 var (
-	envWin  = []string{"GOOS=windows", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0"}
+	envWin = []string{"GOOS=windows", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0"}
+	// macOS 外壳依赖 cgo（Ebitengine 的 Cocoa/Metal 绑定）；GOARCH 固定 amd64（D-4 禁止 arm64 发布构建）。
+	envMac  = []string{"GOOS=darwin", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=1"}
 	envWasm = []string{"GOOS=wasip1", "GOARCH=wasm"}
 )
 
@@ -89,6 +94,8 @@ func main() {
 		}
 	case "win":
 		steps = []step{{"win", "Windows exe", buildWin}}
+	case "mac":
+		steps = []step{{"mac", "macOS binary", buildMac}}
 	case "wasm":
 		steps = []step{
 			{"wasm", "微信 wasm + brotli", buildWasm},
@@ -106,7 +113,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "用法：go run ./tools/build all [--accept=require|report] | win | wasm")
+	fmt.Fprintln(os.Stderr, "用法：go run ./tools/build all [--accept=require|report] | win | mac | wasm")
 	os.Exit(2)
 }
 
@@ -252,6 +259,18 @@ func buildWin(root string) error {
 	}
 	// exe 图标资源（rsrc_windows_amd64.syso）确实链接进去了（ASSUMPTIONS A73）
 	return goCmd(root, nil, "run", "./tools/winicon", "verify", exeOut)
+}
+
+func buildMac(root string) error {
+	if runtime.GOOS != "darwin" && os.Getenv("CC") == "" {
+		if _, err := exec.LookPath("o64-clang"); err != nil {
+			return errors.New("在非 macOS 主机上构建 macOS 版需要 osxcross（设置 CC/CXX，例如 CC=o64-clang CXX=o64-clang++）")
+		}
+	}
+	if err := goCmd(root, envMac, "build", "-trimpath", "-ldflags", "-s -w", "-o", macOut, "./cmd/wwgame"); err != nil {
+		return err
+	}
+	return printSize(root, macOut)
 }
 
 func buildWasm(root string) error {

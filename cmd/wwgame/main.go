@@ -1,6 +1,6 @@
-//go:build windows
+//go:build windows || darwin
 
-// Command wwgame 是 Windows 桌面 demo 的外壳（spec 2.10）。
+// Command wwgame 是 Windows / macOS 桌面 demo 的外壳（spec 2.10）。
 //
 // 只用 Ebitengine 的窗口、图像上传、绘制一张图、鼠标、键盘；不用文字、矢量、着色器、音频。
 // 只调用 internal/app 的 Host 接口（2.6），不绘制任何像素：画面外只用 #1b1420 清屏。
