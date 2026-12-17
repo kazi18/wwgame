@@ -26,6 +26,9 @@ func DrawFlow(c *Context) {
 	if v.Popup != nil {
 		drawFlowPopup(c, v)
 	}
+	if v.Tooltip != "" {
+		c.drawTooltip(v.Tooltip, v.TooltipX, v.TooltipY)
+	}
 	// S8 颗粒 / 暗角：帧缓冲最后叠加固定查表（5.5、A181）；
 	// 静态回归图与测试的 Context.Grain=false，8 张 PNG 不受影响。
 	if c.Grain && c.Effects != nil {
@@ -34,6 +37,28 @@ func DrawFlow(c *Context) {
 	if c.ShowRegions {
 		DrawRegions(c)
 	}
+}
+
+// drawTooltip 在指针右下角画一条悬停提示（纯色、16 色、不分配）。
+func (c *Context) drawTooltip(s string, px, py int) {
+	w := c.Font.Measure(s, 1) + 8
+	h := c.Font.CellH + 4
+	x, y := px+6, py+14
+	if x+w > render.W {
+		x = render.W - w
+	}
+	if y+h > render.H {
+		y = py - h - 4
+	}
+	if x < 0 {
+		x = 0
+	}
+	if y < 0 {
+		y = 0
+	}
+	c.F.FillRect(x, y, w, h, render.PanelDark)
+	c.F.StrokeRect(x, y, w, h, render.Gold)
+	c.fittedWidth(x+4, y+2, s, render.Milk, w-8)
 }
 
 // drawTV 画店内大电视（缺素材回退程序化电视框），底部一行显示今日新闻。

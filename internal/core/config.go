@@ -207,6 +207,34 @@ type Balance struct {
 	JailbreakSpotDays   int32              `json:"jailbreakSpotDays"`
 	TVNewsMax           int32              `json:"tvNewsMax"`
 
+	// v2.8：忠诚度、涨薪比例、违约金与咖啡成长系统（默认路径由 live* 关闭）。
+	LoyaltyEnabled          bool               `json:"loyaltyEnabled"`
+	LiveLoyaltyEnabled      bool               `json:"liveLoyaltyEnabled"`
+	LoyaltyStayAbove        int32              `json:"loyaltyStayAbove"`
+	RaiseRefuseDropChance   float64            `json:"raiseRefuseDropChance"`
+	RaiseRefuseLeaveChance  float64            `json:"raiseRefuseLeaveChance"`
+	LoyaltyScoreLow         int32              `json:"loyaltyScoreLow"`
+	LoyaltyScoreCritical    int32              `json:"loyaltyScoreCritical"`
+	LoyaltyScorePenaltyLow  float64            `json:"loyaltyScorePenaltyLow"`
+	LoyaltyScorePenaltyCrit float64            `json:"loyaltyScorePenaltyCritical"`
+	LoyaltyQuitBelow        int32              `json:"loyaltyQuitBelow"`
+	LoyaltyQuitChance       float64            `json:"loyaltyQuitChance"`
+	FatigueLoyaltyStreak    int32              `json:"fatigueLoyaltyStreak"`
+	FatigueLoyaltyLoss      int32              `json:"fatigueLoyaltyLoss"`
+	PoachPenaltyWeeks       float64            `json:"poachPenaltyWeeks"`
+	RaisePercentOptions     []float64          `json:"raisePercentOptions"`
+	RaiseLoyaltyByPercent   map[string]float64 `json:"raiseLoyaltyByPercent"`
+	CareerEnabled           bool               `json:"careerEnabled"`
+	LiveCareerEnabled       bool               `json:"liveCareerEnabled"`
+	CareerStarCups          []int32            `json:"careerStarCups"`
+	CareerMaxStar           int32              `json:"careerMaxStar"`
+	CareerSkillCap          int32              `json:"careerSkillCap"`
+	CareerSkillMin          int32              `json:"careerSkillMin"`
+	CareerSkillMax          int32              `json:"careerSkillMax"`
+	CareerScoreByStar       []float64          `json:"careerScoreByStar"`
+	CareerRuinChanceByStar  []float64          `json:"careerRuinChanceByStar"`
+	CareerFloorByStar       []float64          `json:"careerFloorByStar"`
+
 	DrinkGroups map[string][]Drink `json:"drinkGroups"` // hot / milk（只按键查找）
 	BreedGroups map[string][]Breed `json:"breedGroups"` // small
 }

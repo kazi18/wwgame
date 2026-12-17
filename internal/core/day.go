@@ -30,6 +30,8 @@ func morning(s *GameState, r *Rng, c *Config) {
 	rollLeaves(s, r, c)
 	// v2.5 / S10-B（A237）：疲劳值——今天上班的累积、今天休息的恢复。
 	tickFatigue(s, c)
+	// v2.8：低忠诚的狗狗周一可能主动离职（只在正式流程支路消耗 rng）。
+	weeklyLoyaltyQuit(s, r, c)
 	// ⑥ 晨报与访客队列（晨报先抽，面试判定在后，A122）
 	events := buildNewspaper(s, r, c)
 	resolveReviewNews(s) // v2.5 / S10-B：次日晨报的好评 / 差评，不消耗 rng()
@@ -105,6 +107,8 @@ func openShop(s *GameState, r *Rng, c *Config) {
 
 // finishDay：进入 evening；生成晚间访客（挖角辞呈、事件结果通报，A115、A117）。
 func finishDay(s *GameState, r *Rng, c *Config) {
+	// v2.8：按最终 Timeline 统一结算成长杯数（不消耗 rng）。
+	settleCareer(s, c)
 	s.Phase = PhaseEvening
 	resolveEveningPending(s, r, c)
 }

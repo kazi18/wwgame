@@ -26,6 +26,7 @@ const (
 	ActToggleMenu      ActionType = "toggleMenu"
 	ActOfferWage       ActionType = "offerWage"
 	ActReport          ActionType = "report"
+	ActRaiseChoice     ActionType = "raiseChoice" // v2.8：4 档涨薪比例
 )
 
 type Action struct {
@@ -40,6 +41,7 @@ type Action struct {
 	Flag           bool       `json:"flag"`           // setShift：true = 上班；fire：true = 赔偿
 	OfferWage      float64    `json:"offerWage"`      // offerWage：玩家开出的合同周薪
 	CoffeeID       string     `json:"coffeeId"`       // toggleMenu：菜单咖啡 ID
+	RaisePercent   float64    `json:"raisePercent"`   // raiseChoice：涨薪百分比
 }
 
 // Reason.Key 的取值（config/lines.json 的文本键，4.2）。
@@ -158,6 +160,7 @@ const (
 	NoteReportTrue     = "note.report_true"
 	NoteReportFalse    = "note.report_false"
 	NoteJBSpot         = "note.jailbreak_spot"
+	NotePoachPenalty   = "note.poach_penalty"
 
 	NewsUnionFlyer = "EVT_UNION_FLYER"
 	NewsJBPolice   = "EVT_JAILBREAK_POLICE"
@@ -191,6 +194,7 @@ func LineKeys() []string {
 		OptGiveWater, OptNoThanks, OptJBHarbor, OptJBReport, OptJBSurrender,
 		NoteRomanceBreakup, NoteJBFined, NoteJBBounty, NoteJBSurrender, NoteJBReturn,
 		NoteOfferDeclined, NoteOfferAccepted, NoteReportTrue, NoteReportFalse, NoteJBSpot,
+		NotePoachPenalty,
 		OptReport, OptOfferAccept, OptOfferDecline, OptOfferMinus, OptOfferPlus,
 		LineJBSpotPolice,
 		"evt.union_flyer.title", "evt.jailbreak_police.title",

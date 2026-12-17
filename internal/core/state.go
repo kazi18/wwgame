@@ -76,30 +76,40 @@ type CoffeeSkill struct {
 	Star int32  `json:"star"`
 }
 
+// CareerCup 是 v2.8 每款咖啡的生涯记录：CareerCups 永久累加，LevelCups 升星后减去阈值。
+type CareerCup struct {
+	ID         string `json:"id"`
+	CareerCups int32  `json:"careerCups"`
+	LevelCups  int32  `json:"levelCups"`
+	Star       int32  `json:"star"`
+}
+
 type Dog struct {
-	ID            uint32            `json:"id"`
-	Name          string            `json:"name"`
-	Breed         Breed             `json:"breed"`
-	Trait         Trait             `json:"trait"`
-	Shown         Shown             `json:"shown"`
-	Drinks        []Drink           `json:"drinks"` // 会做的饮品，按 AllDrinks 顺序
-	Stars         [DrinkCount]int32 `json:"stars"`  // 不会做的为 0
-	Cups          [DrinkCount]int32 `json:"cups"`
-	Mood          int32             `json:"mood"`
-	Loyalty       int32             `json:"loyalty"`
-	ContractWage  float64           `json:"contractWage"`
-	HiredWeek     int32             `json:"hiredWeek"`
-	OnShift       bool              `json:"onShift"`
-	OnLeave       bool              `json:"onLeave"`
-	Investigating bool              `json:"investigating"`
-	StartsDay     int32             `json:"startsDay"`     // 第几天起可以上班（录用 = 次日）
-	ComplaintsLog []int32           `json:"complaintsLog"` // 被投诉的 day
-	Week          WeekStat          `json:"week"`
-	AttrMods      []Mod             `json:"attrMods"`
-	SpeedMods     []Mod             `json:"speedMods"`
-	Tell          string            `json:"tell"`         // 面试时露出的线索；名片、入职后原样保留（3.8，ASSUMPTIONS A95）
-	Fatigue       int32             `json:"fatigue"`      // v2.5 / S10-B：疲劳值 0..fatigueMax（默认路径恒 0，A237）
-	CoffeeSkills  []CoffeeSkill     `json:"coffeeSkills"` // v2.7：正式流程的扩展咖啡技能
+	ID              uint32            `json:"id"`
+	Name            string            `json:"name"`
+	Breed           Breed             `json:"breed"`
+	Trait           Trait             `json:"trait"`
+	Shown           Shown             `json:"shown"`
+	Drinks          []Drink           `json:"drinks"` // 会做的饮品，按 AllDrinks 顺序
+	Stars           [DrinkCount]int32 `json:"stars"`  // 不会做的为 0
+	Cups            [DrinkCount]int32 `json:"cups"`
+	Mood            int32             `json:"mood"`
+	Loyalty         int32             `json:"loyalty"`
+	ContractWage    float64           `json:"contractWage"`
+	HiredWeek       int32             `json:"hiredWeek"`
+	OnShift         bool              `json:"onShift"`
+	OnLeave         bool              `json:"onLeave"`
+	Investigating   bool              `json:"investigating"`
+	StartsDay       int32             `json:"startsDay"`     // 第几天起可以上班（录用 = 次日）
+	ComplaintsLog   []int32           `json:"complaintsLog"` // 被投诉的 day
+	Week            WeekStat          `json:"week"`
+	AttrMods        []Mod             `json:"attrMods"`
+	SpeedMods       []Mod             `json:"speedMods"`
+	Tell            string            `json:"tell"`            // 面试时露出的线索；名片、入职后原样保留（3.8，ASSUMPTIONS A95）
+	Fatigue         int32             `json:"fatigue"`         // v2.5 / S10-B：疲劳值 0..fatigueMax（默认路径恒 0，A237）
+	CoffeeSkills    []CoffeeSkill     `json:"coffeeSkills"`    // v2.7：正式流程的扩展咖啡技能（≤ careerSkillCap）
+	Career          []CareerCup       `json:"career"`          // v2.8：每款咖啡的生涯杯数与成长星级
+	FatigueHighDays int32             `json:"fatigueHighDays"` // v2.8：连续高疲劳上班天数
 }
 
 // Applicant 只存当天的面试者，最多 1 个（3.8）。Tell 与 Dog.Tell 相同。

@@ -296,6 +296,9 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 	case popTV:
 		buildTVPopup(f, p, b, l, add, kv)
 
+	case popRaise:
+		buildRaisePopup(f, p, b, l, add, kv)
+
 	case popShop: // v2.5 / S10-B：老王特殊商店（A217）
 		p.Title = f.line("ui.shop.title")
 		bal := &st.cfg.Balance
@@ -450,7 +453,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 				}), render.Mint, 1)
 				add(f.bestDrinkText(d), render.Gold, 1)
 				add(kv("ui.dog.complaints", map[string]string{"n": itoa(len(d.ComplaintsLog))}), render.Gray, 1)
-			} else {
+			} else if f.page == 1 {
 				add(kv("ui.dog.avgStar", map[string]string{"n": money(dd.AvgStar)}), render.Gold, 1)
 				add(kv("ui.dog.dailyCups", map[string]string{"n": itoa(int(dd.DailyCups))}), render.Mint, 1)
 				for i, drink := range core.AllDrinks {
@@ -473,6 +476,23 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 						"n": f.drinkName(d.Drinks[i]), "s": itoa(int(d.Stars[di])),
 					}), render.Latte, 1)
 					shown++
+				}
+			} else {
+				add(f.line("ui.dog.careerTitle"), render.Milk, 1)
+				rows := core.CareerRows(d, &st.cfg)
+				for i := range rows {
+					if i >= 6 {
+						break
+					}
+					cr := &rows[i]
+					add(kv("ui.dog.careerRow", map[string]string{
+						"n": f.coffeeName(cr.ID), "c": itoa(int(cr.CareerCups)),
+						"a": itoa(int(cr.LevelCups)), "b": itoa(int(cr.NeedCups)),
+						"s": itoa(int(cr.Star)),
+					}), render.Latte, 1)
+				}
+				if len(rows) == 0 {
+					add(f.line("ui.dog.none"), render.Gray, 1)
 				}
 			}
 		}

@@ -370,7 +370,7 @@ func TestConfigBalance(t *testing.T) {
 		{"startDogCount", b.StartDogCount, 1},
 		{"startStar", b.StartStar, 1},
 		{"startMood", b.StartMood, 70},
-		{"startLoyalty", b.StartLoyalty, 60},
+		{"startLoyalty", b.StartLoyalty, 80},
 		{"statMin", b.StatMin, 0},
 		{"statMax", b.StatMax, 100},
 		{"daysPerWeek", b.DaysPerWeek, 7},

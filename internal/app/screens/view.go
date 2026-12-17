@@ -12,6 +12,7 @@ type Hit struct {
 	Label    string
 	Disabled bool
 	Reason   string
+	Tooltip  string // v2.8：鼠标悬停提示（buildView 预格式化）
 	Draw     bool
 }
 
@@ -115,6 +116,8 @@ type View struct {
 
 	TopWeek, TopPhase, TopGold string
 	TVHeadline                 string // v2.7：大电视上滚动的一行新闻（buildView 预格式化）
+	Tooltip                    string // v2.8：悬停提示文本
+	TooltipX, TooltipY         int
 	StaffTitle, TodayTitle     string
 	VisitorsText, CardsText    string
 

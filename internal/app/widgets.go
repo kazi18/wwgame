@@ -104,7 +104,13 @@ func click(x, y int) {
 		i := atoi(hitArg(h.ID))
 		cur, has := f.currentVisitor()
 		if has && i < len(cur.Options) {
-			applyAction(core.Action{Type: core.ActAnswer, VisitorID: cur.ID, Option: cur.Options[i]})
+			if cur.Kind == core.VisitorRaise && cur.Options[i] == core.OptRaiseAccept &&
+				st.cfg.Balance.LoyaltyEnabled {
+				f.raiseVisitorID, f.popup = cur.ID, popRaise
+				buildView()
+			} else {
+				applyAction(core.Action{Type: core.ActAnswer, VisitorID: cur.ID, Option: cur.Options[i]})
+			}
 		}
 	case "pick":
 		i := atoi(hitArg(h.ID))
@@ -167,6 +173,17 @@ func popupClick(id string) {
 	if strings.HasPrefix(id, "cal.day:") {
 		f.calSelDay = atoi(hitArg(id))
 		buildView()
+		return
+	}
+	// 涨薪方案弹窗：选择比例或拒绝。
+	if strings.HasPrefix(id, "raise.opt:") {
+		p := float64(atoi(hitArg(id)))
+		if applyAction(core.Action{
+			Type: core.ActRaiseChoice, VisitorID: f.raiseVisitorID, RaisePercent: p,
+		}) {
+			f.popup = ""
+			buildView()
+		}
 		return
 	}
 	// 菜单弹窗：点击一行上架 / 下架。
@@ -246,7 +263,10 @@ func popupClick(id string) {
 		st.dirty = true
 	case "popup.page":
 		f.page++
-		if (f.popup == popBook || f.popup == popDog) && f.page > 1 {
+		if f.popup == popBook && f.page > 1 {
+			f.page = 0
+		}
+		if f.popup == popDog && f.page > 2 {
 			f.page = 0
 		}
 		if f.popup == popLedger && f.page >= ledgerPages(g) {
@@ -276,6 +296,12 @@ func popupClick(id string) {
 	case "offer.accept":
 		if applyAction(core.Action{
 			Type: core.ActOfferWage, ApplicantDogID: f.offerDogID, OfferWage: f.offerWage,
+		}) {
+			f.popup = ""
+		}
+	case "raise.refuse":
+		if applyAction(core.Action{
+			Type: core.ActAnswer, VisitorID: f.raiseVisitorID, Option: core.OptRaiseRefuse,
 		}) {
 			f.popup = ""
 		}

@@ -63,6 +63,17 @@ func TestFrameAllocsMorningOpenEvening(t *testing.T) {
 			st.flow.popup = popCards
 			buildView()
 		}},
+		{"raise-tooltip", func(t *testing.T) { // v2.8：涨薪弹窗 + 悬停提示
+			mustInit(t, nil)
+			StartSeed(7)
+			clickHitByID(t, "popup.ok")
+			v28Visitor(t, core.VisitorRaise, core.LineRaise,
+				[]string{core.OptRaiseAccept, core.OptRaiseRefuse})
+			clickHitByID(t, "opt:0")
+			st.hoverText = "获得 300 违约金"
+			st.hoverX, st.hoverY = 100, 100
+			buildView()
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

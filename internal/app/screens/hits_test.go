@@ -43,6 +43,7 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 	start, cont := TitleStartRects(l, l.Popup)
 	cards, book := ActionSmallRects(l)
 	calDays := CalendarDayRects(l)
+	raiseRects := RaiseOptionRects(l)
 	left, right := PopupFooterRects(l)
 	groups := map[string][]Rect{
 		"titleKeys":     TitleKeyRects(l, l.Popup),
@@ -56,6 +57,7 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 		"calendarBtn":   {CalendarButtonRect(l)},
 		"menuButton":    {MenuButtonRect(l)},
 		"tv":            {TVRect(l)},
+		"raiseOptions":  raiseRects[:],
 		"staffIcons":    StaffIconRects(l, l.StaffRowsMax),
 		"staffNames":    StaffNameRects(l, l.StaffRowsMax),
 		"newsRows":      NewsRowRects(l, 3),
@@ -84,7 +86,7 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 	// 同排按钮：中心点不得落进其它按钮的扩大命中区。
 	rowGroups := []string{
 		"titleKeys", "titleStart", "dialogOptions",
-		"actionSmall", "orderButtons", "orderBottom", "calendarDay",
+		"actionSmall", "orderButtons", "orderBottom", "calendarDay", "raiseOptions",
 		"popupFooter", "popupButtons",
 	}
 	for _, name := range rowGroups {

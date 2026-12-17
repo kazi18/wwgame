@@ -148,6 +148,7 @@ func buildView() {
 	v := &screens.View{
 		Screen: f.screen, TypeChars: f.typeChars,
 		VisitorFrame: f.visitorFrame, CloseStep: f.closeStep,
+		Tooltip: st.hoverText, TooltipX: st.hoverX, TooltipY: st.hoverY,
 	}
 	b := &viewBuilder{v: v}
 
@@ -445,6 +446,11 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 					id, act = "pick:"+f.n(i), core.Action{}
 				}
 				b.hit(id, f.line(opt), rects[i], act)
+				if opt == core.OptPoachFarewell || opt == core.OptTopRelease {
+					b.hits[len(b.hits)-1].Tooltip = f.fmtKey("ui.poach.penalty", map[string]string{
+						"n": money(penaltyAmount(f, cur.DogID)),
+					})
+				}
 			}
 		}
 	}

@@ -108,7 +108,7 @@ func resolveVisitor(s *GameState, r *Rng, v Visitor, option string, dogID uint32
 		if option == OptRaiseAccept {
 			d.ContractWage = expectedWage(s, d, weeksEmployed(s, d), c)
 		} else {
-			addLoyalty(d, b.LoyaltyRefuseRaise, c)
+			loyaltyRefuseRaise(s, r, d, c)
 		}
 	case VisitorPoach, VisitorResign:
 		if d == nil {
@@ -118,6 +118,9 @@ func resolveVisitor(s *GameState, r *Rng, v Visitor, option string, dogID uint32
 			d.ContractWage *= 1 + b.PoachRetainRaise
 			addLoyalty(d, b.PoachRetainLoyalty, c)
 		} else {
+			if v.Kind == VisitorPoach {
+				poachPenalty(s, d, c)
+			}
 			removeDog(s, d.ID)
 			s.Today.Notes = append(s.Today.Notes, NoteDogLeft)
 		}
@@ -128,6 +131,7 @@ func resolveVisitor(s *GameState, r *Rng, v Visitor, option string, dogID uint32
 		if option == OptTopKeep {
 			d.ContractWage *= 1 + b.TopSellerRaise
 		} else {
+			poachPenalty(s, d, c)
 			removeDog(s, d.ID)
 			s.Today.Notes = append(s.Today.Notes, NoteDogLeft)
 		}

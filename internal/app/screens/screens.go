@@ -378,6 +378,10 @@ func starColor(star int) render.Color {
 		return render.Caramel
 	case 3:
 		return render.Gold
+	case 4:
+		return render.Mint
+	case 5:
+		return render.Milk
 	}
 	return render.Gray
 }

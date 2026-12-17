@@ -81,6 +81,19 @@ func CalendarButtonRect(l Layout) Rect {
 	return Rect{l.TodayList.X + l.TodayList.W - 4 - 34, l.TodayList.Y + 1, 34, l.MinHit}
 }
 
+// RaiseOptionRects 是涨薪方案弹窗里 4 档比例的 2×2 按钮。
+func RaiseOptionRects(l Layout) [4]Rect {
+	r := l.Popup
+	w := (r.W - 20) / 2
+	h := l.MinHit + 2
+	y := r.Y + 34
+	var out [4]Rect
+	for i := 0; i < 4; i++ {
+		out[i] = Rect{r.X + 6 + (i%2)*(w+4), y + (i/2)*(h+4), w, h}
+	}
+	return out
+}
+
 // CalendarDayRects 是日历弹窗里一周 7 天的点击矩形（弹窗最终位置，不含落下偏移）。
 func CalendarDayRects(l Layout) [7]Rect {
 	var out [7]Rect

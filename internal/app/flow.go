@@ -37,6 +37,7 @@ const (
 	popMenu      = "menu"      // v2.7：调整菜单
 	popOffer     = "offer"     // v2.7：合同薪资议价
 	popTV        = "tv"        // v2.7：大电视新闻
+	popRaise     = "raise"     // v2.8：涨薪方案
 
 	// shopOwnerSprite 是老王名片卡与立绘的图集名（A250）。
 	shopOwnerSprite = "npc_laowang"
@@ -61,19 +62,20 @@ type flowState struct {
 	popup  string
 	page   int
 
-	dogIndex    int
-	cardIndex   int
-	lastReason  string
-	pickAction  core.Action
-	pickIDs     []uint32
-	pickReasons []string // S10-B：与 pickIDs 一一对应的 CanDo 置灰原因
-	t0Index     int      // S10-B：T-0 逐位面试的当前候选下标（UI 状态）
-	reviewOrder int      // S10-B：反馈弹窗显示的是哪一单
-	calWeek     int32    // 日历弹窗当前浏览的周
-	calSelDay   int      // 日历弹窗选中的星期下标 0..6
-	offerDogID  uint32   // v2.7：正在议价的面试者
-	offerWage   float64  // v2.7：当前开价
-	offerExpect float64  // v2.7：该面试者的期望周薪
+	dogIndex       int
+	cardIndex      int
+	lastReason     string
+	pickAction     core.Action
+	pickIDs        []uint32
+	pickReasons    []string // S10-B：与 pickIDs 一一对应的 CanDo 置灰原因
+	t0Index        int      // S10-B：T-0 逐位面试的当前候选下标（UI 状态）
+	reviewOrder    int      // S10-B：反馈弹窗显示的是哪一单
+	calWeek        int32    // 日历弹窗当前浏览的周
+	calSelDay      int      // 日历弹窗选中的星期下标 0..6
+	offerDogID     uint32   // v2.7：正在议价的面试者
+	offerWage      float64  // v2.7：当前开价
+	offerExpect    float64  // v2.7：该面试者的期望周薪
+	raiseVisitorID uint32   // v2.8：正在涨薪的访客
 
 	visitorIndex int
 	visitorPhase int

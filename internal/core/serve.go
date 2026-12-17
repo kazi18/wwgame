@@ -121,10 +121,17 @@ func applyServe(s *GameState, a Action, c *Config) {
 		return
 	}
 	si := int(serveStar(d, sale, c)) - 1
-	if si < 0 || si >= len(g.PayMulByStar) || si >= len(g.FeedbackKeys) {
+	if si < 0 {
 		return
 	}
-	payMul := g.PayMulByStar[si]
+	payIdx := si
+	if payIdx >= len(g.PayMulByStar) || payIdx >= len(g.FeedbackKeys) {
+		payIdx = len(g.PayMulByStar) - 1
+	}
+	if payIdx < 0 || payIdx >= len(g.FeedbackKeys) {
+		return
+	}
+	payMul := g.PayMulByStar[payIdx]
 	base := saleBasePrice(sale, c) * priceMul(d, sale.Drink, c)
 	basePrice := roundPrice(base) // v2.5：咖啡基础价
 	// v2.5 / S10-B（A227）：正式流程按咖啡师对该饮品的星级算 0..100 好喝分数，
@@ -151,7 +158,7 @@ func applyServe(s *GameState, a Action, c *Config) {
 		sale.FeedbackKey = coffeeGradeKey(grade)
 		applyCoffeeReview(s, grade, g.ID, idx, c)
 	} else {
-		sale.FeedbackKey = g.FeedbackKeys[si]
+		sale.FeedbackKey = g.FeedbackKeys[payIdx]
 	}
 	if jailbreakSpot(s, idx, a.DogID, c) {
 		applyJailbreakSpot(s, idx, c)

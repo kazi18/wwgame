@@ -26,7 +26,7 @@ func TestJoinDogFields(t *testing.T) {
 		d.Tell != x.Tell || !reflect.DeepEqual(d.Drinks, x.Drinks) || d.Stars != x.Stars {
 		t.Errorf("joinDog 应保留身份字段：%+v", d)
 	}
-	if d.Mood != 70 || d.Loyalty != 60 || d.HiredWeek != 2 || d.StartsDay != 11 || d.Cups != [DrinkCount]int32{} ||
+	if d.Mood != 70 || d.Loyalty != 80 || d.HiredWeek != 2 || d.StartsDay != 11 || d.Cups != [DrinkCount]int32{} ||
 		d.Week != (WeekStat{}) || len(d.ComplaintsLog) != 0 || len(d.AttrMods) != 0 || d.OnLeave || d.Investigating || !d.OnShift {
 		t.Errorf("joinDog 应重置入职字段：%+v", d)
 	}

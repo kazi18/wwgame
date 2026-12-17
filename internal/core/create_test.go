@@ -22,7 +22,7 @@ func TestCreateGameBasics(t *testing.T) {
 		t.Fatalf("开局狗 %d 只", len(s.Dogs))
 	}
 	d := s.Dogs[0]
-	if d.ID != 1 || !d.OnShift || d.HiredWeek != 1 || d.StartsDay != 1 || d.Mood != 70 || d.Loyalty != 60 {
+	if d.ID != 1 || !d.OnShift || d.HiredWeek != 1 || d.StartsDay != 1 || d.Mood != 70 || d.Loyalty != 80 {
 		t.Errorf("开局狗字段不对：%+v", d)
 	}
 	if !slices.Equal(d.Drinks, []Drink{DrinkEspresso, DrinkAmericano, DrinkLatte}) {

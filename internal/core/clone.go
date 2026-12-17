@@ -60,6 +60,7 @@ func cloneDog(d Dog) Dog {
 	d.AttrMods = slices.Clone(d.AttrMods)
 	d.SpeedMods = slices.Clone(d.SpeedMods)
 	d.CoffeeSkills = slices.Clone(d.CoffeeSkills)
+	d.Career = slices.Clone(d.Career)
 	return d
 }
 

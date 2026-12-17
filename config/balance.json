@@ -8,7 +8,7 @@
   ],
   "startStar": 1,
   "startMood": 70,
-  "startLoyalty": 60,
+  "startLoyalty": 80,
   "statMin": 0,
   "statMax": 100,
   "daysPerWeek": 7,
@@ -265,5 +265,38 @@
   "jailbreakSpotReputation": -18,
   "jailbreakSpotTrafficMul": 0.7,
   "jailbreakSpotDays": 3,
-  "tvNewsMax": 3
+  "tvNewsMax": 3,
+
+  "loyaltyEnabled": false,
+  "liveLoyaltyEnabled": true,
+  "loyaltyStayAbove": 70,
+  "raiseRefuseDropChance": 0.5,
+  "raiseRefuseLeaveChance": 0.3,
+  "loyaltyScoreLow": 40,
+  "loyaltyScoreCritical": 10,
+  "loyaltyScorePenaltyLow": -10,
+  "loyaltyScorePenaltyCritical": -20,
+  "loyaltyQuitBelow": 30,
+  "loyaltyQuitChance": 0.25,
+  "fatigueLoyaltyStreak": 2,
+  "fatigueLoyaltyLoss": -5,
+  "poachPenaltyWeeks": 2,
+  "raisePercentOptions": [5, 10, 20, 30],
+  "raiseLoyaltyByPercent": {
+    "5": 5,
+    "10": 10,
+    "20": 30,
+    "30": 50
+  },
+
+  "careerEnabled": false,
+  "liveCareerEnabled": true,
+  "careerStarCups": [10, 20, 40, 60],
+  "careerMaxStar": 5,
+  "careerSkillCap": 5,
+  "careerSkillMin": 2,
+  "careerSkillMax": 5,
+  "careerScoreByStar": [62, 72, 82, 90, 96],
+  "careerRuinChanceByStar": [0.5, 0.3, 0.15, 0.08, 0.03],
+  "careerFloorByStar": [55, 60, 65, 70, 80]
 }

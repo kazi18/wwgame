@@ -48,6 +48,7 @@
 
 | 版本 | 变化 |
 |---|---|
+| v2.8 | **忠诚、涨薪与成长（用户口径）**：①忠诚初始 80；拒绝加薪时忠诚 >70 一定不走但有概率 -15，低忠诚有概率离职；②「接受」跳槽收 `2 × contractWage` 违约金（按钮文案「接受 / 拒绝」，悬停提示「获得 {n} 违约金」），连续高疲劳只扣忠诚不禁工作，低忠诚咖啡分数 -10 / -20，每周一忠诚 <30 有概率主动离职；③涨薪可选 5/10/20/30%，忠诚 +5/+10/+30/+50；④每款咖啡按各自 ID 记录生涯杯数，1→2→3→4→5 星需 10/20/40/60 本级杯数，升星后本级累计减阈值、生涯累计不清零，每只狗最多会做 5 种咖啡且不学新技能。**默认路径仍 3 星、验收 25/25 与 B-3 逐位不变** | 
 | v2.7 | **菜单咖啡、季节与用人事件扩展**：①56 款咖啡（`config/coffees.json`，含经典 6 款 + 50 款商品名），tier 越高越贵、点单权重与技能权重越低；②`GameState.Menu` 同时最多 10 款，开店前可调整且只能上员工会做的咖啡；③四季（每季 2 周）按 `hotTags` 提高对应咖啡点单权重，菜单有热门咖啡时给客流加成；④店内大电视显示新闻，点击可看全文（越狱 / 爆品咖啡）；⑤面试可开合同周薪，Logistic 接受概率 + 性格 / 声望修正，拒绝即离开；⑥面试对话框第 4 个按钮「报警」，真报警发悬赏、误报罚款；⑦越狱狗制作咖啡有小概率被认出：已成交订单保留、其余客人离开（不回退账本）、罚款 150、当场带走越狱狗、警犬通报、声望下降与后续客流惩罚。**沿用双路径范式**：core 默认路径（验收 / Excel 对账 / `RunExpected` / `AdvanceDay` / B-3）仍为经典 6 款且逐位不变，新规则只由 `menuEnabled` 正式流程支路或新 Action 生效；`tests/acceptance`、`tests/fixtures`、`xlsx/` 零改动。详见 3.4、3.8、3.12、4.1、4.2、4.3、5.2、5.3、5.6 与 ASSUMPTIONS A257–A264 |
 | v2.6 | **营业体验扩展**：①营业界面删除「一键自动」，全部客人处理完后隐藏「指定员工 / 下一单」，改为「查看账本」显示今日销售记录（制作狗 / 饮品 / 分数 / 金额，未指派默认单标「未评分」）；②正式流程点单权重改用 `balance.liveOrderWeights`（拿铁从 30 降到 16，默认路径仍用 `drinks.json.orderWeight`，验收与对账逐位不变）；③新增「今日事项」标题栏右侧「日历」按钮与周视图弹窗，点击日期查看发薪日（总工资 + 每只狗合同周薪）、周结算、节日与饮品解锁详情（新增派生 `Derived.Payroll / PayrollTotal`）；④咖啡分数严格大于 `coffeePerfectAnimMin`（默认 90）时，客人反馈弹窗展示咖啡师立绘小动画（`ui.anim.perfectMs`）；⑤名片夹与面试简历小卡显示新增的 `dog_<breedId>_id.png` 32×40 证件照（8 张，独立造型）。详见 3.4、3.6.1、3.8.2、5.2、5.3、5.6、5.7 与 ASSUMPTIONS A251–A256 |
 | v2.5 | **逐位面试、指派可视化与口碑经济（S10-B，待实施）**：①T-0 改为「一位一位来面试」并展示属性词条再选择；②营业 4 个订单按钮重排使文案完整可读；③选狗弹窗显示属性与今日剩余制作次数，次数用尽不可选；④员工详情去掉人效比、补今日剩余次数与擅长饮品；⑤指派后弹出客人反馈（很好喝 / 一般 / 难喝）并结算**小费**，一杯收入 = 咖啡基础价 + 小费（小费归老板）；⑥很好喝按概率触发次日好评事件，难喝且遇到挑剔客会投诉并在次日早晨收到差评，引入**声望**影响次日客流；⑦狗狗「老王」的特殊商店（宣传 / 扩编上限等），一次性消费、次日大量客人、第三日恢复。规格集中在 3.8.2；**沿用 v2.3 / S8-b 双路径范式**：core 默认路径（验收 / Excel 对账 / `RunExpected` / `AdvanceDay` / B-3）算法、数值与 RNG 顺序逐位不变，新规则只在正式玩家流程 / 新 Action 支路生效，`tests/acceptance`、`tests/fixtures`、`xlsx/` 零改动。阶段表新增 S10-B（在 S10 之后） |
@@ -476,7 +477,7 @@ morning ──openShop──▶ open ──finishDay──▶ evening ──next
 | 性格 | 1 个，影响吸引力、工资、同事 | 只显示 `shownTrait`（3.9） |
 | 技能 | 会做 2–4 款饮品，每款 1–3★ | 是 |
 | 心情 | 0–100；初始 70（`cfg:balance.startMood`） | 上岗后 |
-| 忠诚 | 0–100；初始 60（`cfg:balance.startLoyalty`） | 上岗后 |
+| 忠诚 | 0–100；初始 80（`cfg:balance.startLoyalty`，v2.8） | 上岗后 |
 
 **品种表**（`config/breeds.json`）
 
@@ -677,7 +678,9 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 
 **事件招人时编制已满的兜底**（`door_shiba` 的"门神"、越狱狗"劝它自首"后归来）：员工 < 5 → `joinDog`；员工 = 5 且名片 < 5 → 自动收成名片（`Intent = 100`，账本 notes 记一笔）；两者都满 → 它离开，账本 notes 记一笔。
 
-**加薪请求**（周结算第 5 步）：`expectedWage > contractWage × 1.05`（`raiseThreshold`）时生成访客「它想加薪」：同意 → `contractWage = expectedWage`；拒绝（默认）→ 忠诚 −15。
+**加薪请求**（周结算第 5 步）：`expectedWage > contractWage × 1.05`（`raiseThreshold`）时生成访客「它想加薪」。默认路径：同意 → `contractWage = expectedWage`；拒绝（默认）→ 忠诚 −15。正式流程（v2.8）点「同意」打开 `popRaise`，从 `raisePercentOptions = [5,10,20,30]` 选一档：`contractWage × (1 + p/100)`，忠诚按 `raiseLoyaltyByPercent` 加 `5 / 10 / 30 / 50`；点「拒绝」时若忠诚 > `loyaltyStayAbove = 70` 一定不走但按 `raiseRefuseDropChance = 0.5` 扣 15 忠诚，否则按 `raiseRefuseLeaveChance = 0.3` 可能离职，否则扣 15 忠诚。
+
+**v2.8 忠诚与跳槽**：连续 `fatigueLoyaltyStreak = 2` 天高疲劳上班后每天忠诚 -5（仍可工作，只 `serveTime × fatigueSlowMul`）；忠诚 < 40 咖啡分数 -10、< 10 分数 -20（不叠加）；每周一忠诚 < 30 的狗按 `loyaltyQuitChance = 0.25` 可能主动离职且至少保留 1 只。挖角 / 销冠跳槽访客的选项文案统一为「拒绝」（挽留）/「接受」（放走），放走时按 `poachPenaltyWeeks = 2` 收 `2 × contractWage` 违约金，鼠标悬停「接受」显示「获得 {n} 违约金」。
 
 **裁员**（`fire`，早晨）：`pay = true` 扣 `2 × contractWage`；`pay = false` → 工会怒气 +40（`rageFireNoPay`），所有名片意向度 −20。
 
@@ -704,7 +707,7 @@ dog.HiredWeek = week；dog.StartsDay = day + 1；dog.Cups 全 0；dog.Week 清�
 - **周五发周薪**：`ContractWage` 本来就是周薪。`paydayWeekday` 默认 = `daysPerWeek`（7，
   即周结算第 1 步发薪）；正式流程设为 5 时，`nextDay` 在每周第 5 天单独发薪，
   周结算（仍在第 7 天）不再重复发；周报 / 清零 / 解锁 / 结局的边界不变，顶栏在发薪日显示「周五发薪」。
-- **属性面板**：员工详情弹窗分两页（`popup.page` 翻页）。基础页：品种、表面性格、吸引力、忠诚、
+- **属性面板**：员工详情弹窗分三页（`popup.page` 翻页，v2.8 第 3 页显示每款咖啡的生涯杯数、本级累计与成长星级）。基础页：品种、表面性格、吸引力、忠诚、
   合同周薪、期望周薪、人效比、投诉数；技能页：平均星级、每日杯数上限、出品分钟、本周杯数、6 款星级。
 - **选择框文字**：`screens.button` 与弹窗行按像素宽截断补 `…`；4 个订单按钮文案缩短为
   「指派 / 自动 / 换单 / 打烊」（均 2 字，可完整显示）。8 个 `regions` 与 `minHit/hitPad` 不变。
@@ -1091,6 +1094,7 @@ type GameState struct {
 - 需要按顺序处理的集合一律用切片；map 只用于按键查找（D-5）。
 - **core 只存文本模板键和变量，不存最终显示文本**。
 - **v2.7 新增状态字段**：`Dog.CoffeeSkills []CoffeeSkill{ID, Star}`、`Sale.CoffeeID`、`GameState.Menu []string`、`GameState.TVNews []NewsItem`，`Lost` 新增 `left`；`CoffeeSkill` 为纯数据，`Clone` 深拷贝新增切片，旧存档缺字段按零值读入（`version` 仍为 3）。
+- **v2.8 新增状态字段**：`Dog.Career []CareerCup{ID, CareerCups, LevelCups, Star}`、`Dog.FatigueHighDays`，以及 `Derived.PoachPenalty`；「每款咖啡各自 ID」记录生涯杯数与成长星级，与默认路径的 `Dog.Cups / Stars` 分开，`Clone` 深拷贝 `Career`。
 
 ### 4.2 玩家操作（`internal/core/action.go`）
 
@@ -1128,6 +1132,7 @@ type Action struct {
 | `toggleMenu` | morning | 咖啡已解锁、有员工会做；新增时菜单未满（`err.menu_locked / err.menu_skill / err.menu_full`） |
 | `offerWage` | morning | 该面试者今天的访客存在、有空编制、开价在 `[offerMinMul, offerMaxMul] × expectedWage` 内（`err.offer_bad`） |
 | `report` | morning | 该面试者今天的访客存在（`err.not_today`） |
+| `raiseChoice` | morning | 正式流程且该访客是加薪请求访客、`raisePercent` 在 `raisePercentOptions` 中（A269） |
 
 阶段不对时统一返回 `err.wrong_phase`。
 

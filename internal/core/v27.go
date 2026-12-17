@@ -155,12 +155,13 @@ func canMenuInit(s *GameState, c *Config) Reason {
 }
 
 func applyMenuInit(s *GameState, c *Config) {
-	menuInit(s, c)
+	menuValidate(s, c) // 同时补齐生涯记录与默认菜单
 	buildTVNews(s, c)
 }
 
 func canOpenMenu(s *GameState, c *Config) Reason {
-	if c.Balance.MenuEnabled && len(s.Menu) == 0 {
+	// 没有员工时允许空店营业（与 3.2 的 Q1 一致）；有员工则由 menuValidate 自动补菜单。
+	if c.Balance.MenuEnabled && len(s.Menu) == 0 && len(s.Dogs) > 0 {
 		return reason(ErrMenuEmpty)
 	}
 	return Reason{}

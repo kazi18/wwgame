@@ -17,7 +17,7 @@ func phaseAllows(p Phase, t ActionType) bool {
 		case ActAnswer, ActHire, ActKeepCard, ActRejectApplicant, ActSetShift, ActInvestigate,
 			ActFire, ActInviteCard, ActDiscardCard, ActOpenShop,
 			ActT0Start, ActT0Hire, ActT0Skip, ActShopBuy,
-			ActMenuInit, ActToggleMenu, ActOfferWage, ActReport:
+			ActMenuInit, ActToggleMenu, ActOfferWage, ActReport, ActRaiseChoice:
 			return true
 		}
 	case PhaseOpen:
@@ -113,6 +113,8 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		return canOffer(s, a, c)
 	case ActReport:
 		return canReport(s, a, c)
+	case ActRaiseChoice:
+		return canRaiseChoice(s, a, c)
 	}
 	return Reason{}
 }
@@ -205,6 +207,8 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		doOffer(ns, a, &r, c)
 	case ActReport:
 		doReport(ns, a, c)
+	case ActRaiseChoice:
+		applyRaiseChoice(ns, a, c)
 	}
 	ns.RngState = r.State
 	debugAssertInvariants(ns, c)

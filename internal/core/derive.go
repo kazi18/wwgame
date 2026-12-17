@@ -32,6 +32,12 @@ type PayrollEntry struct {
 	Wage  float64 `json:"wage"`
 }
 
+// PenaltyEntry 是放走一只狗时可获得的违约金（v2.8）。
+type PenaltyEntry struct {
+	DogID  uint32  `json:"dogId"`
+	Amount float64 `json:"amount"`
+}
+
 // Derived 界面需要的派生数值。Dogs 按 DogID 升序；Applicants / Cards 与 GameState 中的顺序一一对应，
 // 按在职 0 周计算（简历卡、名片夹显示的期望周薪，ASSUMPTIONS A70）。
 type Derived struct {
@@ -44,6 +50,7 @@ type Derived struct {
 	ExpectedTraffic float64        `json:"expectedTraffic"` // 3.6 的期望日客流 expected
 	Payroll         []PayrollEntry `json:"payroll"`         // 发薪日明细（按 Dogs 顺序）
 	PayrollTotal    float64        `json:"payrollTotal"`    // 发薪日合计
+	PoachPenalty    []PenaltyEntry `json:"poachPenalty"`    // 放走每只狗的违约金（正式流程展示用）
 }
 
 // Derive 计算界面需要的全部派生数值。
@@ -88,6 +95,9 @@ func Derive(s *GameState, c *Config) Derived {
 		w := s.Dogs[i].ContractWage * wageMul
 		out.Payroll = append(out.Payroll, PayrollEntry{DogID: s.Dogs[i].ID, Wage: w})
 		out.PayrollTotal += w
+		out.PoachPenalty = append(out.PoachPenalty, PenaltyEntry{
+			DogID: s.Dogs[i].ID, Amount: s.Dogs[i].ContractWage * c.Balance.PoachPenaltyWeeks,
+		})
 	}
 	return out
 }

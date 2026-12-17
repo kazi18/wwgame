@@ -35,7 +35,54 @@ func ValidateConfig(c *Config) []string {
 	v.guests()
 	v.balanceExtras()
 	v.coffeesAndSeasons()
+	v.loyaltyAndCareer()
 	return v.errs
+}
+
+// loyaltyAndCareer 校验 v2.8 忠诚、涨薪比例与 5 星成长配置。
+func (v *validator) loyaltyAndCareer() {
+	b := &v.c.Balance
+	if len(b.RaisePercentOptions) == 0 {
+		v.add("balance.raisePercentOptions", "empty")
+	}
+	for i, p := range b.RaisePercentOptions {
+		key := strconv.Itoa(int(p))
+		if _, ok := b.RaiseLoyaltyByPercent[key]; !ok {
+			v.add("balance.raiseLoyaltyByPercent", "missing "+key)
+		}
+		if p <= 0 || (i > 0 && p <= b.RaisePercentOptions[i-1]) {
+			v.add("balance.raisePercentOptions", "must be positive and increasing")
+		}
+	}
+	for _, key := range sortedKeys(b.RaiseLoyaltyByPercent) {
+		if b.RaiseLoyaltyByPercent[key] < 0 {
+			v.add("balance.raiseLoyaltyByPercent["+key+"]", "must be >= 0")
+		}
+	}
+	if b.LoyaltyStayAbove <= b.LoyaltyQuitBelow || b.LoyaltyScoreCritical >= b.LoyaltyScoreLow {
+		v.add("balance", "loyalty thresholds must be ordered")
+	}
+	if b.RaiseRefuseDropChance < 0 || b.RaiseRefuseDropChance > 1 ||
+		b.RaiseRefuseLeaveChance < 0 || b.RaiseRefuseLeaveChance > 1 ||
+		b.LoyaltyQuitChance < 0 || b.LoyaltyQuitChance > 1 {
+		v.add("balance", "loyalty chances must be within 0..1")
+	}
+	if len(b.CareerStarCups)+1 != int(b.CareerMaxStar) {
+		v.add("balance.careerStarCups", "length must be careerMaxStar-1")
+	}
+	for i, t := range b.CareerStarCups {
+		if t <= 0 || (i > 0 && t <= b.CareerStarCups[i-1]) {
+			v.add("balance.careerStarCups", "must be positive and increasing")
+		}
+	}
+	for _, arr := range [][]float64{b.CareerScoreByStar, b.CareerRuinChanceByStar, b.CareerFloorByStar} {
+		if len(arr) != int(b.CareerMaxStar) {
+			v.add("balance.career*ByStar", "length must equal careerMaxStar")
+		}
+	}
+	if b.CareerSkillCap <= 0 || b.CareerSkillMin <= 0 || b.CareerSkillMax > b.CareerSkillCap {
+		v.add("balance.careerSkill*", "invalid skill cap / min / max")
+	}
 }
 
 // balanceExtras 校验正式流程新增的数值配置：点单权重与完美动画阈值。

@@ -413,3 +413,13 @@
 | 编号 | 章节 | 假设 | 配置键 |
 |---|---|---|---|
 | A265 | 3.12、A263 | 用户确认取消 A263 的「回退当天账本营收 / 成本 / 金币与 Timeline 金额」：越狱狗被认出后，其余订单仍标记 `LostLeft`（客人离开），但 `Sale.Price`、`Today.Revenue / Cost / Gold` 全部保持默认结算结果，不回退；改为直接罚 `balance.jailbreakSpotFine = 150`（扣 `Gold`、记 `Today.EventGold`），账本备注文案改为「罪犯员工被认出，交了一笔罚款。」（复用 `note.jailbreak_spot`，不新增键）。狗的周统计 / 杯数、声望下降、`Effect{trafficMul}` 后续客流惩罚、当场带走越狱狗、晚间警犬通报与结束越狱链均保持 A263 口径 | `balance.jailbreakSpotFine`、`lines.note.jailbreak_spot` |
+
+## v2.8 忠诚 / 涨薪 / 成长（A266 起）
+
+| 编号 | 章节 | 假设 | 配置键 |
+|---|---|---|---|
+| A266 | 3.3、3.7、3.8、A158/A196 | 用户确认忠诚初始改为 80；沿用双路径：`balance.loyaltyEnabled=false` / `careerEnabled=false` 时 core 默认路径（验收 / 对账 / `RunExpected` / `AdvanceDay` / B-3）不消耗新 rng、不生成新状态字段；`app.Init` 用 `liveLoyaltyEnabled` / `liveCareerEnabled` 覆盖。默认路径仍是 `maxStar=3` / `starCups=[60,120]`；5 星成长只在正式流程用独立配置数组 | `balance.startLoyalty`、`loyaltyEnabled`、`liveLoyaltyEnabled`、`careerEnabled`、`liveCareerEnabled` |
+| A267 | 3.7、3.8、3.8.2、5.3 | 用户确认「拒绝加薪，忠诚 >70 不会走，但有概率扣 -15 忠诚」：高忠诚时按 `raiseRefuseDropChance=0.5` 扣 15；低忠诚时按 `raiseRefuseLeaveChance=0.3` 离职，否则扣 15。连续 `fatigueLoyaltyStreak=2` 天高疲劳上班后每天忠诚 -5，仍可工作（只 `serveTime × fatigueSlowMul`）；忠诚 <40 咖啡分数 -10、<10 -20（不叠加，保底之后扣减）；每周一忠诚 <30 按 `loyaltyQuitChance=0.25` 可能主动离职，至少保留 1 只狗 | `balance.loyaltyStayAbove`、`raiseRefuse*`、`loyaltyScore*`、`loyaltyQuit*`、`fatigueLoyalty*` |
+| A268 | 3.8、5.3、5.8 | 用户确认挖角 / 销冠跳槽按钮文案改为「拒绝」（挽留）/「接受」（放走），不用「接受他的跳槽」长文案；「接受」放走时按 `poachPenaltyWeeks=2` 收 `2 × contractWage` 违约金（`Gold` / `Today.EventGold` / note）。鼠标悬停「接受」显示 `ui.poach.penalty`「获得 {n} 违约金」：`screens.Hit.Tooltip` 由 `Derived.PoachPenalty` 预格式化，`Pointer` 的 move/down 更新 `View.Tooltip`，抬起清除；触屏按下也能看到 | `balance.poachPenaltyWeeks`、`lines.opt.poach_*`、`opt.top_*`、`ui.poach.penalty`、`note.poach_penalty` |
+| A269 | 3.8、4.2、5.3 | 涨薪 4 档 `5/10/20/30%`，忠诚增量 `5/10/30/50`；工资基数按 `contractWage × (1+p/100)`（不再直接设为期望工资）。`ui.dialogMaxOptions=4` 放不下 4 档 + 拒绝，故点「同意」进 `popRaise`：2×2 的 4 个比例按钮（`RaiseOptionRects`） + 「拒绝 / 返回」，发 `ActRaiseChoice`；拒绝发 `ActAnswer` 的原默认选项 | `balance.raisePercentOptions`、`raiseLoyaltyByPercent`、`lines.ui.raise.*` |
+| A270 | 4.1、3.4、5.3 | 用户确认成长按**每款咖啡各自 ID** 记录，且每只狗最多会做 5 种咖啡、基本无法掌握新技能：`Dog.Career []CareerCup` 每款记录 `CareerCups`（永久生涯累计）/ `LevelCups`（本级累计）/ `Star`（1–5），`careerStarCups=[10,20,40,60]`，升星时 `LevelCups -= 阈值`、超出带入下一级，`CareerCups` 不清零；`pickCoffeeSkills` 按 `careerSkillCap - len(Drinks)` 限制新技能数，不提供学新技能系统。打烊时按最终 Timeline 统一结算（`settleCareer`，不消耗 rng，避免 `ActServe` 覆盖重复计数）；正式流程咖啡评分用 5 项 `careerScoreByStar / careerRuinChanceByStar / careerFloorByStar`，`starColor` 补 4★ 薄荷 / 5★ 牛奶白；员工详情第 3 页显示生涯记录 | `balance.career*`、`lines.ui.dog.career*` |

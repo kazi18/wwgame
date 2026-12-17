@@ -42,6 +42,11 @@ func coffeeSkill(d *Dog, id string) int32 {
 
 // coffeeStarForDog 返回某只狗对菜单咖啡的星级；经典 6 款回退到 Stars[base]。
 func coffeeStarForDog(d *Dog, id string, c *Config) int32 {
+	if c.Balance.CareerEnabled {
+		if st := careerStar(d, id, c); st > 0 {
+			return st
+		}
+	}
 	def, ok := findCoffee(c, id)
 	if !ok {
 		return 0
@@ -286,11 +291,15 @@ func menuValidate(s *GameState, c *Config) {
 		}
 	}
 	s.Menu = kept
+	careerInit(s, c)
+	if len(s.Menu) == 0 {
+		menuInit(s, c) // 员工变动后自动补默认菜单，避免空菜单卡住开店
+	}
 }
 
 // pickCoffeeSkills 按 skillWeight 加权抽 2–4 款扩展咖啡技能：tier 越高权重越小，
 // 因此「越高级的咖啡，会做的狗狗越稀有」。只在正式流程的 newApplicant 里消耗 rng。
-func pickCoffeeSkills(s *GameState, r *Rng, c *Config) []CoffeeSkill {
+func pickCoffeeSkills(s *GameState, r *Rng, c *Config, d *Dog) []CoffeeSkill {
 	type cand struct {
 		id     string
 		weight float64
@@ -305,7 +314,14 @@ func pickCoffeeSkills(s *GameState, r *Rng, c *Config) []CoffeeSkill {
 		pool = append(pool, cand{id: def.ID, weight: def.SkillWeight})
 		weights = append(weights, def.SkillWeight)
 	}
-	k := int(r.IntRange(c.Balance.SkillCountMin, c.Balance.SkillCountMax))
+	k := int(r.IntRange(c.Balance.CareerSkillMin, c.Balance.CareerSkillMax))
+	room := int(c.Balance.CareerSkillCap) - len(d.Drinks)
+	if k > room {
+		k = room
+	}
+	if k < 0 {
+		k = 0
+	}
 	if k > len(pool) {
 		k = len(pool)
 	}

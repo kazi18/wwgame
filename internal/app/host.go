@@ -27,13 +27,15 @@ type state struct {
 	ui    uiState
 	dirty bool
 
-	clockMs  int64
-	hasPtr   bool
-	ptrX     int
-	ptrY     int
-	ptrDown  bool
-	clicks   int32
-	saveData []byte
+	clockMs        int64
+	hasPtr         bool
+	ptrX           int
+	ptrY           int
+	ptrDown        bool
+	hoverText      string
+	hoverX, hoverY int
+	clicks         int32
+	saveData       []byte
 
 	scr testScreen
 
@@ -88,6 +90,8 @@ func Init(save []byte) error {
 	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled       // v2.5 / S10-B：疲劳值
 	st.cfg.Balance.OrderWeightsLive = st.cfg.Balance.LiveOrderWeightsEnabled
 	st.cfg.Balance.MenuEnabled = st.cfg.Balance.LiveMenuEnabled
+	st.cfg.Balance.LoyaltyEnabled = st.cfg.Balance.LiveLoyaltyEnabled
+	st.cfg.Balance.CareerEnabled = st.cfg.Balance.LiveCareerEnabled
 	st.scr.init(&st)
 	if ok {
 		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}
@@ -185,6 +189,8 @@ func DebugReloadConfig(files map[string][]byte) bool {
 	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled
 	st.cfg.Balance.OrderWeightsLive = st.cfg.Balance.LiveOrderWeightsEnabled
 	st.cfg.Balance.MenuEnabled = st.cfg.Balance.LiveMenuEnabled
+	st.cfg.Balance.LoyaltyEnabled = st.cfg.Balance.LiveLoyaltyEnabled
+	st.cfg.Balance.CareerEnabled = st.cfg.Balance.LiveCareerEnabled
 	st.dbg.Lines = cfg.Lines
 	st.dbg.Layout = layout
 	st.dbg.Mock = mock
@@ -213,13 +219,33 @@ func Pointer(kind int32, physX, physY int32) {
 	}
 	st.hasPtr, st.ptrX, st.ptrY = true, x, y
 	switch kind {
-	case pointerDown:
-		st.ptrDown = true
-		st.clicks++
-		st.dirty = true
-		click(x, y)
+	case pointerDown, pointerMove:
+		st.hoverX, st.hoverY = x, y
+		if h, ok := hitTest(x, y); ok {
+			st.hoverText = h.Tooltip
+		} else {
+			st.hoverText = ""
+		}
+		if st.dbg.View != nil {
+			st.dbg.View.Tooltip = st.hoverText
+			st.dbg.View.TooltipX, st.dbg.View.TooltipY = x, y
+		}
+		if kind == pointerDown {
+			st.ptrDown = true
+			st.clicks++
+			st.dirty = true
+			click(x, y)
+			if st.dbg.View != nil {
+				st.dbg.View.Tooltip = st.hoverText
+				st.dbg.View.TooltipX, st.dbg.View.TooltipY = x, y
+			}
+		}
 	case pointerUp:
 		st.ptrDown = false
+		st.hoverText = ""
+		if st.dbg.View != nil {
+			st.dbg.View.Tooltip = ""
+		}
 	}
 	st.scr.pointerChanged()
 }

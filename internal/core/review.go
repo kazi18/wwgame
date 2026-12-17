@@ -58,6 +58,9 @@ func coffeeScore(s *GameState, idx int, d *Dog, drink Drink, c *Config) float64 
 
 // coffeeScoreForSale 在正式菜单流程用咖啡技能星级评分，默认路径仍走 6 款数组。
 func coffeeScoreForSale(s *GameState, idx int, d *Dog, sale *Sale, c *Config) float64 {
+	if c.Balance.CareerEnabled {
+		return careerCoffeeScore(s, idx, d, careerIndexForSale(d, sale, c), c)
+	}
 	if c.Balance.MenuEnabled && sale.CoffeeID != "" {
 		return coffeeScoreByIndex(s, idx, d, int(serveStar(d, sale, c))-1, c)
 	}
@@ -96,6 +99,7 @@ func coffeeScoreByIndex(s *GameState, idx int, d *Dog, si int, c *Config) float6
 	if score < floor {
 		score = floor
 	}
+	score = loyaltyPenalty(s, d, score, c)
 	if score < coffeeScoreMin {
 		score = coffeeScoreMin
 	}
@@ -211,6 +215,17 @@ func tickFatigue(s *GameState, c *Config) {
 			d.Fatigue -= b.FatigueRest
 			if d.Fatigue < 0 {
 				d.Fatigue = 0
+			}
+		}
+		// v2.8：连续高疲劳上班只扣忠诚，不禁止工作；出品变慢保持 3.5 逻辑。
+		if b.LoyaltyEnabled {
+			if d.OnShift && !d.OnLeave && d.Fatigue >= b.FatigueWarn {
+				d.FatigueHighDays++
+			} else {
+				d.FatigueHighDays = 0
+			}
+			if d.FatigueHighDays >= b.FatigueLoyaltyStreak {
+				addLoyalty(d, b.FatigueLoyaltyLoss, c)
 			}
 		}
 	}
