@@ -28,7 +28,7 @@ func drawEnding(c *Context) {
 	c.line(r.X+6, y, "ui.ending.chain", render.Latte)
 	y += c.Layout.LineHeight
 	for _, chain := range c.Mock.Chains {
-		c.icon(r.X+6, y+1, render.Gold)
+		c.icon(r.X+6, y+1, iconOpportunity, render.Gold)
 		c.fitted(r.X+18, y, chain, render.Cream, c.Layout.DialogMaxChars)
 		y += c.Layout.LineHeight
 	}

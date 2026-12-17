@@ -143,7 +143,7 @@ func (c *Context) button(r Rect, label string, state int) {
 	case 2:
 		fill = render.Gold
 	}
-	c.panel(r, fill)
+	c.F.FillRect(r.X, r.Y, r.W, r.H, fill)
 	// 5.6 的 ui_button 帧序是 常态 / 按下 / 禁用，与这里的 state 顺序不同。
 	atlasState := 0
 	if state == 1 {
@@ -151,7 +151,9 @@ func (c *Context) button(r Rect, label string, state int) {
 	} else if state == 2 {
 		atlasState = 1
 	}
-	c.F.DrawButton3(c.Atlas, "ui_button", r.X, r.Y, r.W, r.H, atlasState)
+	if !c.F.DrawButton3(c.Atlas, "ui_button", r.X, r.Y, r.W, r.H, atlasState) {
+		c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Outline)
+	}
 	w := c.Font.Measure(label, 1)
 	x := r.X + (r.W-w)/2
 	if x < r.X+1 {
@@ -165,8 +167,26 @@ func (c *Context) button(r Rect, label string, state int) {
 	c.fittedWidth(x, y, label, fg, r.W-4)
 }
 
+// photo 画狗狗证件照；缺素材时回退蓝底占位证件照（5.6、5.7）。
+func (c *Context) photo(x, y, w, h int, sprite, breed string) {
+	if sprite != "" && c.F.DrawSprite(c.Atlas, sprite, 0, x, y) {
+		return
+	}
+	c.F.PlaceholderPhoto(x, y, w, h, c.bodyColor(breed))
+}
+
+// buttonIcon uses only the free space beside a centered label.
+func (c *Context) buttonIcon(r Rect, label string, icon int) {
+	if icon >= 0 && (r.W-c.Font.Measure(label, 1))/2 >= 14 {
+		c.F.DrawSprite(c.Atlas, "ui_icons", icon, r.X+4, r.Y+(r.H-8)/2)
+	}
+}
+
 // fittedWidth 按像素宽截断并补省略号；只遍历 rune、不分配内存（B-8）。
 func (c *Context) fittedWidth(x, y int, s string, col render.Color, width int) int {
+	if c.Font.Measure(s, 1) <= width {
+		return c.F.Text(c.Font, x, y, s, col, 1)
+	}
 	ell := c.Lines[kEllipsis]
 	avail := width - c.Font.Measure(ell, 1)
 	if avail < 0 {
@@ -188,20 +208,145 @@ func (c *Context) fittedWidth(x, y int, s string, col render.Color, width int) i
 	return c.F.Text(c.Font, x, y, s, col, 1)
 }
 
-func (c *Context) icon(x, y int, col render.Color) {
-	c.F.PlaceholderIcon(x, y, 8, col)
+// 图标序号对应 5.6 中 ui_icons 的横排序列。
+const (
+	iconCoin        = 0
+	iconNews        = 3
+	iconOpportunity = 4
+	iconWarning     = 5
+	iconGear        = 6
+	iconCards       = 7
+	iconBook        = 8
+	iconTrash       = 9
+	iconLock        = 10
+	iconArrow       = 11
+)
+
+func (c *Context) icon(x, y, index int, col render.Color) {
+	if !c.F.DrawSprite(c.Atlas, "ui_icons", index, x, y) {
+		c.F.PlaceholderIcon(x, y, 8, col)
+	}
 }
 
-func tagColor(tag string) render.Color {
+func (c *Context) newsIcon(x, y int, tag string) {
 	switch tag {
 	case "info":
-		return render.NewsBlue
+		c.icon(x, y, iconNews, render.NewsBlue)
 	case "opportunity":
-		return render.Gold
+		c.icon(x, y, iconOpportunity, render.Gold)
 	case "warning":
-		return render.Tomato
+		c.icon(x, y, iconWarning, render.Tomato)
+	default:
+		c.icon(x, y, -1, render.Gray)
 	}
-	return render.Gray
+}
+
+func (c *Context) avatar(x, y int, breed string) {
+	if !c.F.DrawSprite(c.Atlas, "dog_"+breed+"_icon", 0, x, y) {
+		c.F.PlaceholderIcon(x, y, c.Layout.StaffIcon, c.bodyColor(breed))
+	}
+}
+
+func (c *Context) drinkIcon(x, y, right int, sprite string) {
+	if sprite != "" && x+8 <= right {
+		c.F.DrawSprite(c.Atlas, sprite, 0, x, y)
+	}
+}
+
+func (c *Context) cafeBackground() {
+	r := c.Layout.Counter
+	if !c.F.DrawSprite(c.Atlas, "bg_cafe", 0, r.X, r.Y) {
+		c.F.PlaceholderBackground(r.X, r.Y, r.W, r.H)
+	}
+}
+
+func (c *Context) cafeForeground(frame int, open bool) {
+	r := c.Layout.Counter
+	const counterHeight, pawsWidth, pawsOffset = 40, 64, -2
+	y := r.Y + r.H - counterHeight
+	if !c.F.DrawSprite(c.Atlas, "fg_counter", 0, r.X, y) {
+		c.F.PlaceholderCounterFront(r.X, y, r.W, counterHeight)
+	}
+	pawsY := y + pawsOffset
+	if open {
+		pawsY = r.Y + c.Layout.OpenPawsY
+	}
+	if !c.F.DrawSprite(c.Atlas, "cat_paws", frame, r.X+(r.W-pawsWidth)/2, pawsY) {
+		c.F.PlaceholderPaws(r.X, pawsY-pawsOffset, r.W, counterHeight)
+	}
+}
+
+func (c *Context) visitor(sprite, breed, mark string, frame, x, y int) {
+	if c.F.DrawSprite(c.Atlas, sprite, frame, x, y) {
+		return
+	}
+	l := c.Layout
+	if breed != "npc" {
+		c.F.PlaceholderDog(x, y, l.PortraitW, l.PortraitH, c.bodyColor(breed))
+		return
+	}
+	if sprite != "dog_npc" && c.F.DrawSprite(c.Atlas, "dog_npc", frame, x, y) {
+		return
+	}
+	c.F.PlaceholderNPC(x, y, l.PortraitW, l.PortraitH, render.Latte)
+	if mark != "" {
+		c.F.Text(c.Font, x+(l.PortraitW-c.Font.Measure(mark, 1))/2, y, mark, render.Outline, 1)
+	}
+}
+
+const customerPortraitW = 96
+
+var customerPortraits = [...]string{
+	"patron_01", "patron_02", "patron_03", "patron_04", "patron_05",
+	"patron_06", "patron_07", "patron_08", "patron_09", "patron_10",
+	"patron_11", "patron_12", "patron_13", "patron_14", "patron_15",
+	"patron_16", "patron_17", "patron_18", "patron_19", "patron_20",
+}
+
+// CustomerSprites selects a portrait and legacy fallback without advancing game RNG.
+func CustomerSprites(seed uint32, day int32, order int) (portrait, fallback string) {
+	const step uint64 = 0x9e3779b97f4a7c15
+	const n = uint64(len(customerPortraits))
+	key := (uint64(seed)<<32 | uint64(uint32(day))) + step*uint64(order)
+	for {
+		// SplitMix64 finalizer; skip the excess values before reducing to the pool size.
+		h := key
+		h = (h ^ h>>30) * 0xbf58476d1ce4e5b9
+		h = (h ^ h>>27) * 0x94d049bb133111eb
+		h ^= h >> 31
+		if h >= (^uint64(0)%n+1)%n {
+			legacy := [...]string{"customer_1", "customer_2", "customer_3", "customer_4"}
+			return customerPortraits[h%n], legacy[h/n%uint64(len(legacy))]
+		}
+		key += step
+	}
+}
+
+func (c *Context) customerSprite(sprite string, frame, x, y int, turn bool) bool {
+	if turn {
+		return c.F.DrawSpriteFlipped(c.Atlas, sprite, frame, x, y)
+	}
+	return c.F.DrawSprite(c.Atlas, sprite, frame, x, y)
+}
+
+// counterAnchorHalf：visitorCounterX（128）是 64 宽立绘时代的左边缘，柜台中央 = x + 32。
+// 近景顾客仍以此为中心（A248）；立绘加宽到 96 后不再用 PortraitW 推算（A250）。
+const counterAnchorHalf = 32
+
+func (c *Context) customer(sprite, fallback string, frame, x int, turn bool) {
+	l := c.Layout
+	cx, y := x+counterAnchorHalf, l.Counter.Y+l.CustomerPortraitY
+	if !c.customerSprite(sprite, frame, cx-customerPortraitW/2, y, turn) {
+		y = l.Counter.Y + l.Counter.H - 64
+		cx = x + 8
+		if !c.customerSprite(fallback, frame, x, y, turn) {
+			c.F.PlaceholderCustomer(x, y, render.Mint)
+		}
+	}
+	if turn {
+		mark := c.Lines["ui.open.lost"]
+		c.F.Text(c.Font, cx-c.Font.Measure(mark, 1)/2, y-10, mark, render.Tomato, 1)
+	}
 }
 
 func starColor(star int) render.Color {
@@ -258,7 +403,8 @@ type Btn struct {
 // BaseOpts 描述 5.2 主画面八区域的静态内容。
 type BaseOpts struct {
 	Phase                              string
-	VisitorBreed                       string
+	VisitorBreed, CustomerSprite       string
+	CustomerFallback, DrinkSprite      string
 	ShowVisitor, ShowResume, Evening   bool
 	DialogName, DialogLine, DialogTell string
 	DialogReason                       string
@@ -279,20 +425,17 @@ func drawBase(c *Context, o BaseOpts) {
 	gold := c.text(kTopGold)
 	c.F.Text(c.Font, l.TopBar.X+l.TopBar.W-8-c.Font.Measure(gold, 1)-12,
 		l.TopBar.Y+3, gold, render.Gold, 1)
-	c.icon(l.TopBar.X+l.TopBar.W-10, l.TopBar.Y+4, render.Gold)
+	c.icon(l.TopBar.X+l.TopBar.W-10, l.TopBar.Y+4, iconCoin, render.Gold)
 
-	// 柜台场景：S8 有正式素材就替换占位图（名字都是预格式化 / 常量，Frame 不分配）
-	c.F.PlaceholderBackground(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
-	c.F.DrawSprite(c.Atlas, "bg_cafe", 0, l.Counter.X, l.Counter.Y)
-	if o.ShowVisitor {
-		px := l.VisitorCounterX
-		py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
-		if !c.F.DrawSprite(c.Atlas, c.text("mock.visitorSprite"), 0, px, py) {
-			c.F.PlaceholderDog(px, py, l.PortraitW, l.PortraitH, c.bodyColor(o.VisitorBreed))
-		}
+	c.cafeBackground()
+	if o.CustomerSprite != "" {
+		c.customer(o.CustomerSprite, o.CustomerFallback, 0, l.VisitorCounterX, false)
 	}
-	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
-	c.F.DrawSprite(c.Atlas, "fg_counter", 0, l.Counter.X, l.Counter.Y+l.Counter.H-40)
+	if o.ShowVisitor {
+		c.visitor(c.text("mock.visitorSprite"), o.VisitorBreed, "", 0,
+			l.VisitorCounterX, l.Counter.Y+l.Counter.H-l.PortraitH-28)
+	}
+	c.cafeForeground(0, o.CustomerSprite != "")
 	if o.Evening {
 		c.F.Dim(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
 	}
@@ -313,7 +456,7 @@ func drawBase(c *Context, o BaseOpts) {
 		}
 		s := c.Mock.Staff[i]
 		// 一行 20px：16×16 头像 | 名字 | 状态 | 6 个 8×8 饮品格；心情条在名字下方。
-		c.F.PlaceholderIcon(l.StaffList.X+4, y+2, l.StaffIcon, c.bodyColor(s.Breed))
+		c.avatar(l.StaffList.X+4, y+2, s.Breed)
 		c.fitted(l.StaffList.X+22, y+2, s.Name, render.Outline, l.DialogMaxChars/4)
 		c.fitted(l.StaffList.X+50, y+2, s.Status, statusColor(s.Status, c), l.DialogMaxChars/4)
 		barCol := render.Mint
@@ -335,7 +478,7 @@ func drawBase(c *Context, o BaseOpts) {
 		if y+l.LineHeight > l.TodayList.Y+l.TodayList.H-12 {
 			break
 		}
-		c.icon(l.TodayList.X+4, y+1, tagColor(item.Tag))
+		c.newsIcon(l.TodayList.X+4, y+1, item.Tag)
 		c.fitted(l.TodayList.X+16, y, item.Text, render.Outline, l.DialogMaxChars)
 	}
 	c.line(l.TodayList.X+4, l.TodayList.Y+l.TodayList.H-13, kTodayVisits, render.DarkMint)
@@ -354,7 +497,9 @@ func drawBase(c *Context, o BaseOpts) {
 	}
 	c.fitted(dx, l.Dialog.Y+4+l.LineHeight, line, render.Cream, l.DialogMaxChars)
 	if o.DialogTell != "" {
-		c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, o.DialogTell, render.Gray, l.DialogMaxChars)
+		y := l.Dialog.Y + 4 + 2*l.LineHeight
+		end := c.fitted(dx, y, o.DialogTell, render.Gray, l.DialogMaxChars)
+		c.drinkIcon(end+4, y+2, l.Dialog.X+l.Dialog.W-4, o.DrinkSprite)
 	}
 	optN := len(o.Options)
 	if optN > l.DialogMaxOptions {
@@ -416,28 +561,47 @@ func dashedRow(c *Context, x, y, w, h int) {
 
 func drawResumeCard(c *Context) {
 	r := c.Layout.ResumeCard
+	lh := c.Layout.LineHeight
 	c.panel(r, render.Cream)
 	c.line(r.X+4, r.Y+3, kResumeTitle, render.Outline)
-	c.line(r.X+4, r.Y+3+c.Layout.LineHeight, "mock.resumeBreed", render.DarkBrown)
-	c.line(r.X+4, r.Y+3+2*c.Layout.LineHeight, "mock.resumeTrait", render.Coffee)
-	c.line(r.X+4, r.Y+3+3*c.Layout.LineHeight, kResumeSkills, render.Gray)
-	c.starRow(r.X+4, r.Y+3+4*c.Layout.LineHeight, c.Mock.ResumeStars)
+	breed := c.text("mock.visitorBreed")
+	c.photo(r.X+4, r.Y+16, 32, 40, "dog_"+breed+"_id", breed)
+	c.fitted(r.X+38, r.Y+18, c.text("mock.resumeBreed"), render.DarkBrown, c.Layout.DialogMaxChars)
+	c.fitted(r.X+38, r.Y+18+lh, c.text("mock.resumeTrait"), render.Coffee, c.Layout.DialogMaxChars)
+	c.line(r.X+4, r.Y+56, kResumeSkills, render.Gray)
+	c.starRow(r.X+4, r.Y+56+lh, c.Mock.ResumeStars)
 	c.line(r.X+4, r.Y+r.H-16, kResumeWage, render.Gold)
 }
 
 // drawPopupBase 画压暗的主画面 + 居中弹窗，返回弹窗矩形。
-func drawPopupBase(c *Context, titleKey string) Rect {
+func drawPopupBase(c *Context, titleKey, paper string) Rect {
 	drawBase(c, BaseOpts{
 		Phase: "ui.phase.morning", Main: c.text(kActionOpen),
 		DialogLine: c.text(kDialogIdle),
 	})
 	c.F.Dim(0, 0, render.W, render.H)
 	r := c.Layout.Popup
-	c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
-	c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Milk)
-	c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)
+	c.popupSurface(r, paper)
 	c.line(r.X+6, r.Y+3, titleKey, render.Milk)
 	return r
+}
+
+func (c *Context) popupSurface(r Rect, paper string) {
+	c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
+	if paper == "" || !c.F.DrawSprite(c.Atlas, paper, 0, r.X, r.Y) {
+		if !c.F.DrawPanel9(c.Atlas, "ui_panel", r.X, r.Y, r.W, r.H) {
+			c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Milk)
+		}
+		c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)
+	}
+}
+
+func (c *Context) popupParrot(r Rect, bodyEnd, frame int) {
+	const size = 32
+	// 报道、署名和按钮的位置不动；主播只占用正文后的右侧余白。
+	if y := r.Y + r.H - 42 - size; y >= bodyEnd {
+		c.F.DrawSprite(c.Atlas, "parrot_zhazha", frame, r.X+r.W-size-6, y)
+	}
 }
 
 func popupFooter(c *Context, r Rect, leftKey, rightKey string) {

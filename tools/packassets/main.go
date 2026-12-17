@@ -1,7 +1,7 @@
 // Command packassets 检查 assets_src/ 里的 PNG 并打包成 4 位索引图集（spec 5.6、B-6）。
 //
 // 格式见 docs/spec.md 5.6 / ASSUMPTIONS A180：WWA1 + version + count，每个条目
-// nameLen/name/frameW/frameH/frames/dataLen + 4 位索引数据。索引 0 = 透明，1..16 = 5.5 调色板。
+// nameLen/name/frameW/frameH/frames/dataLen + 4 位索引数据。索引 0 = 透明，1..15 = 5.5 调色板的前 15 色。
 // assets_src/ 为空时输出合法的空图集；运行时全部回退 placeholder.go（A179）。
 //
 // 只用标准库（checkrules 的第三方白名单没有给本工具留位置）。
@@ -40,15 +40,17 @@ type assetSpec struct {
 	exact  bool
 }
 
-// specs 对应 spec 5.6 的 13 类素材；exact 表示整名匹配，否则按前缀 / 后缀匹配。
+// specs 对应 spec 5.6 的素材；exact 表示整名匹配，否则按前缀 / 后缀匹配。
 var specs = []assetSpec{
 	{"bg_cafe", "", 320, 172, 1, true},
 	{"fg_counter", "", 320, 40, 1, true},
 	{"cat_paws", "", 64, 24, 2, true},
 	{"dog_", "_icon", 16, 16, 1, false}, // 头像优先于立绘
-	{"dog_", "", 64, 80, 4, false},
-	{"npc_", "", 64, 80, 4, false},
+	{"dog_", "_id", 32, 40, 1, false},   // 证件照（名片夹 / 简历）
+	{"dog_", "", 96, 120, 4, false},     // A250：单帧 96×120，整图 384×120
+	{"npc_", "", 96, 120, 4, false},
 	{"parrot_zhazha", "", 32, 32, 2, true},
+	{"patron_", "", 96, 120, 2, false},
 	{"customer_", "", 16, 24, 2, false},
 	{"drink_", "", 8, 8, 1, false},
 	{"ui_panel", "", 24, 24, 1, true},
@@ -196,6 +198,9 @@ func specFor(name string) (assetSpec, bool) {
 		if !strings.HasPrefix(name, s.prefix) {
 			continue
 		}
+		if s.prefix == "patron_" && (len(name) != len("patron_01") || name < "patron_01" || name > "patron_20" || name[len(name)-1] < '0' || name[len(name)-1] > '9') {
+			return assetSpec{}, false
+		}
 		if s.suffix != "" && !strings.HasSuffix(name, s.suffix) {
 			continue
 		}
@@ -205,7 +210,8 @@ func specFor(name string) (assetSpec, bool) {
 }
 
 func paletteIndex(c color.NRGBA, pal [paletteSize][3]byte) (byte, bool) {
-	for i := range pal {
+	// Index zero is transparent; a nibble has only 15 other values.
+	for i := 0; i < paletteSize-1; i++ {
 		if pal[i][0] == c.R && pal[i][1] == c.G && pal[i][2] == c.B {
 			return byte(i + 1), true
 		}
@@ -274,7 +280,7 @@ func indexImage(img image.Image, palette [paletteSize][3]byte, sp assetSpec, nam
 					var ok bool
 					idx, ok = paletteIndex(px, palette)
 					if !ok {
-						return nil, fmt.Errorf("%s.png: pixel (%d,%d) = #%02x%02x%02x is not one of the 16 palette colors",
+						return nil, fmt.Errorf("%s.png: pixel (%d,%d) = #%02x%02x%02x is not one of the 15 encodable palette colors",
 							name, f*sp.frameW+x, y, px.R, px.G, px.B)
 					}
 				}

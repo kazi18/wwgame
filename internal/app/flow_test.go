@@ -114,31 +114,50 @@ func TestLedgerNumbersFromYesterday(t *testing.T) {
 	}
 }
 
-// v2.3（S7b）：「一键自动」是纯 UI 动作，与逐单不指派的 GameState 完全相同（3.6.1、A164）。
-func TestAutoAndUnassignedSameRules(t *testing.T) {
-	run := func(auto bool) uint64 {
+// 逐单点「下一单」走完与不点，规则结果应相同；走完后隐藏指定员工/下一单并出现查看账本。
+func TestNextOrderAndDoneButtons(t *testing.T) {
+	run := func(advance bool) uint64 {
 		mustInit(t, nil)
 		StartSeed(13)
 		clickHitByID(t, "popup.ok") // 关掉第 1 天的开业须知
 		if !applyAction(core.Action{Type: core.ActOpenShop}) {
 			t.Fatal("openShop 失败")
 		}
-		if auto {
-			clickHitByID(t, "auto")
-			if st.flow.orderIndex != len(st.flow.game.Today.Timeline) {
-				t.Fatal("一键自动应把所有订单标记为已处理")
+		if advance {
+			for st.flow.orderIndex < len(st.flow.game.Today.Timeline) {
+				clickHitByID(t, "nextorder")
+			}
+			hasSales, hasPick, hasNext := false, false, false
+			for _, h := range st.dbg.View.Hits {
+				switch h.ID {
+				case "salesToday":
+					hasSales = true
+				case "pickorder":
+					hasPick = true
+				case "nextorder":
+					hasNext = true
+				}
+			}
+			if !hasSales || hasPick || hasNext {
+				t.Fatalf("处理完客人后应显示查看账本并隐藏前两个按钮：sales=%v pick=%v next=%v",
+					hasSales, hasPick, hasNext)
+			}
+			for _, h := range st.dbg.View.Hits {
+				if h.ID == "auto" {
+					t.Fatal("营业界面不应再有一键自动按钮")
+				}
 			}
 		}
 		if !applyAction(core.Action{Type: core.ActFinishDay}) {
 			t.Fatal("finishDay 失败")
 		}
 		if st.flow.screen != scrEvening {
-			t.Fatalf("auto=%v 后 screen=%s", auto, st.flow.screen)
+			t.Fatalf("advance=%v 后 screen=%s", advance, st.flow.screen)
 		}
 		return core.StateHash(&st.flow.game)
 	}
 	if run(true) != run(false) {
-		t.Error("一键自动与不指派，规则结果应完全相同")
+		t.Error("逐单下一单与不点，规则结果应完全相同")
 	}
 }
 
@@ -339,7 +358,14 @@ func TestWindowsPointerEndToEnd(t *testing.T) {
 	if st.flow.screen != scrOpen {
 		t.Fatalf("点开店后应进入营业：%s（原因 %s）", st.flow.screen, st.flow.lastReason)
 	}
-	clickHitByID(t, "auto")   // 一键自动（默认路径）
+	for st.flow.orderIndex < len(st.flow.game.Today.Timeline) {
+		clickHitByID(t, "nextorder")
+	}
+	clickHitByID(t, "salesToday") // 完成后可查看今日销售记录
+	if st.flow.popup != popSales {
+		t.Fatalf("点查看账本应打开销售记录：%s", st.flow.popup)
+	}
+	clickHitByID(t, "popup.back")
 	clickHitByID(t, "finish") // 打烊
 	if st.flow.screen != scrEvening {
 		t.Fatalf("打烊后应进入 evening：%s", st.flow.screen)

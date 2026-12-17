@@ -43,6 +43,22 @@ func drawHits(c *Context, hits []Hit) {
 			state = 1
 		}
 		c.button(h.R, h.Label, state)
+		icon := -1
+		switch h.ID {
+		case "cards":
+			icon = iconCards
+		case "book":
+			icon = iconBook
+		case "popup.discard":
+			icon = iconTrash
+		case "popup.page", "popup.next", "nextorder", "next":
+			icon = iconArrow
+		default:
+			if h.Disabled {
+				icon = iconLock
+			}
+		}
+		c.buttonIcon(h.R, h.Label, icon)
 	}
 }
 
@@ -79,34 +95,18 @@ func drawFlowBase(c *Context, v *View) {
 	c.fitted(l.TopBar.X+l.TopBar.W-8-goldW-l.MinHit-4, l.TopBar.Y+3,
 		gold, render.Gold, l.DialogMaxChars)
 	gear := GearRect(l)
-	c.icon(gear.X+3, l.TopBar.Y+4, render.Gold)
+	c.F.DrawSprite(c.Atlas, "ui_icons", iconCoin, gear.X-10, l.TopBar.Y+4)
+	c.icon(gear.X+3, l.TopBar.Y+4, iconGear, render.Gold)
 
-	// 柜台场景（5.3）：有正式素材就替换占位图，缺素材自动回退
-	c.F.PlaceholderBackground(l.Counter.X, l.Counter.Y, l.Counter.W, l.Counter.H)
-	c.F.DrawSprite(c.Atlas, "bg_cafe", 0, l.Counter.X, l.Counter.Y)
+	c.cafeBackground()
 	py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
-	// #4 逐单小客人（S7b 营业画面）
 	if v.CustomerShow {
-		cy := l.Counter.Y + l.Counter.H - 64
-		if !c.F.DrawSprite(c.Atlas, "customer_1", v.CustomerFrame, v.CustomerX, cy) {
-			c.F.PlaceholderCustomer(v.CustomerX, cy, render.Mint)
-		}
-		if v.CustomerLost {
-			c.F.Text(c.Font, v.CustomerX+4, cy-10, c.Lines["ui.open.lost"], render.Tomato, 1)
-		}
+		c.customer(v.CustomerSprite, v.CustomerFallback, v.CustomerFrame, v.CustomerX, v.CustomerTurn)
 	}
-	// #1 / #2：访客立绘按动画帧号绘制
-	if v.ShowVisitor && v.VisitorSprite != "" {
-		if !c.F.DrawSprite(c.Atlas, v.VisitorSprite, v.VisitorFrame, v.VisitorX, py) {
-			if v.VisitorBreed == "npc" {
-				c.F.PlaceholderNPC(v.VisitorX, py, l.PortraitW, l.PortraitH, render.Latte)
-			} else {
-				c.F.PlaceholderDog(v.VisitorX, py, l.PortraitW, l.PortraitH, c.bodyColor(v.VisitorBreed))
-			}
-		}
+	if v.ShowVisitor {
+		c.visitor(v.VisitorSprite, v.VisitorBreed, v.VisitorMark, v.VisitorFrame, v.VisitorX, py)
 	}
-	c.F.PlaceholderCounter(l.Counter.X, l.Counter.Y+l.Counter.H-40, l.Counter.W, 40)
-	c.F.DrawSprite(c.Atlas, "fg_counter", 0, l.Counter.X, l.Counter.Y+l.Counter.H-40)
+	c.cafeForeground(v.AmbientFrame, v.Screen == "open")
 	// #5 出品飘字
 	if v.FloatShow && v.FloatText != "" {
 		c.F.Text(c.Font, v.VisitorX+l.PortraitW, py+v.FloatY, v.FloatText, v.FloatColor, 1)
@@ -129,7 +129,7 @@ func drawFlowBase(c *Context, v *View) {
 		if y+l.StaffRowH > l.StaffList.Y+l.StaffList.H || i >= l.StaffRowsMax {
 			break
 		}
-		c.F.PlaceholderIcon(l.StaffList.X+4, y+2, l.StaffIcon, c.bodyColor(s.Breed))
+		c.avatar(l.StaffList.X+4, y+2, s.Breed)
 		c.fitted(l.StaffList.X+22, y+2, s.Name, render.Outline, l.DialogMaxChars/4)
 		c.fitted(l.StaffList.X+50, y+2, s.Status, s.StatusColor, l.DialogMaxChars/4)
 		barCol := render.Mint
@@ -152,7 +152,7 @@ func drawFlowBase(c *Context, v *View) {
 		if y+l.LineHeight > l.TodayList.Y+l.TodayList.H-12 {
 			break
 		}
-		c.icon(l.TodayList.X+4, y+1, tagColor(item.Tag))
+		c.newsIcon(l.TodayList.X+4, y+1, item.Tag)
 		c.fitted(l.TodayList.X+16, y, item.Text, render.Outline, l.DialogMaxChars)
 	}
 	c.fitted(l.TodayList.X+4, l.TodayList.Y+l.TodayList.H-13,
@@ -165,7 +165,9 @@ func drawFlowBase(c *Context, v *View) {
 	if v.Screen == "open" {
 		c.fitted(dx, l.Dialog.Y+3, v.OrderTitle, render.Milk, max)
 		c.fitted(dx, l.Dialog.Y+4+l.LineHeight, v.OrderGuest, render.Cream, max)
-		c.fitted(dx, l.Dialog.Y+4+2*l.LineHeight, v.OrderDrink, render.Latte, max)
+		y := l.Dialog.Y + 4 + 2*l.LineHeight
+		end := c.fitted(dx, y, v.OrderDrink, render.Latte, max)
+		c.drinkIcon(end+4, y+2, l.Dialog.X+l.Dialog.W-4, v.OrderDrinkSprite)
 		last, col := v.OrderFeedback, render.Gray
 		if v.OrderPickDisabled {
 			last, col = v.OrderPickReason, render.Tomato
@@ -208,27 +210,38 @@ func drawFlowBase(c *Context, v *View) {
 
 func drawFlowResume(c *Context, r *ViewResume) {
 	p := c.Layout.ResumeCard
+	lh := c.Layout.LineHeight
 	c.panel(p, render.Cream)
 	c.line(p.X+4, p.Y+3, kResumeTitle, render.Outline)
-	c.fitted(p.X+4, p.Y+3+c.Layout.LineHeight, r.Breed, render.DarkBrown, c.Layout.DialogMaxChars)
-	c.fitted(p.X+4, p.Y+3+2*c.Layout.LineHeight, r.Trait, render.Coffee, c.Layout.DialogMaxChars)
-	// v2.5（A242）：用「拿铁 2星」这类可读行代替 6 格数字格（最多 3 行）。
-	y := p.Y + 3 + 3*c.Layout.LineHeight
+	c.photo(p.X+4, p.Y+16, 32, 40, r.PhotoSprite, photoBreed(r.PhotoSprite))
+	c.fittedWidth(p.X+38, p.Y+18, r.Breed, render.DarkBrown, p.W-42)
+	c.fittedWidth(p.X+38, p.Y+18+lh, r.Trait, render.Coffee, p.W-42)
+	// 证件照下方继续显示可读的技能行（最多 4 行，随卡片高度自适应）。
+	y := p.Y + 56
 	if len(r.Skills) > 0 {
-		// 按小卡高度动态容纳技能行（A246：加高到 130 后最多 4 行）。
-		room := (p.Y + p.H - 16 - y) / c.Layout.LineHeight
+		room := (p.Y + p.H - 16 - y) / lh
 		for i, s := range r.Skills {
 			if i >= room {
 				break
 			}
 			c.fitted(p.X+4, y, s, render.Outline, c.Layout.DialogMaxChars)
-			y += c.Layout.LineHeight
+			y += lh
 		}
 	} else {
 		c.line(p.X+4, y, kResumeSkills, render.Gray)
-		c.starRow(p.X+4, y+c.Layout.LineHeight, r.Stars)
+		c.starRow(p.X+4, y+lh, r.Stars)
 	}
 	c.fitted(p.X+4, p.Y+p.H-16, r.Wage, render.Gold, c.Layout.DialogMaxChars)
+}
+
+// photoBreed 从证件照图集名反推品种 id（缺素材占位时用）。
+func photoBreed(sprite string) string {
+	const prefix, suffix = "dog_", "_id"
+	if len(sprite) > len(prefix)+len(suffix) && sprite[:len(prefix)] == prefix &&
+		sprite[len(sprite)-len(suffix):] == suffix {
+		return sprite[len(prefix) : len(sprite)-len(suffix)]
+	}
+	return ""
 }
 
 func drawFlowTitle(c *Context, v *View) {
@@ -272,17 +285,29 @@ func drawFlowPopup(c *Context, v *View) {
 	r := c.Layout.Popup
 	// #7 弹窗落下：只偏移面板与文字，命中区保持最终位置（A187）
 	r.Y += v.PopupOffset
-	c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
-	c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Milk)
-	c.F.HLine(r.X+1, r.Y+16, r.W-2, render.Milk)
+	c.popupSurface(r, p.Paper)
 	c.fitted(r.X+6, r.Y+3, p.Title, render.Milk, c.Layout.DialogMaxChars)
 	y := r.Y + 20
-	if p.Table != nil {
+	if p.Calendar != nil {
+		if p.Calendar.Week != "" {
+			ww := c.Font.Measure(p.Calendar.Week, 1)
+			c.fittedWidth(r.X+r.W-6-ww, r.Y+3, p.Calendar.Week, render.Latte, r.W-12)
+		}
+		c.drawPopupCalendar(r, p.Calendar)
+		y = r.Y + 50
+	}
+	maxRows := 9
+	if p.Calendar != nil {
+		maxRows = 6
+	}
+	if p.Perfect != nil {
+		c.drawPopupPerfect(r, p.Perfect)
+	} else if p.Table != nil {
 		// v2.5（A240）：列对齐表格（选狗弹窗：饮品列头 + 星级 / 剩余杯数）。
 		c.drawPopupTable(r, p.Table)
 	} else {
 		for i, row := range p.Rows {
-			if i >= 9 {
+			if i >= maxRows {
 				break
 			}
 			scale := row.Scale
@@ -293,15 +318,140 @@ func drawFlowPopup(c *Context, v *View) {
 				c.F.Text(c.Font, r.X+6, y, row.Text, row.Color, scale)
 			} else {
 				// v2.4 / S8-b：弹窗行长文本按像素宽截断，不再溢出弹窗（①）。
-				c.fittedWidth(r.X+6, y, row.Text, row.Color, r.W-12)
+				width := r.W - 12
+				if p.Photo != nil && y < r.Y+20+p.Photo.H {
+					width = r.W - 12 - p.Photo.W - 4
+				}
+				end := c.fittedWidth(r.X+6, y, row.Text, row.Color, width)
+				if row.Tag != "" && end+12 <= r.X+r.W-6 {
+					c.newsIcon(end+4, y+2, row.Tag)
+				}
 			}
 			y += c.Layout.LineHeight * scale
 		}
 	}
+	if p.Paper == PaperNews {
+		c.popupParrot(r, y, v.AmbientFrame)
+	}
 	if p.Hint != "" {
 		c.fitted(r.X+6, r.Y+r.H-36, p.Hint, render.Gray, c.Layout.DialogMaxChars)
 	}
+	// A250：名片卡只占文字行与按钮之间的空白带，不挤压任何行。
+	if p.Card != nil {
+		if card, face, text, ok := PopupCardRects(c.Layout, r, len(p.Rows)); ok {
+			c.drawPopupCard(card, face, text, p.Card)
+		}
+	}
+	if p.Photo != nil {
+		c.photo(r.X+r.W-6-p.Photo.W, r.Y+20, p.Photo.W, p.Photo.H, p.Photo.Sprite, p.Photo.Breed)
+	}
 	drawHits(c, v.PopupHits)
+}
+
+// drawPopupCalendar 画一周 7 天格子：选中日金色、今天薄荷描边、有事的日子右上角红点。
+func (c *Context) drawPopupCalendar(r Rect, cal *PopupCalendar) {
+	const gap, h = 3, 26
+	cellW := (r.W - 12 - gap*6) / 7
+	y := r.Y + 20
+	for i := 0; i < 7; i++ {
+		x := r.X + 6 + i*(cellW+gap)
+		fill, fg := render.Cream, render.DarkBrown
+		if i == cal.Selected {
+			fill, fg = render.Gold, render.Outline
+		}
+		c.F.FillRect(x, y, cellW, h, fill)
+		c.F.StrokeRect(x, y, cellW, h, render.Outline)
+		if i == cal.Today {
+			c.F.StrokeRect(x+1, y+1, cellW-2, h-2, render.Mint)
+		}
+		if cal.Dates[i] == "" {
+			continue
+		}
+		ww := c.Font.Measure(cal.Weekdays[i], 1)
+		c.F.Text(c.Font, x+(cellW-ww)/2, y+2, cal.Weekdays[i], fg, 1)
+		dw := c.Font.Measure(cal.Dates[i], 1)
+		c.F.Text(c.Font, x+(cellW-dw)/2, y+14, cal.Dates[i], fg, 1)
+		if cal.Marks[i] {
+			c.F.FillRect(x+cellW-7, y+2, 4, 4, render.Tomato)
+			c.F.StrokeRect(x+cellW-7, y+2, 4, 4, render.Outline)
+		}
+	}
+}
+
+// drawPopupPerfect 画完美饮品的小动画：左侧咖啡师立绘 + 饮品图标与星光，右侧分数与小费。
+func (c *Context) drawPopupPerfect(r Rect, p *PopupPerfect) {
+	lh := c.Layout.LineHeight
+	phase := p.Phase % 4
+	dogX, dogY := r.X+8, r.Y+18
+	frame := 2 + phase%2
+	if !c.F.DrawSprite(c.Atlas, p.Sprite, frame, dogX, dogY) {
+		c.F.PlaceholderDog(dogX, dogY, 96, 120, c.bodyColor(p.Breed))
+	}
+	if p.DrinkSprite != "" {
+		c.F.DrawSprite(c.Atlas, p.DrinkSprite, 0, dogX+82, dogY+8+(phase%2)*2)
+	}
+	// 四角星光按帧闪烁（2×2 色块 + 十字高光），全部在 16 色内。
+	type spark struct{ x, y int }
+	sparks := [4]spark{{-5, 8}, {88, 22}, {-3, 78}, {90, 88}}
+	for k, s := range sparks {
+		if (phase+k)%2 != 0 {
+			continue
+		}
+		col := render.Gold
+		if k%2 == 1 {
+			col = render.Milk
+		}
+		sx, sy := dogX+s.x, dogY+s.y
+		c.F.FillRect(sx, sy, 2, 6, col)
+		c.F.FillRect(sx-2, sy+2, 6, 2, col)
+	}
+	x := r.X + 108
+	w := r.W - 114
+	y := r.Y + 34
+	lines := [5]struct {
+		s   string
+		col render.Color
+	}{
+		{p.Name, render.Milk},
+		{p.Caption, render.Gold},
+		{p.Score, render.Cream},
+		{p.Tip, render.Gold},
+		{p.Price, render.Cream},
+	}
+	for _, ln := range lines {
+		if ln.s == "" {
+			continue
+		}
+		c.fittedWidth(x, y, ln.s, ln.col, w)
+		y += lh
+	}
+}
+
+// drawPopupCard 画一张 ui_panel 风格的奶油色名片：左侧头像、右侧名字与身份；
+// 头像是立绘第 0 帧顶部的 1:1 裁切，缺素材回退 PlaceholderNPC，全程不分配。
+func (c *Context) drawPopupCard(card, face, text Rect, pc *PopupCard) {
+	c.panel(card, render.PanelDark)
+	c.F.FillRect(card.X+popupCardEdge, card.Y+popupCardEdge,
+		card.W-2*popupCardEdge, card.H-2*popupCardEdge, render.Cream)
+	if !c.F.DrawSpritePart(c.Atlas, pc.Sprite, 0, 0, 0, face.W, face.H, face.X, face.Y) {
+		c.F.PlaceholderNPC(face.X, face.Y, face.W, face.H, render.Latte)
+	}
+	scale := 2
+	if c.Font.Measure(pc.Name, scale) > text.W {
+		scale = 1
+	}
+	nameH := scale * c.Font.CellH
+	gap := c.Font.CellH / 2
+	y := text.Y + (text.H-nameH-gap-c.Font.CellH)/2
+	if y < text.Y {
+		y = text.Y
+	}
+	if scale > 1 {
+		c.F.Text(c.Font, text.X, y, pc.Name, render.Outline, scale)
+	} else {
+		c.fittedWidth(text.X, y, pc.Name, render.Outline, text.W)
+	}
+	c.fittedWidth(text.X, y+nameH+gap, pc.Role, render.Coffee, text.W)
 }
 
 // drawPopupTable 绘制弹窗表格：首行是列头（灰），其后最多 7 行数据（置灰行用 Gray）。

@@ -23,14 +23,12 @@ func TestHitRectPadAndMinSize(t *testing.T) {
 	}
 }
 
-// v2.4 / S8-b ①：4 个订单按钮（35px）的文案必须完整放得下，不靠截断。
+// 订单按钮文案必须完整放得下：未完成时「指定员工 / 下一单 / 打烊」，完成后「查看账本 / 打烊」。
 func TestOrderButtonLabelsFit(t *testing.T) {
 	c := testContext(t, false)
-	rects := SpeedRects(c.Layout)
-	keys := [4]string{"ui.order.pick", "ui.order.auto", "ui.order.next", "ui.order.finish"}
-	if len(rects) != len(keys) {
-		t.Fatalf("订单按钮数 = %d", len(rects))
-	}
+	left, right := OrderTopRects(c.Layout)
+	rects := []Rect{left, right, OrderBottomRect(c.Layout), OrderLedgerRect(c.Layout)}
+	keys := [4]string{"ui.order.pick", "ui.order.next", "ui.order.finish", "ui.order.sales"}
 	for i, r := range rects {
 		label := c.Lines[keys[i]]
 		w := c.Font.Measure(label, 1)
@@ -44,6 +42,7 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 	l := testContext(t, false).Layout
 	start, cont := TitleStartRects(l, l.Popup)
 	cards, book := ActionSmallRects(l)
+	calDays := CalendarDayRects(l)
 	left, right := PopupFooterRects(l)
 	groups := map[string][]Rect{
 		"titleKeys":     TitleKeyRects(l, l.Popup),
@@ -52,6 +51,9 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 		"actionSmall":   {cards, book},
 		"actionMain":    {ActionMainRect(l)},
 		"orderButtons":  SpeedRects(l),
+		"orderBottom":   {OrderBottomRect(l), OrderLedgerRect(l)},
+		"calendarDay":   calDays[:],
+		"calendarBtn":   {CalendarButtonRect(l)},
 		"staffIcons":    StaffIconRects(l, l.StaffRowsMax),
 		"staffNames":    StaffNameRects(l, l.StaffRowsMax),
 		"newsRows":      NewsRowRects(l, 3),
@@ -80,7 +82,8 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 	// 同排按钮：中心点不得落进其它按钮的扩大命中区。
 	rowGroups := []string{
 		"titleKeys", "titleStart", "dialogOptions",
-		"actionSmall", "orderButtons", "popupFooter", "popupButtons",
+		"actionSmall", "orderButtons", "orderBottom", "calendarDay",
+		"popupFooter", "popupButtons",
 	}
 	for _, name := range rowGroups {
 		group := groups[name]

@@ -649,3 +649,28 @@ func TestConfigLinesAndNames(t *testing.T) {
 		seen[n] = true
 	}
 }
+
+// 新增配置：点单权重正式支路默认关闭、正式流程开启；完美动画阈值在 0..100。
+func TestConfigLiveOrderWeightsAndPerfectAnim(t *testing.T) {
+	c := loadTestConfig(t)
+	b := &c.Balance
+	if b.OrderWeightsLive {
+		t.Error("orderWeightsLive 默认应为 false（默认路径逐位不变）")
+	}
+	if !b.LiveOrderWeightsEnabled || len(b.LiveOrderWeights) == 0 {
+		t.Fatal("正式流程应开启并配置 liveOrderWeights")
+	}
+	for i := range c.Drinks {
+		d := c.Drinks[i]
+		w, ok := b.LiveOrderWeights[d.ID]
+		if !ok || w <= 0 {
+			t.Errorf("liveOrderWeights 缺少或非正：%s = %v", d.ID, w)
+		}
+	}
+	if b.LiveOrderWeights[DrinkLatte] >= b.LiveOrderWeights[DrinkAmericano] {
+		t.Errorf("live 权重里拿铁 %v 不应高于美式 %v", b.LiveOrderWeights[DrinkLatte], b.LiveOrderWeights[DrinkAmericano])
+	}
+	if b.CoffeePerfectAnimMin <= 0 || b.CoffeePerfectAnimMin > 100 {
+		t.Errorf("coffeePerfectAnimMin = %v，应在 (0,100]", b.CoffeePerfectAnimMin)
+	}
+}

@@ -2,7 +2,7 @@
 save/
 *.log
 .DS_Store
-
+*.tar.gz
 # 微信开发者工具自动生成的个人设置（不计入 B-4）
 minigame/project.private.config.json
 # 构建产物：go run ./tools/build wasm 生成

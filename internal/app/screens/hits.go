@@ -58,6 +58,41 @@ func SpeedRects(l Layout) []Rect {
 	return out
 }
 
+// OrderTopRects 是营业中第一排两个操作（指定员工 / 下一单，或完成后的查看账本）。
+func OrderTopRects(l Layout) (left, right Rect) {
+	rs := SpeedRects(l)
+	return rs[0], rs[1]
+}
+
+// OrderLedgerRect 是处理完全部客人后「查看账本」用的整行按钮（占用原第一排）。
+func OrderLedgerRect(l Layout) Rect {
+	rs := SpeedRects(l)
+	return Rect{l.Actions.X + 4, rs[0].Y, l.Actions.W - 8, l.MinHit}
+}
+
+// OrderBottomRect 是营业中的「打烊」整行按钮（占用第二排，位置不再变化）。
+func OrderBottomRect(l Layout) Rect {
+	rs := SpeedRects(l)
+	return Rect{l.Actions.X + 4, rs[2].Y, l.Actions.W - 8, l.MinHit}
+}
+
+// CalendarButtonRect 是「今日事项」标题栏右侧的日历入口。
+func CalendarButtonRect(l Layout) Rect {
+	return Rect{l.TodayList.X + l.TodayList.W - 4 - 34, l.TodayList.Y + 1, 34, l.MinHit}
+}
+
+// CalendarDayRects 是日历弹窗里一周 7 天的点击矩形（弹窗最终位置，不含落下偏移）。
+func CalendarDayRects(l Layout) [7]Rect {
+	var out [7]Rect
+	r := l.Popup
+	const gap, yOff, h = 3, 20, 26
+	cellW := (r.W - 12 - gap*6) / 7
+	for i := 0; i < 7; i++ {
+		out[i] = Rect{r.X + 6 + i*(cellW+gap), r.Y + yOff, cellW, h}
+	}
+	return out
+}
+
 func StaffIconRects(l Layout, n int) []Rect {
 	rowY := l.StaffList.Y + l.LineHeight + 4
 	out := make([]Rect, 0, n)
@@ -124,6 +159,32 @@ func PopupTableRowRects(l Layout, n int) []Rect {
 		out = append(out, Rect{r.X + 6, r.Y + 20 + (i+1)*l.LineHeight, r.W - 12, l.LineHeight})
 	}
 	return out
+}
+
+// 名片卡（A250）：popupCardEdge 与 ui_panel 九宫格的边宽（24/3）一致；
+// 头像是立绘第 0 帧顶部、宽 popupCardFaceW 的 1:1 裁切（不缩放）。
+const (
+	popupCardEdge  = 8
+	popupCardFaceW = 96
+)
+
+// PopupCardRects 返回名片卡、头像裁切与文字区在弹窗 r（已含落下偏移）里的位置。
+// 名片只占用最后一行文字与按钮行之间的空白带，不挪动任何行或按钮；
+// 空白带太矮时 ok=false（调用方不画）。
+func PopupCardRects(l Layout, r Rect, rows int) (card, face, text Rect, ok bool) {
+	if rows > 9 {
+		rows = 9
+	}
+	top := r.Y + 20 + rows*l.LineHeight + 4
+	h := r.Y + r.H - 24 - top
+	if h < 2*popupCardEdge+24 || r.W < popupCardFaceW+4*popupCardEdge+24 {
+		return
+	}
+	card = Rect{r.X + 6, top, r.W - 12, h}
+	face = Rect{card.X + popupCardEdge, card.Y + popupCardEdge, popupCardFaceW, h - 2*popupCardEdge}
+	textX := face.X + face.W + popupCardEdge
+	text = Rect{textX, face.Y, card.X + card.W - popupCardEdge - textX, face.H}
+	return card, face, text, true
 }
 
 func GearRect(l Layout) Rect {

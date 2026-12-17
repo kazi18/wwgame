@@ -52,9 +52,9 @@ func buildOrderView(f *flowState, v *screens.View) {
 	v.OrderTitle = f.fmtKey("ui.order.title", map[string]string{
 		"n": f.n(f.orderIndex + 1), "m": f.n(len(tl)),
 	})
-	// #4 逐单客人：从门口逐帧到柜台，流失单走到一半转身（A187）
-	l := st.dbg.Layout
-	v.CustomerShow, v.CustomerX, v.CustomerFrame = true, l.VisitorDoorX, 0
+	// #4：每张订单的顾客外观独立于玩法；同一订单重画时保持不变（A248）。
+	v.CustomerShow, v.CustomerX = true, st.dbg.Layout.VisitorDoorX
+	v.CustomerSprite, v.CustomerFallback = screens.CustomerSprites(f.game.Seed, f.game.Day, f.orderIndex)
 	if sale.Lost != "" {
 		v.OrderLost = true
 		v.CustomerLost = true
@@ -67,6 +67,7 @@ func buildOrderView(f *flowState, v *screens.View) {
 	}
 	v.OrderGuest = f.fmtKey("ui.order.guest", map[string]string{"n": f.guestName(sale.Guest)})
 	v.OrderDrink = f.fmtKey("ui.order.drink", map[string]string{"n": f.drinkName(sale.Drink)})
+	v.OrderDrinkSprite = "drink_" + string(sale.Drink)
 	v.OrderPrice = f.fmtKey("ui.order.price", map[string]string{"n": money(sale.Price)})
 	if sale.Assigned {
 		v.OrderAssigned = true

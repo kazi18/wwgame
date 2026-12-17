@@ -1,7 +1,7 @@
 package render
 
 // 4 位索引图集（spec 5.6、ASSUMPTIONS A180）：tools/packassets 生成，internal/res 内嵌。
-// 本文件只解码字节、不做 IO；索引 0 = 透明，1..16 = Palette[0..15]。
+// 本文件只解码字节、不做 IO；索引 0 = 透明，1..15 = Palette[0..14]。
 // 缺条目 / 缺帧时一律返回 false，由调用方回退 placeholder.go。
 
 import (
@@ -93,8 +93,8 @@ func indexAt(s *Sprite, frame, x, y int) byte {
 		return 0
 	}
 	perFrame := (s.W*s.H + 1) / 2
-	n := frame*perFrame + y*s.W + x
-	b := s.Data[n/2]
+	n := y*s.W + x
+	b := s.Data[frame*perFrame+n/2]
 	if n%2 == 0 {
 		return b & 0x0f
 	}
@@ -121,6 +121,34 @@ func (f *Frame) DrawSprite(a *Atlas, name string, frame, x, y int) bool {
 		return false
 	}
 	f.blitIndexed(s, fr, 0, 0, s.W, s.H, x, y)
+	return true
+}
+
+// DrawSpritePart draws one crop (sx, sy, sw, sh) of a frame at 1:1 without scaling
+// (A250: the shop owner's face card). It returns false when the sprite, the frame
+// or the crop is missing so the caller falls back to a placeholder.
+func (f *Frame) DrawSpritePart(a *Atlas, name string, frame, sx, sy, sw, sh, x, y int) bool {
+	s, fr, ok := a.sprite(name, frame)
+	if !ok || sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx+sw > s.W || sy+sh > s.H {
+		return false
+	}
+	f.blitIndexed(s, fr, sx, sy, sw, sh, x, y)
+	return true
+}
+
+// DrawSpriteFlipped draws a horizontally mirrored frame at the same anchor.
+func (f *Frame) DrawSpriteFlipped(a *Atlas, name string, frame, x, y int) bool {
+	s, fr, ok := a.sprite(name, frame)
+	if !ok {
+		return false
+	}
+	for yy := 0; yy < s.H; yy++ {
+		for xx := 0; xx < s.W; xx++ {
+			if idx := indexAt(s, fr, s.W-1-xx, yy); idx != 0 {
+				f.Set(x+xx, y+yy, Palette[idx-1])
+			}
+		}
+	}
 	return true
 }
 

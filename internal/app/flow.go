@@ -32,7 +32,12 @@ const (
 	popT0        = "t0"        // S8-b：开局招聘 T-0
 	popReview    = "review"    // S10-B：指派后的客人反馈
 	popShop      = "shop"      // S10-B：老王特殊商店
-	popRest      = "rest"      // v2.5：打烊后安排明天休息
+	popSales     = "sales"     // 今日销售记录（查看账本）
+	popCalendar  = "calendar"  // 营业日历
+
+	// shopOwnerSprite 是老王名片卡与立绘的图集名（A250）。
+	shopOwnerSprite = "npc_laowang"
+	popRest         = "rest" // v2.5：打烊后安排明天休息
 
 	vpWalkIn = iota
 	vpTyping
@@ -61,6 +66,8 @@ type flowState struct {
 	pickReasons []string // S10-B：与 pickIDs 一一对应的 CanDo 置灰原因
 	t0Index     int      // S10-B：T-0 逐位面试的当前候选下标（UI 状态）
 	reviewOrder int      // S10-B：反馈弹窗显示的是哪一单
+	calWeek     int32    // 日历弹窗当前浏览的周
+	calSelDay   int      // 日历弹窗选中的星期下标 0..6
 
 	visitorIndex int
 	visitorPhase int

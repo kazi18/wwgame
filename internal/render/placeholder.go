@@ -52,12 +52,22 @@ func (f *Frame) PlaceholderBackground(x, y, w, h int) {
 
 // PlaceholderCounter 画柜台前景与猫爪（收银机用色块代替）。
 func (f *Frame) PlaceholderCounter(x, y, w, h int) {
+	f.PlaceholderCounterFront(x, y, w, h)
+	f.PlaceholderPaws(x, y, w, h)
+}
+
+// PlaceholderCounterFront 独立画柜台与收银机，以便与正式猫爪素材组合。
+func (f *Frame) PlaceholderCounterFront(x, y, w, h int) {
 	f.FillRect(x, y, w, h, Coffee)
 	f.HLine(x, y, w, Outline)
 	f.HLine(x, y+4, w, Latte)
 	f.FillRect(x+w-40, y-10, 28, 16, DarkBrown)
 	f.StrokeRect(x+w-40, y-10, 28, 16, Outline)
 	f.FillRect(x+w-34, y-6, 16, 6, Milk)
+}
+
+// PlaceholderPaws 只画猫爪；与完整的占位前景使用相同的坐标。
+func (f *Frame) PlaceholderPaws(x, y, w, h int) {
 	pawW := w / 12
 	for i := 0; i < 2; i++ {
 		px := x + w/3 + i*w/3
@@ -72,6 +82,22 @@ func (f *Frame) PlaceholderCounter(x, y, w, h int) {
 func (f *Frame) PlaceholderIcon(x, y, size int, c Color) {
 	f.FillRect(x+1, y+1, size-2, size-2, c)
 	f.StrokeRect(x, y, size, size, Outline)
+}
+
+// PlaceholderPhoto 画证件照占位图：蓝底 + 品种色头部与围裙，缺素材时回退。
+func (f *Frame) PlaceholderPhoto(x, y, w, h int, body Color) {
+	f.FillRect(x, y, w, h, NewsBlue)
+	f.StrokeRect(x, y, w, h, Outline)
+	headW, headH := w/2, h*2/5
+	hx, hy := x+(w-headW)/2, y+h/6
+	f.FillRect(hx-2, hy-headH/5, headW/4, headH/4, body)
+	f.FillRect(hx+headW-headW/4+2, hy-headH/5, headW/4, headH/4, body)
+	f.FillRect(hx, hy, headW, headH, body)
+	f.StrokeRect(hx, hy, headW, headH, Outline)
+	f.FillRect(hx+headW/4, hy+headH/2-1, 2, 2, Outline)
+	f.FillRect(hx+headW*3/4-2, hy+headH/2-1, 2, 2, Outline)
+	f.FillRect(x+w/4, y+h*3/4, w/2, h/4, Cream)
+	f.StrokeRect(x+w/4, y+h*3/4, w/2, h/4, Outline)
 }
 
 // PlaceholderCustomer 画营业时的小客人（16×24）。

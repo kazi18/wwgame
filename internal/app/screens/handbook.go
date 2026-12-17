@@ -4,7 +4,7 @@ import "wwgame/internal/render"
 
 // 识狗手册（5.3）：阴险 / 玻璃心各 3 条，见过的显示文本，没见过的显示 ？？？。
 func drawHandbook(c *Context) {
-	r := drawPopupBase(c, "ui.handbook.title")
+	r := drawPopupBase(c, "ui.handbook.title", "")
 	x := r.X + 6
 	y := r.Y + 22
 	groups := [2]string{"ui.handbook.sly", "ui.handbook.fragile"}

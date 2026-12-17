@@ -34,6 +34,16 @@
   "t0CandidateCount": 3,
   "liveDailyCupsEnabled": true,
   "livePaydayWeekday": 5,
+  "orderWeightsLive": false,
+  "liveOrderWeightsEnabled": true,
+  "liveOrderWeights": {
+    "espresso": 22,
+    "americano": 24,
+    "latte": 16,
+    "cappuccino": 18,
+    "mocha": 10,
+    "coldbrew": 10
+  },
   "nominateRatio": 0.4,
   "lowMoodComplaint": 0.02,
   "shortHoursMul": 0.75,
@@ -163,6 +173,7 @@
   "coffeeBadMin": 30,
   "coffeeTipByGrade": [1.35, 1.15, 1.0, 0.75, 0.0],
   "coffeeScoreFloorByStar": [55, 60, 65, 70, 80],
+  "coffeePerfectAnimMin": 90,
 
   "fatigueEnabled": false,
   "liveFatigueEnabled": true,

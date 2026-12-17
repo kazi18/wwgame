@@ -33,7 +33,28 @@ func ValidateConfig(c *Config) []string {
 	v.news()
 	v.tells()
 	v.guests()
+	v.balanceExtras()
 	return v.errs
+}
+
+// balanceExtras 校验正式流程新增的数值配置：点单权重与完美动画阈值。
+func (v *validator) balanceExtras() {
+	b := &v.c.Balance
+	if b.LiveOrderWeightsEnabled && len(b.LiveOrderWeights) == 0 {
+		v.add("balance.liveOrderWeights", "missing weights")
+	}
+	for _, d := range sortedKeys(b.LiveOrderWeights) {
+		w := "balance.liveOrderWeights[" + string(d) + "]"
+		if _, ok := findDrink(v.c, d); !ok {
+			v.add(w, "unknown drink "+string(d))
+		}
+		if b.LiveOrderWeights[d] <= 0 {
+			v.add(w, "weight must be positive")
+		}
+	}
+	if b.CoffeePerfectAnimMin < 0 || b.CoffeePerfectAnimMin > coffeeScoreMax {
+		v.add("balance.coffeePerfectAnimMin", "must be within 0..100")
+	}
 }
 
 // guests 校验 v2.3 的客人类型表（spec 3.6.1、guests.json）：

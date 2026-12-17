@@ -30,6 +30,30 @@ func popupText() string {
 			}
 		}
 	}
+	if card := v.Popup.Card; card != nil {
+		b.WriteString(" ")
+		b.WriteString(card.Name)
+		b.WriteString(" ")
+		b.WriteString(card.Role)
+	}
+	if perf := v.Popup.Perfect; perf != nil {
+		for _, s := range []string{perf.Name, perf.Caption, perf.Score, perf.Tip, perf.Price} {
+			b.WriteString(" ")
+			b.WriteString(s)
+		}
+	}
+	if cal := v.Popup.Calendar; cal != nil {
+		b.WriteString(" ")
+		b.WriteString(cal.Week)
+		for _, d := range cal.Dates {
+			b.WriteString(" ")
+			b.WriteString(d)
+		}
+	}
+	if ph := v.Popup.Photo; ph != nil {
+		b.WriteString(" ")
+		b.WriteString(ph.Sprite)
+	}
 	return b.String()
 }
 

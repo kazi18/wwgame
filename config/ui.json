@@ -14,8 +14,10 @@
   },
   "visitorDoorX": 24,
   "visitorCounterX": 128,
-  "portraitW": 64,
-  "portraitH": 80,
+  "portraitW": 96,
+  "portraitH": 120,
+  "customerPortraitY": 49,
+  "openPawsY": 142,
   "staffRowH": 20,
   "staffRowsMax": 6,
   "staffIcon": 16,
@@ -44,7 +46,8 @@
     "popupSteps": 4,
     "closeSteps": 4,
     "closeMs": 400,
-    "closeAlpha": 0.5
+    "closeAlpha": 0.5,
+    "perfectMs": 1200
   },
   "openSeconds": 20,
   "playSpeeds": [1, 2, 4],

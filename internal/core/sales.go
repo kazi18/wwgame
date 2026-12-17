@@ -70,7 +70,7 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 	weights := make([]float64, len(menu))
 	for i, d := range menu {
 		if def, ok := findDrink(c, d); ok {
-			weights[i] = def.OrderWeight * effectsMul(s, effDemandMul, d, c)
+			weights[i] = drinkOrderWeight(def, d, b) * effectsMul(s, effDemandMul, d, c)
 		}
 	}
 
@@ -154,6 +154,17 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 	}
 	settleMoods(s, c)
 	recordShopMood(s, c)
+}
+
+// drinkOrderWeight 返回点单权重：正式玩家流程开启时优先取 liveOrderWeights，
+// 默认路径（验收 / 对账 / AdvanceDay）仍用 drinks.json 的 orderWeight，逐位不变。
+func drinkOrderWeight(def *DrinkDef, d Drink, b *Balance) float64 {
+	if b.OrderWeightsLive && len(b.LiveOrderWeights) > 0 {
+		if w, ok := b.LiveOrderWeights[d]; ok {
+			return w
+		}
+	}
+	return def.OrderWeight
 }
 
 // priceMul：品种特点的售价加成（长毛腊肠做摩卡、冷萃 ×1.1）。

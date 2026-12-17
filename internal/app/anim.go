@@ -14,6 +14,10 @@ func advance(dtMs int32) {
 	l := st.dbg.Layout
 	a := l.Anim
 	dt := int64(dtMs)
+	// 猫爪及晨报主播共用已有的走路周期时钟，不增动画配置或存档字段。
+	if a.WalkMs > 0 {
+		v.AmbientFrame = int(st.clockMs/int64(a.WalkMs)) % 2
+	}
 
 	// 画面 / 弹窗 / 订单切换时重置各自的计时器（UI 状态，不进存档）。
 	if v.Screen != f.lastScreen {
@@ -89,7 +93,7 @@ func advance(dtMs int32) {
 		v.VisitorFrame = f.visitorFrame
 	}
 
-	// #4 逐单客人：2 帧走路，从门口到柜台；流失单走到一半转身
+	// #4：同一位近景顾客沿已配置的时长逐帧入场；流失者在中点转身（A248）。
 	if v.Screen == scrOpen && v.CustomerShow && !v.OrderDone {
 		f.customerMs += dt
 		walk := int64(a.WalkMs)
@@ -106,15 +110,16 @@ func advance(dtMs int32) {
 		}
 		v.CustomerFrame = int(f.customerMs/stepMs) % frames
 		half := (l.VisitorDoorX + l.VisitorCounterX) / 2
-		if f.customerMs >= walk {
+		v.CustomerTurn = v.CustomerLost && f.customerMs >= walk/2
+		switch {
+		case v.CustomerLost && f.customerMs >= walk:
+			v.CustomerShow = false
+		case f.customerMs >= walk:
 			v.CustomerX = l.VisitorCounterX
-		} else if f.customerMs >= walk/2 {
+		case f.customerMs >= walk/2:
 			v.CustomerX = half
-		} else {
+		default:
 			v.CustomerX = l.VisitorDoorX
-		}
-		if v.CustomerLost {
-			v.CustomerFrame = 0
 		}
 	} else {
 		v.CustomerShow = false
@@ -173,6 +178,15 @@ func advance(dtMs int32) {
 		v.PopupOffset = -(steps - f.popupStep) * l.LineHeight / 2
 	} else {
 		v.PopupOffset = 0
+	}
+
+	// 完美饮品小动画：按配置周期循环 4 帧（0 分配）。
+	if v.Popup != nil && v.Popup.Perfect != nil {
+		period := int64(a.PerfectMs)
+		if period <= 0 {
+			period = 1200
+		}
+		v.Popup.Perfect.Phase = int(st.clockMs*4/period) % 4
 	}
 
 	// #8 打烊：closeMs 内 closeSteps 步增加夜色棋盘覆盖率

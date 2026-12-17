@@ -86,6 +86,7 @@ func Init(save []byte) error {
 	st.cfg.Balance.PaydayWeekday = st.cfg.Balance.LivePaydayWeekday
 	st.cfg.Balance.ReputationEnabled = st.cfg.Balance.LiveReputationEnabled // v2.5 / S10-B
 	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled       // v2.5 / S10-B：疲劳值
+	st.cfg.Balance.OrderWeightsLive = st.cfg.Balance.LiveOrderWeightsEnabled
 	st.scr.init(&st)
 	if ok {
 		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}

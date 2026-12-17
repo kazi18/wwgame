@@ -28,6 +28,7 @@ type Layout struct {
 	Regions                                                                   []Region
 
 	VisitorDoorX, VisitorCounterX, PortraitW, PortraitH               int
+	CustomerPortraitY, OpenPawsY                                      int
 	StaffRowH, StaffRowsMax, StaffIcon, MoodBarW, MoodBarH, DrinkCell int
 	DialogLines, DialogMaxOptions, DialogMaxChars                     int
 	FontPx, LineHeight, DigitW                                        int
@@ -48,6 +49,7 @@ type AnimConfig struct {
 	PopupMs, PopupSteps                      int
 	CloseSteps, CloseMs                      int
 	CloseAlpha                               float64
+	PerfectMs                                int
 }
 
 // Mock 是 S6 写死的假数据；字符串全部在 ParseUI 时格式化一次，Frame 不分配内存。
@@ -109,32 +111,34 @@ type Context struct {
 }
 
 type rawUI struct {
-	Regions        map[string][]int `json:"regions"`
-	VisitorDoorX   int              `json:"visitorDoorX"`
-	VisitorCounter int              `json:"visitorCounterX"`
-	PortraitW      int              `json:"portraitW"`
-	PortraitH      int              `json:"portraitH"`
-	StaffRowH      int              `json:"staffRowH"`
-	StaffRowsMax   int              `json:"staffRowsMax"`
-	StaffIcon      int              `json:"staffIcon"`
-	MoodBarW       int              `json:"moodBarW"`
-	MoodBarH       int              `json:"moodBarH"`
-	DrinkCell      int              `json:"drinkCell"`
-	DialogLines    int              `json:"dialogLines"`
-	DialogOptions  int              `json:"dialogMaxOptions"`
-	DialogChars    int              `json:"dialogMaxChars"`
-	FontPx         int              `json:"fontPx"`
-	LineHeight     int              `json:"lineHeight"`
-	DigitW         int              `json:"digitW"`
-	PopupDim       float64          `json:"popupDim"`
-	MinHit         int              `json:"minHit"`
-	HitPad         int              `json:"hitPad"`
-	GrainStrength  float64          `json:"grainStrength"`
-	VignetteRadius float64          `json:"vignetteRadius"`
-	Anim           rawAnim          `json:"anim"`
-	PlaySpeeds     []int            `json:"playSpeeds"`
-	OpenSeconds    int              `json:"openSeconds"`
-	Mock           rawMock          `json:"mock"`
+	Regions           map[string][]int `json:"regions"`
+	VisitorDoorX      int              `json:"visitorDoorX"`
+	VisitorCounter    int              `json:"visitorCounterX"`
+	PortraitW         int              `json:"portraitW"`
+	PortraitH         int              `json:"portraitH"`
+	CustomerPortraitY int              `json:"customerPortraitY"`
+	OpenPawsY         int              `json:"openPawsY"`
+	StaffRowH         int              `json:"staffRowH"`
+	StaffRowsMax      int              `json:"staffRowsMax"`
+	StaffIcon         int              `json:"staffIcon"`
+	MoodBarW          int              `json:"moodBarW"`
+	MoodBarH          int              `json:"moodBarH"`
+	DrinkCell         int              `json:"drinkCell"`
+	DialogLines       int              `json:"dialogLines"`
+	DialogOptions     int              `json:"dialogMaxOptions"`
+	DialogChars       int              `json:"dialogMaxChars"`
+	FontPx            int              `json:"fontPx"`
+	LineHeight        int              `json:"lineHeight"`
+	DigitW            int              `json:"digitW"`
+	PopupDim          float64          `json:"popupDim"`
+	MinHit            int              `json:"minHit"`
+	HitPad            int              `json:"hitPad"`
+	GrainStrength     float64          `json:"grainStrength"`
+	VignetteRadius    float64          `json:"vignetteRadius"`
+	Anim              rawAnim          `json:"anim"`
+	PlaySpeeds        []int            `json:"playSpeeds"`
+	OpenSeconds       int              `json:"openSeconds"`
+	Mock              rawMock          `json:"mock"`
 }
 
 type rawAnim struct {
@@ -151,6 +155,7 @@ type rawAnim struct {
 	CloseSteps  int     `json:"closeSteps"`
 	CloseMs     int     `json:"closeMs"`
 	CloseAlpha  float64 `json:"closeAlpha"`
+	PerfectMs   int     `json:"perfectMs"`
 }
 
 type rawMock struct {
@@ -220,6 +225,7 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 	l := Layout{
 		VisitorDoorX: raw.VisitorDoorX, VisitorCounterX: raw.VisitorCounter,
 		PortraitW: raw.PortraitW, PortraitH: raw.PortraitH,
+		CustomerPortraitY: raw.CustomerPortraitY, OpenPawsY: raw.OpenPawsY,
 		StaffRowH: raw.StaffRowH, StaffRowsMax: raw.StaffRowsMax, StaffIcon: raw.StaffIcon,
 		MoodBarW: raw.MoodBarW, MoodBarH: raw.MoodBarH, DrinkCell: raw.DrinkCell,
 		DialogLines: raw.DialogLines, DialogMaxOptions: raw.DialogOptions, DialogMaxChars: raw.DialogChars,
@@ -234,7 +240,7 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 			GoldSteps: raw.Anim.GoldSteps, GoldMs: raw.Anim.GoldMs,
 			PopupMs: raw.Anim.PopupMs, PopupSteps: raw.Anim.PopupSteps,
 			CloseSteps: raw.Anim.CloseSteps, CloseMs: raw.Anim.CloseMs,
-			CloseAlpha: raw.Anim.CloseAlpha,
+			CloseAlpha: raw.Anim.CloseAlpha, PerfectMs: raw.Anim.PerfectMs,
 		},
 		PlaySpeeds: raw.PlaySpeeds, OpenSeconds: raw.OpenSeconds,
 	}

@@ -229,11 +229,15 @@ func buildView() {
 	}
 	if has {
 		v.ShowVisitor = true
-		v.VisitorBreed = strings.TrimPrefix(cur.Sprite, core.SpriteDogPrefix)
-		if v.VisitorBreed == cur.Sprite {
-			v.VisitorBreed = "npc"
+		if breed, ok := strings.CutPrefix(cur.Sprite, core.SpriteDogPrefix); ok {
+			v.VisitorBreed, v.VisitorSprite = breed, "dog_"+breed
+		} else {
+			v.VisitorBreed, v.VisitorSprite = "npc", "dog_npc"
+			if id, ok := strings.CutPrefix(cur.Sprite, "npc_"); ok {
+				v.VisitorSprite = cur.Sprite
+				v.VisitorMark = f.line("ui.npc." + id)
+			}
 		}
-		v.VisitorSprite = "dog_" + v.VisitorBreed
 		v.VisitorX = l.VisitorCounterX
 		if f.visitorPhase == vpWalkIn || f.visitorPhase == vpWalkOut {
 			v.VisitorX = l.VisitorDoorX
@@ -244,9 +248,10 @@ func buildView() {
 			v.ShowResume = true
 			v.Resume = &screens.ViewResume{
 				Breed: f.line(breedKey(a.Breed)), Trait: f.line(shownKey(a.Shown)),
-				Wage:   f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
-				Stars:  starsOf(a),
-				Skills: f.resumeSkills(a, f.currentDrink()),
+				Wage:        f.fmtKey("ui.resume.wage", map[string]string{"n": money(f.derived.Applicants[0].ExpectedWage)}),
+				PhotoSprite: "dog_" + string(a.Breed) + "_id",
+				Stars:       starsOf(a),
+				Skills:      f.resumeSkills(a, f.currentDrink()),
 			}
 		}
 	}
@@ -372,6 +377,7 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 	cardsR, bookR := screens.ActionSmallRects(l)
 	b.hit("cards", v.CardsText, cardsR, core.Action{})
 	b.hit("book", f.line("ui.action.handbook"), bookR, core.Action{})
+	b.hit("calendar", f.line("ui.calendar.button"), screens.CalendarButtonRect(l), core.Action{})
 
 	switch f.screen {
 	case scrMorning:
@@ -385,18 +391,22 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 			core.Action{Type: core.ActNextDay})
 		v.MainReason = h
 	case scrOpen:
-		// v2.3 主玩法：指定员工 / 一键自动 / 下一单 / 打烊（删除倍速与跳过，3.6.1）
-		rects := screens.SpeedRects(l)
-		ids := [4]string{"pickorder", "auto", "nextorder", "finish"}
-		keys := [4]string{"ui.order.pick", "ui.order.auto", "ui.order.next", "ui.order.finish"}
-		for i := 0; i < 4; i++ {
-			b.hit(ids[i], f.line(keys[i]), rects[i], core.Action{})
-		}
-		if v.OrderPickDisabled {
-			for i := range b.hits {
-				if b.hits[i].ID == "pickorder" {
-					b.hits[i].Disabled = true
-					b.hits[i].Reason = v.OrderPickReason
+		// 营业主玩法：未完成时「指定员工 / 下一单」+「打烊」；
+		// 当天客人全部处理完后隐藏前两个按钮，改为整行的「查看账本」+「打烊」。
+		finishR := screens.OrderBottomRect(l)
+		b.hit("finish", f.line("ui.order.finish"), finishR, core.Action{})
+		if v.OrderDone {
+			b.hit("salesToday", f.line("ui.order.sales"), screens.OrderLedgerRect(l), core.Action{})
+		} else {
+			left, right := screens.OrderTopRects(l)
+			b.hit("pickorder", f.line("ui.order.pick"), left, core.Action{})
+			b.hit("nextorder", f.line("ui.order.next"), right, core.Action{})
+			if v.OrderPickDisabled {
+				for i := range b.hits {
+					if b.hits[i].ID == "pickorder" {
+						b.hits[i].Disabled = true
+						b.hits[i].Reason = v.OrderPickReason
+					}
 				}
 			}
 		}

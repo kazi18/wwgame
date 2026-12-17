@@ -49,6 +49,13 @@ func TestFrameAllocsMorningOpenEvening(t *testing.T) {
 				t.Fatal("finishDay 失败")
 			}
 		}},
+		{"shop", func(t *testing.T) { // A250：老王商店弹窗带名片卡
+			mustInit(t, nil)
+			StartSeed(7)
+			clickHitByID(t, "t0.skip")
+			st.flow.popup = popShop
+			buildView()
+		}},
 		{"popup-anim", func(t *testing.T) { // S8：#7 弹窗落下动画进行中
 			mustInit(t, nil)
 			StartSeed(7)

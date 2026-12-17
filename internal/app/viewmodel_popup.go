@@ -118,6 +118,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
 
 	case popLedger:
+		p.Paper = screens.PaperLedger
 		// v2.5（A243）：账本改 3 页，每页 ≤ 8 行（含 scale=2 的净利），避免与底部提示 / 按钮重叠。
 		p.Title = f.line("ui.ledger.title")
 		pages := ledgerPages(g)
@@ -181,6 +182,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		}
 
 	case popNews:
+		p.Paper = screens.PaperNews
 		p.Title = kv("ui.news.masthead", map[string]string{"n": itoa(int(g.Day))})
 		if len(g.Newspaper) == 0 {
 			add(f.line("evt.none.title"), render.Cream, 1)
@@ -197,6 +199,7 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 					col = render.Tomato
 				}
 				add(f.newsTitle(item.ID), col, 1)
+				p.Rows[len(p.Rows)-1].Tag = item.Tag
 			}
 		}
 		add(f.line("ui.news.byline"), render.Latte, 1)
@@ -239,18 +242,44 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 		p.Title = f.line("ui.review.title")
 		if f.reviewOrder >= 0 && f.reviewOrder < len(g.Today.Timeline) {
 			sale := &g.Today.Timeline[f.reviewOrder]
-			// S10-B / A227：0 完美 / 1 好喝 / 2 普通 / 3 差劲 / 4 糟糕
-			add(f.line(sale.FeedbackKey), render.Milk, 1)
-			add(kv("ui.review.score", map[string]string{"n": itoa(int(sale.CoffeeScore))}), render.Cream, 1)
-			add(kv("ui.review.tip", map[string]string{"n": money(sale.Tip)}), render.Gold, 1)
-			add(kv("ui.review.price", map[string]string{"n": money(sale.Price)}), render.Cream, 1)
-			if sale.CoffeeGrade <= 1 {
-				add(f.line("ui.review.goodHint"), render.Mint, 1)
-			} else if sale.CoffeeGrade >= 3 {
-				add(f.line("ui.review.badHint"), render.Tomato, 1)
+			if f.isPerfectSale(sale) {
+				p.Title = f.line("ui.perfect.title")
+				d := f.dogByID(sale.DogID)
+				breed := ""
+				if d != nil {
+					breed = string(d.Breed)
+				}
+				p.Perfect = &screens.PopupPerfect{
+					Sprite: "dog_" + breed, Breed: breed,
+					DrinkSprite: "drink_" + string(sale.Drink),
+					Name:        dogName(g, sale.DogID),
+					Caption:     f.line("ui.perfect.caption"),
+					Score: kv("ui.perfect.score", map[string]string{
+						"d": f.drinkName(sale.Drink), "n": itoa(int(sale.CoffeeScore)),
+					}),
+					Tip:   kv("ui.review.tip", map[string]string{"n": money(sale.Tip)}),
+					Price: kv("ui.review.price", map[string]string{"n": money(sale.Price)}),
+				}
+			} else {
+				// S10-B / A227：0 完美 / 1 好喝 / 2 普通 / 3 差劲 / 4 糟糕
+				add(f.line(sale.FeedbackKey), render.Milk, 1)
+				add(kv("ui.review.score", map[string]string{"n": itoa(int(sale.CoffeeScore))}), render.Cream, 1)
+				add(kv("ui.review.tip", map[string]string{"n": money(sale.Tip)}), render.Gold, 1)
+				add(kv("ui.review.price", map[string]string{"n": money(sale.Price)}), render.Cream, 1)
+				if sale.CoffeeGrade <= 1 {
+					add(f.line("ui.review.goodHint"), render.Mint, 1)
+				} else if sale.CoffeeGrade >= 3 {
+					add(f.line("ui.review.badHint"), render.Tomato, 1)
+				}
 			}
 		}
 		popupButtons(f, b, l, [][2]string{{"popup.ok", "ui.popup.ok"}}, nil)
+
+	case popSales:
+		buildSalesPopup(f, p, b, l, add, kv)
+
+	case popCalendar:
+		buildCalendarPopup(f, p, b, l, add, kv)
 
 	case popShop: // v2.5 / S10-B：老王特殊商店（A217）
 		p.Title = f.line("ui.shop.title")
@@ -263,6 +292,12 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			"n": money(price),
 		}), render.Cream, 1)
 		add(f.line("ui.shop.hint"), render.Gray, 1)
+		// A250：老王名片卡（吉娃娃立绘 + 名字），只占弹窗下方的空白带，不改行与按钮。
+		p.Card = &screens.PopupCard{
+			Sprite: shopOwnerSprite,
+			Name:   f.line("ui.shop.owner"),
+			Role:   f.line("ui.shop.ownerRole"),
+		}
 		popupButtons(f, b, l, [][2]string{
 			{"shop.buy:0", "ui.shop.promo"},
 			{"shop.buy:1", "ui.shop.staff"},
@@ -298,6 +333,11 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 			}
 			add(kv("ui.cards.intent", map[string]string{"n": itoa(int(c.Intent))}), render.Gold, 1)
 			add(kv("ui.cards.kept", map[string]string{"n": itoa(int(c.KeptDay))}), render.Gray, 1)
+			p.Photo = &screens.PopupPhoto{
+				Sprite: "dog_" + string(c.Dog.Breed) + "_id",
+				Breed:  string(c.Dog.Breed),
+				W:      32, H: 40,
+			}
 			// A233：名片也用可读的饮品列表代替 6 位星级数字串。
 			add(f.line("ui.cards.skills"), render.Milk, 1)
 			shown := 0

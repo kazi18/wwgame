@@ -57,15 +57,26 @@ func click(x, y int) {
 		applyAction(core.Action{Type: core.ActNextDay})
 	case "finish":
 		applyAction(core.Action{Type: core.ActFinishDay})
-	case "auto":
-		// 一键自动：纯 UI 动作，默认结果已在 openShop 算完，不改 GameState（A164）
-		f.orderIndex = len(f.game.Today.Timeline)
-		buildView()
 	case "nextorder":
 		f.orderIndex++
 		buildView()
 	case "pickorder":
 		f.popup = popPickOrder
+		buildView()
+	case "salesToday":
+		f.popup, f.page = popSales, 0
+		buildView()
+	case "calendar":
+		f.popup = popCalendar
+		dpw := st.cfg.Balance.DaysPerWeek
+		if dpw <= 0 {
+			dpw = 1
+		}
+		f.calWeek = f.game.Week
+		if f.calWeek < 1 {
+			f.calWeek = 1
+		}
+		f.calSelDay = int((f.game.Day - 1) % dpw)
 		buildView()
 	case "cards":
 		f.popup, f.page = popCards, 0
@@ -131,6 +142,12 @@ func seedClick(arg string) {
 func popupClick(id string) {
 	f := &st.flow
 	g := &f.game
+	// 日历弹窗：点击某一天切换选中日期。
+	if strings.HasPrefix(id, "cal.day:") {
+		f.calSelDay = atoi(hitArg(id))
+		buildView()
+		return
+	}
 	// v2.5：打烊后的休息弹窗里，点某只员工切换"明天休息 / 明天上班"。
 	if strings.HasPrefix(id, "rest:") {
 		i := atoi(hitArg(id))
@@ -204,6 +221,17 @@ func popupClick(id string) {
 		}
 		if f.popup == popLedger && f.page >= ledgerPages(g) {
 			f.page = 0
+		}
+		if f.popup == popSales && f.page >= salesPages(g) {
+			f.page = 0
+		}
+	case "cal.prev":
+		if f.calWeek > 1 {
+			f.calWeek--
+		}
+	case "cal.next":
+		if f.calWeek < st.cfg.Balance.TotalWeeks {
+			f.calWeek++
 		}
 	case "popup.back":
 		f.popup = ""

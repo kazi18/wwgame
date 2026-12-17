@@ -5,7 +5,7 @@ import "wwgame/internal/render"
 // 昨日账本（5.3 第 1 页）：客流 / 流失 / 收支 / 昨日净利 24px / 每只狗 / 请假 / notes。
 // 第 2 页（周报 / 个人看板 / 排行榜）由 footer 的翻页按钮表示，S7 接流程时展开。
 func drawLedger(c *Context) {
-	r := drawPopupBase(c, "ui.ledger.title")
+	r := drawPopupBase(c, "ui.ledger.title", PaperLedger)
 	x := r.X + 6
 	y := r.Y + 20
 	lh := c.Layout.LineHeight

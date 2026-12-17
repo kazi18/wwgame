@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"testing"
 
+	"wwgame/internal/app/screens"
 	"wwgame/internal/core"
 	"wwgame/internal/render"
 )
@@ -132,6 +133,88 @@ func TestAnimPopupDrop(t *testing.T) {
 	}
 	if v.PopupOffset != 0 {
 		t.Errorf("#7 落定后偏移应为 0：%d", v.PopupOffset)
+	}
+}
+
+func TestArtViewUsesExistingFrameClockAndOrder(t *testing.T) {
+	animState(t)
+	st.flow.popup = popNews
+	st.flow.game.Visitors = []core.Visitor{{Sprite: core.SpriteFoxHunter}}
+	st.flow.visitorIndex = 0
+	buildView()
+	v := st.dbg.View
+	if v.VisitorSprite != core.SpriteFoxHunter || v.VisitorMark != st.cfg.Lines["ui.npc.fox_hunter"] {
+		t.Errorf("view visitor sprite = %q, mark = %q", v.VisitorSprite, v.VisitorMark)
+	}
+	if v.Popup.Paper != screens.PaperNews {
+		t.Errorf("news popup paper = %q", v.Popup.Paper)
+	}
+	st.flow.popup = popLedger
+	buildView()
+	if st.dbg.View.Popup.Paper != screens.PaperLedger {
+		t.Errorf("ledger popup paper = %q", st.dbg.View.Popup.Paper)
+	}
+	step := int64(st.dbg.Layout.Anim.WalkMs)
+	st.clockMs = step - 1
+	Frame(0)
+	if st.dbg.View.AmbientFrame != 0 {
+		t.Error("ambient sprite switched early")
+	}
+	Frame(1)
+	if st.dbg.View.AmbientFrame != 1 {
+		t.Error("ambient sprite did not advance with Frame")
+	}
+	st.clockMs = 2*step - 1
+	Frame(1)
+	if st.dbg.View.AmbientFrame != 0 {
+		t.Error("ambient sprite did not loop")
+	}
+
+	f := &st.flow
+	f.game.Today.Timeline = []core.Sale{
+		{Drink: "latte", Assigned: true}, {Drink: "latte", Assigned: true},
+		{Drink: "latte", Assigned: true}, {Drink: "latte", Assigned: true}, {Drink: "latte", Assigned: true},
+	}
+	before := f.game.RngState
+	for i := range f.game.Today.Timeline {
+		f.orderIndex = i
+		v := &screens.View{}
+		buildOrderView(f, v)
+		want, fallback := screens.CustomerSprites(f.game.Seed, f.game.Day, i)
+		if v.CustomerSprite != want || v.CustomerFallback != fallback || v.OrderDrinkSprite != "drink_latte" {
+			t.Errorf("order %d uses %q, fallback %q and %q", i, v.CustomerSprite, v.CustomerFallback, v.OrderDrinkSprite)
+		}
+		rebuilt := &screens.View{}
+		buildOrderView(f, rebuilt)
+		if rebuilt.CustomerSprite != v.CustomerSprite || rebuilt.CustomerFallback != v.CustomerFallback {
+			t.Errorf("order %d changed appearance on rebuild", i)
+		}
+	}
+	if f.game.RngState != before {
+		t.Error("building the order view advanced the gameplay RNG")
+	}
+}
+
+func TestLostCustomerTurnsThenDisappears(t *testing.T) {
+	animState(t)
+	f := &st.flow
+	f.game.Today.Timeline = []core.Sale{{Lost: core.LostBusy}}
+	f.orderIndex, f.screen = 0, scrOpen
+	buildView()
+	v, l := st.dbg.View, st.dbg.Layout
+	want := v.CustomerSprite
+	walk := int32(l.Anim.WalkMs)
+	advance(walk/2 - 1)
+	if !v.CustomerShow || v.CustomerTurn || v.CustomerX != l.VisitorDoorX {
+		t.Fatalf("before midpoint: show=%v turn=%v x=%d", v.CustomerShow, v.CustomerTurn, v.CustomerX)
+	}
+	advance(1)
+	if !v.CustomerShow || !v.CustomerTurn || v.CustomerX != (l.VisitorDoorX+l.VisitorCounterX)/2 || v.CustomerSprite != want {
+		t.Fatalf("at midpoint: show=%v turn=%v x=%d sprite=%q", v.CustomerShow, v.CustomerTurn, v.CustomerX, v.CustomerSprite)
+	}
+	advance(walk - walk/2)
+	if v.CustomerShow || !v.OrderLost {
+		t.Fatalf("after walk: show=%v lost order=%v", v.CustomerShow, v.OrderLost)
 	}
 }
 

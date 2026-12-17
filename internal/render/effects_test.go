@@ -67,6 +67,15 @@ func TestDrawSpriteFromAtlas(t *testing.T) {
 	}
 }
 
+func TestIndexAtStartsEachFrameOnItsOwnByte(t *testing.T) {
+	s := &Sprite{W: 3, H: 1, Frames: 2, Data: []byte{0x21, 0x03, 0x54, 0x06}}
+	for i, want := range []byte{1, 2, 3, 4, 5, 6} {
+		if got := indexAt(s, i/3, i%3, 0); got != want {
+			t.Errorf("pixel %d = %d, want %d", i, got, want)
+		}
+	}
+}
+
 func TestDrawPanelAndButtonFallback(t *testing.T) {
 	f := NewFrame()
 	if f.DrawPanel9(nil, "ui_panel", 0, 0, 40, 40) {

@@ -29,6 +29,7 @@ type ViewNews struct{ Tag, Text string }
 // ViewResume 是面试者简历小卡。
 type ViewResume struct {
 	Breed, Trait, Wage string
+	PhotoSprite        string // 证件照图集名（dog_<breed>_id）；缺素材回退占位证件照
 	Stars              []int
 	Skills             []string // v2.5（A242）：预格式化的「饮品 星级」行，代替 6 格数字格
 }
@@ -38,6 +39,7 @@ type PopupRow struct {
 	Text  string
 	Color render.Color
 	Scale int
+	Tag   string // 晨报条目标记，仅用于选择图标
 }
 
 // PopupTable 是弹窗内的列对齐表格（v2.5：选狗弹窗的饮品星级矩阵，A240）。
@@ -48,12 +50,59 @@ type PopupTable struct {
 	Disabled []bool     // 行是否置灰（不能指派）
 }
 
+const (
+	PaperNews   = "paper_news"
+	PaperLedger = "paper_ledger"
+)
+
+// PopupCard 是弹窗里的名片卡（A250：老王商店）。Sprite 缺素材时回退 NPC 占位图。
+type PopupCard struct {
+	Sprite string
+	Name   string
+	Role   string
+}
+
+// PopupCalendar 是营业日历弹窗的周视图（7 天格子 + 选中日详情）。
+type PopupCalendar struct {
+	Week     string
+	Weekdays [7]string
+	Dates    [7]string
+	Marks    [7]bool
+	Today    int
+	Selected int
+}
+
+// PopupPerfect 是超过阈值时的完美饮品展示小动画；Phase 0..3 逐帧切换。
+type PopupPerfect struct {
+	Sprite      string
+	DrinkSprite string
+	Breed       string
+	Name        string
+	Caption     string
+	Score       string
+	Tip         string
+	Price       string
+	Phase       int
+}
+
+// PopupPhoto 是名片夹弹窗里的狗狗证件照。
+type PopupPhoto struct {
+	Sprite string
+	Breed  string
+	W, H   int
+}
+
 // Popup 是当前弹窗；打开时下层不响应点击（5.4）。
 type Popup struct {
-	Title string
-	Rows  []PopupRow
-	Table *PopupTable
-	Hint  string
+	Title    string
+	Paper    string
+	Rows     []PopupRow
+	Table    *PopupTable
+	Hint     string
+	Card     *PopupCard
+	Calendar *PopupCalendar
+	Perfect  *PopupPerfect
+	Photo    *PopupPhoto
 }
 
 // View 是绘制一帧所需的全部数据。字符串全部在 buildView 时格式化好（5.8）。
@@ -67,7 +116,7 @@ type View struct {
 	// S7b 逐单订单卡（3.6.1、5.3）
 	OrderIdx, OrderTotal                                          int
 	OrderTitle, OrderGuest, OrderDrink, OrderPrice, OrderFeedback string
-	OrderPickReason                                               string
+	OrderPickReason, OrderDrinkSprite                             string
 	OrderLost, OrderDone, OrderAssigned, OrderPickDisabled        bool
 
 	Staff []ViewStaff
@@ -79,6 +128,7 @@ type View struct {
 
 	VisitorBreed  string
 	VisitorSprite string // buildView 预拼接的图集名，Frame 不做字符串拼接（B-8）
+	VisitorMark   string // 缺 NPC 素材时绘制的一字标签
 	VisitorX      int
 	ShowVisitor   bool
 	ShowResume    bool
@@ -86,19 +136,23 @@ type View struct {
 	Evening       bool
 
 	// S8 逐帧动画（5.7、A183–A187）：字符串全部在 buildView 预格式化，Frame 只改整数 / 布尔。
-	VisitorFrame  int  // #1/#2 精灵帧号（走路复用待机 2 帧；说话取后 2 帧）
-	CustomerShow  bool // #4 当前订单的客人
-	CustomerX     int
-	CustomerFrame int
-	CustomerLost  bool
-	FloatShow     bool // #5 上一单出品飘字
-	FloatText     string
-	FloatY        int
-	FloatColor    render.Color
-	GoldText      string   // #6 当前显示的金币文本
-	GoldSteps     []string // #6 预格式化的中间值
-	PopupOffset   int      // #7 弹窗落下偏移（负值 = 在上方）
-	CloseStep     int      // #8 打烊分步棋盘
+	VisitorFrame     int  // #1/#2 精灵帧号（走路复用待机 2 帧；说话取后 2 帧）
+	AmbientFrame     int  // 猫爪和晨报主播的两帧素材
+	CustomerShow     bool // #4 当前订单的客人
+	CustomerX        int
+	CustomerFrame    int
+	CustomerSprite   string
+	CustomerFallback string
+	CustomerLost     bool
+	CustomerTurn     bool
+	FloatShow        bool // #5 上一单出品飘字
+	FloatText        string
+	FloatY           int
+	FloatColor       render.Color
+	GoldText         string   // #6 当前显示的金币文本
+	GoldSteps        []string // #6 预格式化的中间值
+	PopupOffset      int      // #7 弹窗落下偏移（负值 = 在上方）
+	CloseStep        int      // #8 打烊分步棋盘
 
 	Hits      []Hit
 	Popup     *Popup

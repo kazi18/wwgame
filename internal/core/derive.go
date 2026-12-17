@@ -26,16 +26,24 @@ type DogDerived struct {
 	DailyCups     int32   `json:"dailyCups"`     // v2.4 / S8-b：每日杯数上限技能特性（关闭时为 0）
 }
 
+// PayrollEntry 是发薪日一只狗的应发周薪（已乘经营危机的 wage 系数）。
+type PayrollEntry struct {
+	DogID uint32  `json:"dogId"`
+	Wage  float64 `json:"wage"`
+}
+
 // Derived 界面需要的派生数值。Dogs 按 DogID 升序；Applicants / Cards 与 GameState 中的顺序一一对应，
 // 按在职 0 周计算（简历卡、名片夹显示的期望周薪，ASSUMPTIONS A70）。
 type Derived struct {
-	Dogs            []DogDerived `json:"dogs"`
-	Applicants      []DogDerived `json:"applicants"`
-	Cards           []DogDerived `json:"cards"`
-	ShiftCount      int32        `json:"shiftCount"`      // 当班（上班且未请假）的狗数
-	ShiftAttrSum    float64      `json:"shiftAttrSum"`    // 当班狗的 Σattr
-	TrafficMul      float64      `json:"trafficMul"`      // 当前全部客流乘数之积（含缩短营业）
-	ExpectedTraffic float64      `json:"expectedTraffic"` // 3.6 的期望日客流 expected
+	Dogs            []DogDerived   `json:"dogs"`
+	Applicants      []DogDerived   `json:"applicants"`
+	Cards           []DogDerived   `json:"cards"`
+	ShiftCount      int32          `json:"shiftCount"`      // 当班（上班且未请假的）狗数
+	ShiftAttrSum    float64        `json:"shiftAttrSum"`    // 当班狗的 Σattr
+	TrafficMul      float64        `json:"trafficMul"`      // 当前全部客流乘数之积（含缩短营业）
+	ExpectedTraffic float64        `json:"expectedTraffic"` // 3.6 的期望日客流 expected
+	Payroll         []PayrollEntry `json:"payroll"`         // 发薪日明细（按 Dogs 顺序）
+	PayrollTotal    float64        `json:"payrollTotal"`    // 发薪日合计
 }
 
 // Derive 计算界面需要的全部派生数值。
@@ -72,6 +80,15 @@ func Derive(s *GameState, c *Config) Derived {
 		out.Cards = append(out.Cards, deriveDog(s, &s.Cards[i].Dog, 0, shift, c))
 	}
 	out.ExpectedTraffic = expectedTraffic(out.ShiftAttrSum, out.TrafficMul, c)
+	wageMul := 1.0
+	if s.CrisisWeeksLeft > 0 {
+		wageMul = c.Balance.CrisisWageMul
+	}
+	for i := range s.Dogs {
+		w := s.Dogs[i].ContractWage * wageMul
+		out.Payroll = append(out.Payroll, PayrollEntry{DogID: s.Dogs[i].ID, Wage: w})
+		out.PayrollTotal += w
+	}
 	return out
 }
 

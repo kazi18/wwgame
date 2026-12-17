@@ -41,11 +41,14 @@ type Balance struct {
 	PaydayWeekday    int32   `json:"paydayWeekday"`
 	T0CandidateCount int32   `json:"t0CandidateCount"`
 	// live* 是正式玩家流程（app.Init）覆盖到的值，core 默认路径不用它们（A196）。
-	LiveDailyCupsEnabled bool    `json:"liveDailyCupsEnabled"`
-	LivePaydayWeekday    int32   `json:"livePaydayWeekday"`
-	NominateRatio        float64 `json:"nominateRatio"`
-	LowMoodComplaint     float64 `json:"lowMoodComplaint"`
-	ShortHoursMul        float64 `json:"shortHoursMul"`
+	LiveDailyCupsEnabled    bool              `json:"liveDailyCupsEnabled"`
+	LivePaydayWeekday       int32             `json:"livePaydayWeekday"`
+	OrderWeightsLive        bool              `json:"orderWeightsLive"`
+	LiveOrderWeightsEnabled bool              `json:"liveOrderWeightsEnabled"`
+	LiveOrderWeights        map[Drink]float64 `json:"liveOrderWeights"`
+	NominateRatio           float64           `json:"nominateRatio"`
+	LowMoodComplaint        float64           `json:"lowMoodComplaint"`
+	ShortHoursMul           float64           `json:"shortHoursMul"`
 
 	MoodWorkCost       int32   `json:"moodWorkCost"`
 	MoodRestGain       int32   `json:"moodRestGain"`
@@ -170,6 +173,7 @@ type Balance struct {
 	CoffeeBadMin           float64   `json:"coffeeBadMin"`
 	CoffeeTipByGrade       []float64 `json:"coffeeTipByGrade"`
 	CoffeeScoreFloorByStar []float64 `json:"coffeeScoreFloorByStar"` // 按星级保底分（A236）
+	CoffeePerfectAnimMin   float64   `json:"coffeePerfectAnimMin"`   // 完美动画触发阈值（严格大于）
 	// v2.5 / S10-B（A237）：疲劳值。core 默认路径关闭，app.Init 用 live* 覆盖。
 	FatigueEnabled     bool    `json:"fatigueEnabled"`
 	LiveFatigueEnabled bool    `json:"liveFatigueEnabled"`

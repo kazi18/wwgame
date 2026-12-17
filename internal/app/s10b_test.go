@@ -75,6 +75,26 @@ func TestShopPopupAndBuy(t *testing.T) {
 	if !strings.Contains(text, "扩编 4→5") {
 		t.Errorf("商店应显示当前扩编阶梯：%s", text)
 	}
+	// A250：弹窗带老王名片卡（名字 + 身份），且名片不进入任何按钮的命中区。
+	v := st.dbg.View
+	card := v.Popup.Card
+	if card == nil || card.Sprite != shopOwnerSprite {
+		t.Fatalf("商店应带老王名片卡：%+v", card)
+	}
+	for _, want := range []string{card.Name, card.Role, "吉娃娃"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("商店名片应显示 %s：%s", want, text)
+		}
+	}
+	if cardR, _, _, ok := screens.PopupCardRects(st.dbg.Layout, st.dbg.Layout.Popup, len(v.Popup.Rows)); !ok {
+		t.Error("商店弹窗应放得下名片卡")
+	} else {
+		for _, h := range v.PopupHits {
+			if hr := screens.HitRect(h.R, st.dbg.Layout); cardR.Y+cardR.H > hr.Y {
+				t.Errorf("名片卡底 %d 进入按钮 %s 的命中区（顶 %d）", cardR.Y+cardR.H, h.ID, hr.Y)
+			}
+		}
+	}
 	gold := st.flow.game.Gold
 	clickHitByID(t, "shop.buy:0")
 	if st.flow.game.Gold >= gold || len(st.flow.game.Effects) == 0 {
