@@ -54,6 +54,8 @@ func TestAllHitGroupsMeetMinSize(t *testing.T) {
 		"orderBottom":   {OrderBottomRect(l), OrderLedgerRect(l)},
 		"calendarDay":   calDays[:],
 		"calendarBtn":   {CalendarButtonRect(l)},
+		"menuButton":    {MenuButtonRect(l)},
+		"tv":            {TVRect(l)},
 		"staffIcons":    StaffIconRects(l, l.StaffRowsMax),
 		"staffNames":    StaffNameRects(l, l.StaffRowsMax),
 		"newsRows":      NewsRowRects(l, 3),

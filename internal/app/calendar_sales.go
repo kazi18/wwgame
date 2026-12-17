@@ -43,17 +43,20 @@ func buildSalesPopup(f *flowState, p *screens.Popup, b *viewBuilder, l screens.L
 			sale := &tl[i]
 			idx := itoa(i + 1)
 			if sale.Lost != "" {
-				if sale.Drink == "" {
+				switch {
+				case sale.Lost == core.LostLeft:
+					add(kv("ui.sales.leave", map[string]string{"i": idx}), render.Tomato, 1)
+				case sale.Drink == "":
 					add(kv("ui.sales.lostNoDrink", map[string]string{"i": idx}), render.Gray, 1)
-				} else {
+				default:
 					add(kv("ui.sales.lost", map[string]string{
-						"i": idx, "d": f.drinkName(sale.Drink),
+						"i": idx, "d": f.saleDrinkName(sale),
 					}), render.Gray, 1)
 				}
 				continue
 			}
 			name := dogName(&f.game, sale.DogID)
-			drink := f.drinkName(sale.Drink)
+			drink := f.saleDrinkName(sale)
 			if sale.Assigned {
 				col := render.Cream
 				if sale.CoffeeGrade <= 1 {

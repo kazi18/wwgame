@@ -34,6 +34,9 @@ const (
 	popShop      = "shop"      // S10-B：老王特殊商店
 	popSales     = "sales"     // 今日销售记录（查看账本）
 	popCalendar  = "calendar"  // 营业日历
+	popMenu      = "menu"      // v2.7：调整菜单
+	popOffer     = "offer"     // v2.7：合同薪资议价
+	popTV        = "tv"        // v2.7：大电视新闻
 
 	// shopOwnerSprite 是老王名片卡与立绘的图集名（A250）。
 	shopOwnerSprite = "npc_laowang"
@@ -68,6 +71,9 @@ type flowState struct {
 	reviewOrder int      // S10-B：反馈弹窗显示的是哪一单
 	calWeek     int32    // 日历弹窗当前浏览的周
 	calSelDay   int      // 日历弹窗选中的星期下标 0..6
+	offerDogID  uint32   // v2.7：正在议价的面试者
+	offerWage   float64  // v2.7：当前开价
+	offerExpect float64  // v2.7：该面试者的期望周薪
 
 	visitorIndex int
 	visitorPhase int
@@ -228,6 +234,9 @@ func startGame(seed uint32) {
 	// v2.4 / S8-b：第 1 天开张前的 T-0 招聘，随机 3 只候选供玩家选聘。
 	if applyAction(core.Action{Type: core.ActT0Start}) {
 		st.flow.popup = popT0
+	}
+	if len(st.flow.game.Menu) == 0 {
+		applyAction(core.Action{Type: core.ActMenuInit})
 	}
 	buildView()
 }

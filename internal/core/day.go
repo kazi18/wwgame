@@ -36,6 +36,9 @@ func morning(s *GameState, r *Rng, c *Config) {
 	events = append(events, scriptedNewsVisitors(s, r, c)...)
 	buildMorningVisitors(s, r, events, c)
 	scriptedAfterVisitors(s, r, c)
+	// v2.7：正式流程早晨校验菜单并刷新大电视新闻（不消耗 rng）。
+	menuValidate(s, c)
+	buildTVNews(s, c)
 }
 
 // startWeek：每周第 1 天早晨清零周统计（boardRevenue 每周初 = revenue = 0，3.9）。
@@ -94,6 +97,8 @@ func tickMods(mods []Mod) []Mod {
 
 // openShop：按 3.6 一次算完全天营业并入账，进入 open。
 func openShop(s *GameState, r *Rng, c *Config) {
+	menuValidate(s, c)
+	buildTVNews(s, c)
 	runBusiness(s, r, c)
 	s.Phase = PhaseOpen
 }

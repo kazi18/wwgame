@@ -1,19 +1,24 @@
 {
   "startGold": 1000,
   "startDogCount": 1,
-  "startDrinks": ["espresso", "americano", "latte"],
+  "startDrinks": [
+    "espresso",
+    "americano",
+    "latte"
+  ],
   "startStar": 1,
   "startMood": 70,
   "startLoyalty": 60,
   "statMin": 0,
   "statMax": 100,
-
   "daysPerWeek": 7,
   "totalWeeks": 8,
   "dayMinutes": 480,
-
   "maxStar": 3,
-  "starCups": [60, 120],
+  "starCups": [
+    60,
+    120
+  ],
   "skillStep": 0.1,
   "wageRefP": 50,
   "wageStarStep": 0.15,
@@ -23,13 +28,16 @@
   "lowMood": 30,
   "lowMoodSpeedMul": 0.7,
   "slySoloAttrMul": 0.8,
-
   "baseTraffic": 7.2,
   "refAttr": 280,
   "trafficElasticity": 0.8,
   "capRatio": 0.4,
   "dailyCupsEnabled": false,
-  "dailyCupsByStar": [3, 6, 10],
+  "dailyCupsByStar": [
+    3,
+    6,
+    10
+  ],
   "paydayWeekday": 7,
   "t0CandidateCount": 3,
   "liveDailyCupsEnabled": true,
@@ -47,7 +55,6 @@
   "nominateRatio": 0.4,
   "lowMoodComplaint": 0.02,
   "shortHoursMul": 0.75,
-
   "moodWorkCost": -5,
   "moodRestGain": 15,
   "eqAura": 2,
@@ -58,13 +65,16 @@
   "underpayRatio": 0.8,
   "rageUnderpay": 10,
   "loyaltyRefuseRaise": -15,
-
   "staffCap": 5,
   "cardCap": 5,
   "applicantChance": 0.5,
   "skillCountMin": 2,
   "skillCountMax": 4,
-  "starChances": [0.70, 0.25, 0.05],
+  "starChances": [
+    0.7,
+    0.25,
+    0.05
+  ],
   "intentKeep": 100,
   "intentWeekly": -15,
   "intentHotM": 1.3,
@@ -84,7 +94,6 @@
   "strikeDays": 3,
   "rageAfterStrike": 50,
   "unionFlyerEvery": 50,
-
   "slySteal": 0.1,
   "slyIncite": 0.3,
   "evidenceComplaints": 2,
@@ -95,7 +104,6 @@
   "tellTrue": 0.6,
   "tellFalse": 0.15,
   "tellFalseSlyShare": 0.5,
-
   "tensionStart": 50,
   "tensionDaily": 3,
   "tensionBadHit": -25,
@@ -105,7 +113,6 @@
   "oppChance": 0.4,
   "warnChance": 0.3,
   "warningsPerWeek": 2,
-
   "breedMMin": 0.4,
   "breedMMax": 2.0,
   "newsDecay": 0.3,
@@ -114,15 +121,21 @@
   "fadeChance": 0.5,
   "fadeNews": "NEWS_COOLDOWN",
   "calendar": [
-    { "week": 4, "day": 1, "news": "NEWS_VALENTINE" },
-    { "week": 8, "day": 1, "news": "NEWS_SPRING" }
+    {
+      "week": 4,
+      "day": 1,
+      "news": "NEWS_VALENTINE"
+    },
+    {
+      "week": 8,
+      "day": 1,
+      "news": "NEWS_SPRING"
+    }
   ],
-
   "crisisWeeks": 2,
   "crisisDays": 14,
   "crisisWageMul": 0.85,
   "crisisLoyalty": -10,
-
   "jailbreakWeekMin": 3,
   "jailbreakWeekMax": 6,
   "jailbreakChance": 0.08,
@@ -142,11 +155,9 @@
   "doorShibaDays": 7,
   "doorShibaLoyalty": 100,
   "doorShibaStar": 2,
-
   "namesMinPool": 40,
   "nameMaxLen": 3,
   "nameSuffixStart": 2,
-
   "reputationEnabled": false,
   "liveReputationEnabled": true,
   "reputationInit": 50,
@@ -161,20 +172,43 @@
   "shopPromoMul": 1.8,
   "shopPromoDays": 1,
   "shopStaffCapStart": 4,
-  "shopStaffPrices": [500, 1000, 2000, 5000],
-
-  "coffeeScoreByStar": [62, 78, 92],
-  "coffeeRuinChanceByStar": [0.5, 0.25, 0.08],
+  "shopStaffPrices": [
+    500,
+    1000,
+    2000,
+    5000
+  ],
+  "coffeeScoreByStar": [
+    62,
+    78,
+    92
+  ],
+  "coffeeRuinChanceByStar": [
+    0.5,
+    0.25,
+    0.08
+  ],
   "coffeeRuinPenalty": 45,
   "coffeeJitter": 12,
   "coffeePerfectMin": 90,
   "coffeeGoodMin": 75,
   "coffeeNormalMin": 50,
   "coffeeBadMin": 30,
-  "coffeeTipByGrade": [1.35, 1.15, 1.0, 0.75, 0.0],
-  "coffeeScoreFloorByStar": [55, 60, 65, 70, 80],
+  "coffeeTipByGrade": [
+    1.35,
+    1.15,
+    1.0,
+    0.75,
+    0.0
+  ],
+  "coffeeScoreFloorByStar": [
+    55,
+    60,
+    65,
+    70,
+    80
+  ],
   "coffeePerfectAnimMin": 90,
-
   "fatigueEnabled": false,
   "liveFatigueEnabled": true,
   "fatiguePerDay": 30,
@@ -182,12 +216,54 @@
   "fatigueMax": 100,
   "fatigueWarn": 80,
   "fatigueSlowMul": 1.25,
-
   "drinkGroups": {
-    "hot": ["espresso", "americano", "latte", "cappuccino", "mocha"],
-    "milk": ["latte", "cappuccino", "mocha"]
+    "hot": [
+      "espresso",
+      "americano",
+      "latte",
+      "cappuccino",
+      "mocha"
+    ],
+    "milk": [
+      "latte",
+      "cappuccino",
+      "mocha"
+    ]
   },
   "breedGroups": {
-    "small": ["teddy", "bichon", "dachs_long", "dachs_short"]
-  }
+    "small": [
+      "teddy",
+      "bichon",
+      "dachs_long",
+      "dachs_short"
+    ]
+  },
+  "menuEnabled": false,
+  "liveMenuEnabled": true,
+  "menuCap": 10,
+  "offerAnchor": 1.0,
+  "offerScale": 0.18,
+  "offerMinChance": 0.03,
+  "offerMaxChance": 0.98,
+  "offerMinMul": 0.5,
+  "offerMaxMul": 2.0,
+  "offerStep": 10,
+  "offerTraitBias": {
+    "eq_high": 0.04,
+    "workhorse": 0.0,
+    "chill": 0.06,
+    "fragile": -0.02,
+    "sly": -0.08
+  },
+  "offerReputationBias": 0.001,
+  "offerHighBand": 0.7,
+  "offerMidBand": 0.35,
+  "reportBounty": 300,
+  "reportFalseFine": 120,
+  "jailbreakSpotChance": 0.08,
+  "jailbreakSpotFine": 150,
+  "jailbreakSpotReputation": -18,
+  "jailbreakSpotTrafficMul": 0.7,
+  "jailbreakSpotDays": 3,
+  "tvNewsMax": 3
 }

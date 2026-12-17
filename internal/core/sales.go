@@ -37,7 +37,7 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 		s.StrikeDaysLeft--
 		s.Today.Notes = append(s.Today.Notes, NoteStrike)
 	} else {
-		expected := expectedTraffic(attrSum, trafficMul(s, c), c)
+		expected := expectedTraffic(attrSum, trafficMul(s, c)*seasonMenuTraffic(s, c), c)
 		whole := math.Floor(expected)
 		customers = int32(whole)
 		if r.Next01() < expected-whole { // E5：小数部分为 0 也抽一次
@@ -66,12 +66,10 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 		left[i] = minutes
 	}
 
-	menu := unlockedDrinks(s, c)
+	menu := businessMenu(s, c)
 	weights := make([]float64, len(menu))
 	for i, d := range menu {
-		if def, ok := findDrink(c, d); ok {
-			weights[i] = drinkOrderWeight(def, d, b) * effectsMul(s, effDemandMul, d, c)
-		}
+		weights[i] = businessWeight(s, d, c)
 	}
 
 	for k := int32(1); k <= customers; k++ {
@@ -82,10 +80,11 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 			s.Today.Timeline = append(s.Today.Timeline, Sale{Minute: minute, Lost: LostNoSkill})
 			continue
 		}
-		drink := menu[pick]
+		key := menu[pick]
+		drink := businessBase(key, c)
 		var able, free []int
 		for i, d := range shift {
-			if !dogKnows(d, drink) {
+			if !businessAble(d, key, c) {
 				continue
 			}
 			able = append(able, i)
@@ -93,7 +92,7 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 			if cupCaps != nil && cupCaps[i] > 0 {
 				limit = cupCaps[i]
 			}
-			if served[i] < limit && left[i] >= serveTime(s, d, drink, c) {
+			if served[i] < limit && left[i] >= businessServeTime(s, d, key, c) {
 				free = append(free, i)
 			}
 		}
@@ -121,13 +120,13 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 			who = free[r.NextInt(len(free))]
 		}
 		d := shift[who]
-		def, _ := findDrink(c, drink)
-		price := def.Price * priceMul(d, drink, c)
-		cost := def.Cost * effectsMul(s, effCostMul, drink, c)
+		price := businessPrice(d, key, c)
+		cost := businessCost(s, key, c)
 		di := DrinkIndex(drink)
+		used := businessServeTime(s, d, key, c)
 
 		served[who]++
-		left[who] -= serveTime(s, d, drink, c)
+		left[who] -= used
 		d.Cups[di]++
 		d.Week.Served++
 		d.Week.Revenue += price
@@ -138,7 +137,8 @@ func runBusiness(s *GameState, r *Rng, c *Config) {
 		s.Gold += price - cost
 		s.Today.Timeline = append(s.Today.Timeline, Sale{
 			Minute: minute, DogID: d.ID, Drink: drink, Price: price,
-			Guest: pickGuest(s, int32(len(s.Today.Timeline)), c), // 不消耗 rng()（v2.3、A160）
+			CoffeeID: businessCoffeeID(key, c),
+			Guest:    pickGuest(s, int32(len(s.Today.Timeline)), c), // 不消耗 rng()（v2.3、A160）
 		})
 
 		if st := starForCups(d.Cups[di], c); st > d.Stars[di] {

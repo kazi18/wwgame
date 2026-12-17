@@ -207,6 +207,10 @@ func PopupCardRects(l Layout, r Rect, rows int) (card, face, text Rect, ok bool)
 	return card, face, text, true
 }
 
+// TVRect / MenuButtonRect 是 v2.7 顶栏菜单与店内大电视的命中区（坐标来自 ui.json）。
+func TVRect(l Layout) Rect         { return l.TV }
+func MenuButtonRect(l Layout) Rect { return l.MenuButton }
+
 func GearRect(l Layout) Rect {
 	s := l.MinHit
 	return Rect{l.TopBar.X + l.TopBar.W - s - 2, l.TopBar.Y + 2, s, s}

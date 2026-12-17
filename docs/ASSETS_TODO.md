@@ -1,6 +1,6 @@
 # 像素素材清单（S8 / spec 5.6）
 
-`assets_src/` 的清单共 71 张 PNG（51 张游戏素材，含本轮新增的 8 张 `dog_<breedId>_id.png` 证件照与 `npc_laowang.png`，与 20 张近景顾客）。运行 `go generate ./...` 重新打包 `internal/res/atlas.bin`。未找到某张素材时，游戏仍会回退到旧素材或程序占位绘制。
+`assets_src/` 的清单共 82 张 PNG（62 张游戏素材，含 8 张 `dog_<breedId>_id.png` 证件照、`tv_news.png` 与 10 张 `drink_cat_*.png` 品类图标，与 20 张近景顾客）。运行 `go generate ./...` 重新打包 `internal/res/atlas.bin`。未找到某张素材时，游戏仍会回退到旧素材或程序占位绘制。
 
 表中尺寸按**单帧**计算；多帧 PNG 横向排列，整图宽度为单帧宽度 × 帧数。
 
@@ -18,6 +18,8 @@
 | `patron_01.png`～`patron_20.png` | 96×120 | 2（整图 192×120） | 20 | 营业逐单近景顾客 | 本轮新增 |
 | `customer_1.png`～`customer_4.png` | 16×24 | 2（走路） | 4 | 近景缺图时的回退素材 | 已补齐 |
 | `drink_<drinkId>.png` | 8×8 | 1 | 6 | 饮品图标 | 已补齐 |
+| `drink_cat_01.png`～`drink_cat_10.png` | 8×8 | 1 | 10 | 50+ 菜单咖啡按品类复用的图标（A264） | 本轮新增 |
+| `tv_news.png` | 64×32 | 1 | 1 | 店内大电视（A264），下方叠一行新闻文字 | 本轮新增 |
 | `ui_panel.png` | 24×24 | 1 | 1 | 面板 / 弹窗九宫格，边宽 8 像素 | 已补齐 |
 | `ui_button.png` | 24×12 | 3（常态 / 按下 / 禁用） | 1 | 按钮九宫格 | 已补齐 |
 | `ui_icons.png` | 8×8 | 12 | 1 | 金币、心情、星、报、灯泡、警告、齿轮、名片、手册、垃圾桶、锁、箭头 | 已补齐 |

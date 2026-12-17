@@ -53,6 +53,7 @@ var specs = []assetSpec{
 	{"patron_", "", 96, 120, 2, false},
 	{"customer_", "", 16, 24, 2, false},
 	{"drink_", "", 8, 8, 1, false},
+	{"tv_news", "", 64, 32, 1, true}, // v2.7：店内大电视
 	{"ui_panel", "", 24, 24, 1, true},
 	{"ui_button", "", 24, 12, 3, true},
 	{"ui_icons", "", 8, 8, 12, true},

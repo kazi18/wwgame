@@ -490,3 +490,15 @@ func TestMockTextsInFont(t *testing.T) {
 		}
 	}
 }
+
+// v2.7：大电视素材直接画在柜台背景之上，缺条目时回退程序化电视框。
+func TestDrawFlowTVNewsSprite(t *testing.T) {
+	c := testContext(t, false)
+	c.Atlas = markedAtlas(t, atlasEntry{"tv_news", 64, 32, 1, []atlasMark{{0, 10, 10, 14}}})
+	c.View = &View{Screen: "morning", TVHeadline: ""}
+	DrawFlow(c)
+	wantPixel(t, c, c.Layout.TV.X+10, c.Layout.TV.Y+10, render.NewsBlue)
+	c.Atlas = markedAtlas(t)
+	DrawFlow(c)
+	wantPixel(t, c, c.Layout.TV.X, c.Layout.TV.Y, render.Outline)
+}

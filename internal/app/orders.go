@@ -61,13 +61,15 @@ func buildOrderView(f *flowState, v *screens.View) {
 		key := "ui.order.lost.noskill"
 		if sale.Lost == core.LostBusy {
 			key = "ui.order.lost.busy"
+		} else if sale.Lost == core.LostLeft {
+			key = "ui.order.leave"
 		}
 		v.OrderDrink = f.line(key)
 		return
 	}
 	v.OrderGuest = f.fmtKey("ui.order.guest", map[string]string{"n": f.guestName(sale.Guest)})
-	v.OrderDrink = f.fmtKey("ui.order.drink", map[string]string{"n": f.drinkName(sale.Drink)})
-	v.OrderDrinkSprite = "drink_" + string(sale.Drink)
+	v.OrderDrink = f.fmtKey("ui.order.drink", map[string]string{"n": f.saleDrinkName(sale)})
+	v.OrderDrinkSprite = f.saleDrinkSprite(sale)
 	v.OrderPrice = f.fmtKey("ui.order.price", map[string]string{"n": money(sale.Price)})
 	if sale.Assigned {
 		v.OrderAssigned = true

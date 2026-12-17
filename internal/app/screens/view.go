@@ -114,6 +114,7 @@ type View struct {
 	Screen string // "title" / "morning" / "open" / "evening" / "ended"
 
 	TopWeek, TopPhase, TopGold string
+	TVHeadline                 string // v2.7：大电视上滚动的一行新闻（buildView 预格式化）
 	StaffTitle, TodayTitle     string
 	VisitorsText, CardsText    string
 

@@ -257,11 +257,11 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 				}
 				p.Perfect = &screens.PopupPerfect{
 					Sprite: "dog_" + breed, Breed: breed,
-					DrinkSprite: "drink_" + string(sale.Drink),
+					DrinkSprite: f.saleDrinkSprite(sale),
 					Name:        dogName(g, sale.DogID),
 					Caption:     f.line("ui.perfect.caption"),
 					Score: kv("ui.perfect.score", map[string]string{
-						"d": f.drinkName(sale.Drink), "n": itoa(int(sale.CoffeeScore)),
+						"d": f.saleDrinkName(sale), "n": itoa(int(sale.CoffeeScore)),
 					}),
 					Tip:   kv("ui.review.tip", map[string]string{"n": money(sale.Tip)}),
 					Price: kv("ui.review.price", map[string]string{"n": money(sale.Price)}),
@@ -286,6 +286,15 @@ func buildPopup(f *flowState, b *viewBuilder, l screens.Layout) (*screens.Popup,
 
 	case popCalendar:
 		buildCalendarPopup(f, p, b, l, add, kv)
+
+	case popMenu:
+		buildMenuPopup(f, p, b, l, add, kv)
+
+	case popOffer:
+		buildOfferPopup(f, p, b, l, add, kv)
+
+	case popTV:
+		buildTVPopup(f, p, b, l, add, kv)
 
 	case popShop: // v2.5 / S10-B：老王特殊商店（A217）
 		p.Title = f.line("ui.shop.title")

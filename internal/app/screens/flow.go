@@ -36,6 +36,24 @@ func DrawFlow(c *Context) {
 	}
 }
 
+// drawTV 画店内大电视（缺素材回退程序化电视框），底部一行显示今日新闻。
+func (c *Context) drawTV(headline string) {
+	r := c.Layout.TV
+	if r.W <= 0 || r.H <= 0 {
+		return
+	}
+	if !c.F.DrawSprite(c.Atlas, "tv_news", 0, r.X, r.Y) {
+		c.F.FillRect(r.X, r.Y, r.W, r.H, render.PanelDark)
+		c.F.StrokeRect(r.X, r.Y, r.W, r.H, render.Outline)
+		c.F.FillRect(r.X+3, r.Y+3, r.W-6, r.H-6, render.NewsBlue)
+		c.F.FillRect(r.X+r.W/2-1, r.Y+r.H-3, 2, 3, render.DarkBrown)
+	}
+	if headline != "" {
+		c.F.FillRect(r.X+3, r.Y+r.H-13, r.W-6, 10, render.Outline)
+		c.fittedWidth(r.X+4, r.Y+r.H-12, headline, render.Milk, r.W-8)
+	}
+}
+
 func drawHits(c *Context, hits []Hit) {
 	for i := range hits {
 		h := &hits[i]
@@ -103,6 +121,7 @@ func drawFlowBase(c *Context, v *View) {
 	c.icon(gear.X+3, l.TopBar.Y+4, iconGear, render.Gold)
 
 	c.cafeBackground()
+	c.drawTV(v.TVHeadline)
 	py := l.Counter.Y + l.Counter.H - l.PortraitH - 28
 	if v.CustomerShow {
 		c.customer(v.CustomerSprite, v.CustomerFallback, v.CustomerFrame, v.CustomerX, v.CustomerTurn)

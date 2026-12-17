@@ -63,7 +63,14 @@ func canServe(s *GameState, a Action, c *Config) Reason {
 	if d == nil || !d.OnShift || d.OnLeave || d.Investigating {
 		return reason(ErrNoSkill)
 	}
-	if DrinkIndex(sale.Drink) < 0 || !dogKnows(d, sale.Drink) {
+	if DrinkIndex(sale.Drink) < 0 {
+		return reason(ErrNoSkill)
+	}
+	if c.Balance.MenuEnabled && sale.CoffeeID != "" {
+		if coffeeStarForDog(d, sale.CoffeeID, c) <= 0 {
+			return reason(ErrNoSkill)
+		}
+	} else if !dogKnows(d, sale.Drink) {
 		return reason(ErrNoSkill)
 	}
 	// v2.5 / S10-B：正式流程支路的「今日剩余制作次数」，关闭时完全不校验（双路径 A196）。
@@ -110,26 +117,25 @@ func applyServe(s *GameState, a Action, c *Config) {
 	sale := &s.Today.Timeline[idx]
 	g := findGuest(c, sale.Guest)
 	d := findDogPtr(s, a.DogID)
-	def, ok := findDrink(c, sale.Drink)
-	di := DrinkIndex(sale.Drink)
-	if g == nil || d == nil || !ok || di < 0 {
+	if g == nil || d == nil || DrinkIndex(sale.Drink) < 0 {
 		return
 	}
-	si := int(d.Stars[di]) - 1
+	si := int(serveStar(d, sale, c)) - 1
 	if si < 0 || si >= len(g.PayMulByStar) || si >= len(g.FeedbackKeys) {
 		return
 	}
 	payMul := g.PayMulByStar[si]
-	basePrice := roundPrice(def.Price * priceMul(d, sale.Drink, c)) // v2.5：咖啡基础价
+	base := saleBasePrice(sale, c) * priceMul(d, sale.Drink, c)
+	basePrice := roundPrice(base) // v2.5：咖啡基础价
 	// v2.5 / S10-B（A227）：正式流程按咖啡师对该饮品的星级算 0..100 好喝分数，
 	// 分 5 档决定小费 / 退款 / 评价；默认路径（ReputationEnabled=false）完全走原公式。
 	tipMul, grade, score := 1.0, gradeNormal, 0.0
 	if c.Balance.ReputationEnabled {
-		score = coffeeScore(s, idx, d, sale.Drink, c)
+		score = coffeeScoreForSale(s, idx, d, sale, c)
 		grade = coffeeGrade(score, c)
 		tipMul = coffeeTipMul(grade, c)
 	}
-	newPrice := roundPrice(def.Price * priceMul(d, sale.Drink, c) * payMul * tipMul)
+	newPrice := roundPrice(base * payMul * tipMul)
 	delta := newPrice - sale.Price
 	s.Today.Revenue += delta
 	s.Gold += delta
@@ -146,6 +152,9 @@ func applyServe(s *GameState, a Action, c *Config) {
 		applyCoffeeReview(s, grade, g.ID, idx, c)
 	} else {
 		sale.FeedbackKey = g.FeedbackKeys[si]
+	}
+	if jailbreakSpot(s, idx, a.DogID, c) {
+		applyJailbreakSpot(s, idx, c)
 	}
 }
 

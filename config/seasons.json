@@ -1,0 +1,50 @@
+[
+  {
+    "id": "spring",
+    "nameKey": "season.spring",
+    "weekStart": 1,
+    "weekEnd": 2,
+    "hotTags": [
+      "floral",
+      "milk"
+    ],
+    "demandMul": 1.6,
+    "trafficMul": 1.12
+  },
+  {
+    "id": "summer",
+    "nameKey": "season.summer",
+    "weekStart": 3,
+    "weekEnd": 4,
+    "hotTags": [
+      "ice",
+      "fruit"
+    ],
+    "demandMul": 1.7,
+    "trafficMul": 1.15
+  },
+  {
+    "id": "autumn",
+    "nameKey": "season.autumn",
+    "weekStart": 5,
+    "weekEnd": 6,
+    "hotTags": [
+      "nut",
+      "sweet"
+    ],
+    "demandMul": 1.6,
+    "trafficMul": 1.12
+  },
+  {
+    "id": "winter",
+    "nameKey": "season.winter",
+    "weekStart": 7,
+    "weekEnd": 8,
+    "hotTags": [
+      "hot",
+      "milk"
+    ],
+    "demandMul": 1.6,
+    "trafficMul": 1.12
+  }
+]

@@ -53,8 +53,19 @@ func reviewHash(s *GameState, idx int, dogID uint32, salt uint32) float64 {
 // coffeeScore 按该狗对点单饮品的星级取基础分，再按"搞砸概率"抽一次确定性随机值：
 // 擅长（3★）搞砸概率最低，1★ 最高；未搞砸时只做小范围浮动（A227）。
 func coffeeScore(s *GameState, idx int, d *Dog, drink Drink, c *Config) float64 {
+	return coffeeScoreByIndex(s, idx, d, int(d.Stars[DrinkIndex(drink)])-1, c)
+}
+
+// coffeeScoreForSale 在正式菜单流程用咖啡技能星级评分，默认路径仍走 6 款数组。
+func coffeeScoreForSale(s *GameState, idx int, d *Dog, sale *Sale, c *Config) float64 {
+	if c.Balance.MenuEnabled && sale.CoffeeID != "" {
+		return coffeeScoreByIndex(s, idx, d, int(serveStar(d, sale, c))-1, c)
+	}
+	return coffeeScore(s, idx, d, sale.Drink, c)
+}
+
+func coffeeScoreByIndex(s *GameState, idx int, d *Dog, si int, c *Config) float64 {
 	b := &c.Balance
-	si := int(d.Stars[DrinkIndex(drink)]) - 1
 	if si < 0 {
 		si = 0
 	}

@@ -15,6 +15,8 @@ const (
 	fileBreeds  = "breeds.json"
 	fileTraits  = "traits.json"
 	fileDrinks  = "drinks.json"
+	fileCoffees = "coffees.json"
+	fileSeasons = "seasons.json"
 	fileNews    = "news.json"
 	fileEvents  = "events.json"
 	fileTells   = "tells.json"
@@ -38,6 +40,8 @@ func LoadConfig(files map[string][]byte) (Config, error) {
 		{fileBreeds, &c.Breeds},
 		{fileTraits, &c.Traits},
 		{fileDrinks, &c.Drinks},
+		{fileCoffees, &c.Coffees},
+		{fileSeasons, &c.Seasons},
 		{fileNews, &c.News},
 		{fileEvents, &c.Events},
 		{fileTells, &c.Tells},

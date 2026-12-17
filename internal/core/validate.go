@@ -34,10 +34,74 @@ func ValidateConfig(c *Config) []string {
 	v.tells()
 	v.guests()
 	v.balanceExtras()
+	v.coffeesAndSeasons()
 	return v.errs
 }
 
 // balanceExtras 校验正式流程新增的数值配置：点单权重与完美动画阈值。
+// coffeesAndSeasons 校验 v2.7 的 50+ 咖啡与四季配置（唯一 ID / 文案 / 单调价格 / 季节覆盖）。
+func (v *validator) coffeesAndSeasons() {
+	if len(v.c.Coffees) == 0 {
+		v.add("coffees", "empty")
+	}
+	seen := map[string]bool{}
+	var minPrice, maxPrice [coffeeMaxTier + 1]float64
+	var hasTier [coffeeMaxTier + 1]bool
+	for i := range v.c.Coffees {
+		d := &v.c.Coffees[i]
+		w := "coffees[" + d.ID + "]"
+		if d.ID == "" || seen[d.ID] {
+			v.add(w, "missing or duplicate id")
+		}
+		seen[d.ID] = true
+		v.needKey(w+".nameKey", d.NameKey)
+		if d.Tier < coffeeMinTier || d.Tier > coffeeMaxTier {
+			v.add(w, "tier out of range")
+		}
+		if d.Cost <= 0 || d.Price <= d.Cost {
+			v.add(w, "needs 0 < cost < price")
+		}
+		if d.OrderWeight <= 0 || d.SkillWeight <= 0 || d.BaseTime <= 0 {
+			v.add(w, "weights / baseTime must be positive")
+		}
+		if d.UnlockWeek < coffeeMinTier || d.UnlockWeek > v.c.Balance.TotalWeeks {
+			v.add(w, "unlockWeek out of range")
+		}
+		if _, ok := findDrink(v.c, d.Base); !ok {
+			v.add(w, "unknown base "+string(d.Base))
+		}
+		if d.Tier >= coffeeMinTier && d.Tier <= coffeeMaxTier {
+			t := int(d.Tier)
+			if !hasTier[t] || d.Price < minPrice[t] {
+				minPrice[t] = d.Price
+			}
+			if !hasTier[t] || d.Price > maxPrice[t] {
+				maxPrice[t] = d.Price
+			}
+			hasTier[t] = true
+		}
+	}
+	for t := coffeeMinTier + 1; t <= coffeeMaxTier; t++ {
+		if hasTier[t] && hasTier[t-1] && minPrice[t] <= maxPrice[t-1] {
+			v.add("coffees", "higher tier must be more expensive than all lower tiers")
+		}
+	}
+	if len(v.c.Seasons) == 0 {
+		v.add("seasons", "empty")
+	}
+	for i := range v.c.Seasons {
+		s := &v.c.Seasons[i]
+		w := "seasons[" + s.ID + "]"
+		v.needKey(w+".nameKey", s.NameKey)
+		if s.WeekStart < coffeeMinTier || s.WeekEnd < s.WeekStart || s.WeekEnd > v.c.Balance.TotalWeeks {
+			v.add(w, "week range invalid")
+		}
+		if s.DemandMul <= 0 || s.TrafficMul <= 0 || len(s.HotTags) == 0 {
+			v.add(w, "needs positive multipliers and hotTags")
+		}
+	}
+}
+
 func (v *validator) balanceExtras() {
 	b := &v.c.Balance
 	if b.LiveOrderWeightsEnabled && len(b.LiveOrderWeights) == 0 {
@@ -54,6 +118,9 @@ func (v *validator) balanceExtras() {
 	}
 	if b.CoffeePerfectAnimMin < 0 || b.CoffeePerfectAnimMin > coffeeScoreMax {
 		v.add("balance.coffeePerfectAnimMin", "must be within 0..100")
+	}
+	if b.JailbreakSpotFine < 0 {
+		v.add("balance.jailbreakSpotFine", "must be >= 0")
 	}
 }
 

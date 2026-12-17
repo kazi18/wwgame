@@ -25,6 +25,7 @@ type Region struct {
 // Layout 是 app 层解析 ui.json 得到的布局（core 只解析 maxVisitors / effWarn / openSeconds）。
 type Layout struct {
 	TopBar, Counter, StaffList, TodayList, Dialog, Actions, ResumeCard, Popup Rect
+	TV, MenuButton                                                            Rect
 	Regions                                                                   []Region
 
 	VisitorDoorX, VisitorCounterX, PortraitW, PortraitH               int
@@ -115,6 +116,8 @@ type Context struct {
 
 type rawUI struct {
 	Regions           map[string][]int `json:"regions"`
+	TV                []int            `json:"tv"`
+	MenuButton        []int            `json:"menuButton"`
 	VisitorDoorX      int              `json:"visitorDoorX"`
 	VisitorCounter    int              `json:"visitorCounterX"`
 	PortraitW         int              `json:"portraitW"`
@@ -252,6 +255,7 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 			CloseAlpha: raw.Anim.CloseAlpha, PerfectMs: raw.Anim.PerfectMs,
 		},
 		PlaySpeeds: raw.PlaySpeeds, OpenSeconds: raw.OpenSeconds,
+		TV: rectFrom(raw.TV), MenuButton: rectFrom(raw.MenuButton),
 	}
 	for i, name := range regionOrder {
 		v := raw.Regions[name]
@@ -286,6 +290,13 @@ func ParseUI(data []byte, lines map[string]string, breedColors map[string]render
 // photoCrop 把 ui.json 里的 [sx, sy, w, h] 转成 Rect；长度不是 4 或含非正尺寸时返回零值（= 未配置）。
 func photoCrop(v []int) Rect {
 	if len(v) != 4 || v[2] <= 0 || v[3] <= 0 || v[0] < 0 || v[1] < 0 {
+		return Rect{}
+	}
+	return Rect{v[0], v[1], v[2], v[3]}
+}
+
+func rectFrom(v []int) Rect {
+	if len(v) != 4 {
 		return Rect{}
 	}
 	return Rect{v[0], v[1], v[2], v[3]}

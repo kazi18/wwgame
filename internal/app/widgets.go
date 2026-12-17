@@ -78,6 +78,12 @@ func click(x, y int) {
 		}
 		f.calSelDay = int((f.game.Day - 1) % dpw)
 		buildView()
+	case "menu":
+		f.popup, f.page = popMenu, 0
+		buildView()
+	case "tv":
+		f.popup = popTV
+		buildView()
 	case "cards":
 		f.popup, f.page = popCards, 0
 		buildView()
@@ -109,7 +115,22 @@ func click(x, y int) {
 			f.popup = popPickDog
 			buildView()
 		}
-	case "hire", "keepCard", "rejectApplicant":
+	case "hire":
+		if len(f.game.Applicants) > 0 {
+			id := f.game.Applicants[0].Dog.ID
+			if st.cfg.Balance.MenuEnabled {
+				f.initOffer(id)
+				f.popup = popOffer
+				buildView()
+			} else {
+				applyAction(core.Action{Type: core.ActHire, ApplicantDogID: id})
+			}
+		}
+	case "report":
+		if len(f.game.Applicants) > 0 {
+			applyAction(core.Action{Type: core.ActReport, ApplicantDogID: f.game.Applicants[0].Dog.ID})
+		}
+	case "keepCard", "rejectApplicant":
 		if len(f.game.Applicants) > 0 {
 			id := f.game.Applicants[0].Dog.ID
 			applyAction(core.Action{Type: core.ActionType(h.ID), ApplicantDogID: id})
@@ -146,6 +167,15 @@ func popupClick(id string) {
 	if strings.HasPrefix(id, "cal.day:") {
 		f.calSelDay = atoi(hitArg(id))
 		buildView()
+		return
+	}
+	// 菜单弹窗：点击一行上架 / 下架。
+	if strings.HasPrefix(id, "menu.row:") {
+		i := atoi(hitArg(id))
+		all := core.MenuCandidates(g, &st.cfg)
+		if i < len(all) {
+			applyAction(core.Action{Type: core.ActToggleMenu, CoffeeID: all[i].ID})
+		}
 		return
 	}
 	// v2.5：打烊后的休息弹窗里，点某只员工切换"明天休息 / 明天上班"。
@@ -224,6 +254,30 @@ func popupClick(id string) {
 		}
 		if f.popup == popSales && f.page >= salesPages(g) {
 			f.page = 0
+		}
+		if f.popup == popMenu && f.page >= f.menuPageCount() {
+			f.page = 0
+		}
+	case "offer.minus", "offer.plus":
+		step := st.cfg.Balance.OfferStep
+		lo := f.offerExpect * st.cfg.Balance.OfferMinMul
+		hi := f.offerExpect * st.cfg.Balance.OfferMaxMul
+		if id == "offer.minus" {
+			f.offerWage -= step
+		} else {
+			f.offerWage += step
+		}
+		if f.offerWage < lo {
+			f.offerWage = lo
+		}
+		if f.offerWage > hi {
+			f.offerWage = hi
+		}
+	case "offer.accept":
+		if applyAction(core.Action{
+			Type: core.ActOfferWage, ApplicantDogID: f.offerDogID, OfferWage: f.offerWage,
+		}) {
+			f.popup = ""
 		}
 	case "cal.prev":
 		if f.calWeek > 1 {

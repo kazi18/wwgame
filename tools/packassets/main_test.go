@@ -118,6 +118,18 @@ func TestPackDogIDPhotoSpec(t *testing.T) {
 	}
 }
 
+func TestPackTVNewsSpec(t *testing.T) {
+	pal := testPalette(t)
+	valid := encodePNG(t, 64, 32, func(x, y int) color.NRGBA { return color.NRGBA{} })
+	if _, err := pack(map[string][]byte{"tv_news": valid}, pal); err != nil {
+		t.Fatalf("tv_news 64×32 应通过打包：%v", err)
+	}
+	wrong := encodePNG(t, 96, 120, func(x, y int) color.NRGBA { return color.NRGBA{} })
+	if _, err := pack(map[string][]byte{"tv_news": wrong}, pal); err == nil || !strings.Contains(err.Error(), "want 64x32") {
+		t.Fatalf("电视素材尺寸错误应被拒绝，实际 %v", err)
+	}
+}
+
 func TestPackRejectsWrongSizeAndUnknownName(t *testing.T) {
 	pal := testPalette(t)
 	pngBytes := encodePNG(t, 9, 8, func(x, y int) color.NRGBA { return color.NRGBA{} })

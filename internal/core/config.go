@@ -46,6 +46,9 @@ type Balance struct {
 	OrderWeightsLive        bool              `json:"orderWeightsLive"`
 	LiveOrderWeightsEnabled bool              `json:"liveOrderWeightsEnabled"`
 	LiveOrderWeights        map[Drink]float64 `json:"liveOrderWeights"`
+	MenuEnabled             bool              `json:"menuEnabled"`
+	LiveMenuEnabled         bool              `json:"liveMenuEnabled"`
+	MenuCap                 int32             `json:"menuCap"`
 	NominateRatio           float64           `json:"nominateRatio"`
 	LowMoodComplaint        float64           `json:"lowMoodComplaint"`
 	ShortHoursMul           float64           `json:"shortHoursMul"`
@@ -182,6 +185,27 @@ type Balance struct {
 	FatigueMax         int32   `json:"fatigueMax"`
 	FatigueWarn        int32   `json:"fatigueWarn"`
 	FatigueSlowMul     float64 `json:"fatigueSlowMul"`
+
+	// v2.7：合同议价、报警、越狱犬认出、电视新闻的正式流程配置。
+	OfferAnchor         float64            `json:"offerAnchor"`
+	OfferScale          float64            `json:"offerScale"`
+	OfferMinChance      float64            `json:"offerMinChance"`
+	OfferMaxChance      float64            `json:"offerMaxChance"`
+	OfferMinMul         float64            `json:"offerMinMul"`
+	OfferMaxMul         float64            `json:"offerMaxMul"`
+	OfferStep           float64            `json:"offerStep"`
+	OfferTraitBias      map[string]float64 `json:"offerTraitBias"`
+	OfferReputationBias float64            `json:"offerReputationBias"`
+	OfferHighBand       float64            `json:"offerHighBand"`
+	OfferMidBand        float64            `json:"offerMidBand"`
+	ReportBounty        float64            `json:"reportBounty"`
+	ReportFalseFine     float64            `json:"reportFalseFine"`
+	JailbreakSpotFine   float64            `json:"jailbreakSpotFine"`
+	JailbreakSpotChance float64            `json:"jailbreakSpotChance"`
+	JailbreakSpotRep    int32              `json:"jailbreakSpotReputation"`
+	JailbreakSpotMul    float64            `json:"jailbreakSpotTrafficMul"`
+	JailbreakSpotDays   int32              `json:"jailbreakSpotDays"`
+	TVNewsMax           int32              `json:"tvNewsMax"`
 
 	DrinkGroups map[string][]Drink `json:"drinkGroups"` // hot / milk（只按键查找）
 	BreedGroups map[string][]Breed `json:"breedGroups"` // small
@@ -350,11 +374,41 @@ type GuestDef struct {
 	FeedbackKeys []string  `json:"feedbackKeys"`
 }
 
+// CoffeeDef 是 v2.7 菜单咖啡（config/coffees.json）。Base 是 6 款经典饮品之一，
+// 用于复用星级 / 熟练度 / 出品速度等原有规则。
+type CoffeeDef struct {
+	ID          string   `json:"id"`
+	NameKey     string   `json:"nameKey"`
+	Tier        int32    `json:"tier"`
+	Cost        float64  `json:"cost"`
+	Price       float64  `json:"price"`
+	BaseTime    float64  `json:"baseTime"`
+	OrderWeight float64  `json:"orderWeight"`
+	SkillWeight float64  `json:"skillWeight"`
+	SeasonTags  []string `json:"seasonTags"`
+	UnlockWeek  int32    `json:"unlockWeek"`
+	Icon        string   `json:"icon"`
+	Base        Drink    `json:"base"`
+}
+
+// SeasonDef 是 v2.7 季节（config/seasons.json）。只在正式流程支路生效。
+type SeasonDef struct {
+	ID         string   `json:"id"`
+	NameKey    string   `json:"nameKey"`
+	WeekStart  int32    `json:"weekStart"`
+	WeekEnd    int32    `json:"weekEnd"`
+	HotTags    []string `json:"hotTags"`
+	DemandMul  float64  `json:"demandMul"`
+	TrafficMul float64  `json:"trafficMul"`
+}
+
 type Config struct {
 	Balance Balance
 	Breeds  []BreedDef
 	Traits  []TraitDef
 	Drinks  []DrinkDef
+	Coffees []CoffeeDef
+	Seasons []SeasonDef
 	News    []NewsDef
 	Events  []EventDef
 	Tells   []TellDef

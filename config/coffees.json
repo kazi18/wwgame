@@ -1,0 +1,954 @@
+[
+  {
+    "id": "espresso",
+    "nameKey": "coffee.espresso",
+    "tier": 1,
+    "cost": 4,
+    "price": 15,
+    "baseTime": 4,
+    "orderWeight": 15,
+    "skillWeight": 30,
+    "seasonTags": [
+      "strong",
+      "hot"
+    ],
+    "unlockWeek": 1,
+    "icon": "drink_espresso",
+    "base": "espresso"
+  },
+  {
+    "id": "americano",
+    "nameKey": "coffee.americano",
+    "tier": 1,
+    "cost": 5,
+    "price": 18,
+    "baseTime": 4,
+    "orderWeight": 25,
+    "skillWeight": 30,
+    "seasonTags": [
+      "strong",
+      "light"
+    ],
+    "unlockWeek": 1,
+    "icon": "drink_americano",
+    "base": "americano"
+  },
+  {
+    "id": "latte",
+    "nameKey": "coffee.latte",
+    "tier": 1,
+    "cost": 8,
+    "price": 25,
+    "baseTime": 6,
+    "orderWeight": 16,
+    "skillWeight": 30,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 1,
+    "icon": "drink_latte",
+    "base": "latte"
+  },
+  {
+    "id": "cappuccino",
+    "nameKey": "coffee.cappuccino",
+    "tier": 1,
+    "cost": 8,
+    "price": 25,
+    "baseTime": 6,
+    "orderWeight": 20,
+    "skillWeight": 26,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cappuccino",
+    "base": "cappuccino"
+  },
+  {
+    "id": "mocha",
+    "nameKey": "coffee.mocha",
+    "tier": 2,
+    "cost": 10,
+    "price": 30,
+    "baseTime": 6,
+    "orderWeight": 10,
+    "skillWeight": 24,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_mocha",
+    "base": "mocha"
+  },
+  {
+    "id": "coldbrew",
+    "nameKey": "coffee.coldbrew",
+    "tier": 2,
+    "cost": 12,
+    "price": 38,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 20,
+    "seasonTags": [
+      "ice",
+      "strong"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_coldbrew",
+    "base": "coldbrew"
+  },
+  {
+    "id": "shengyelatte",
+    "nameKey": "coffee.shengyelatte",
+    "tier": 1,
+    "cost": 9,
+    "price": 28,
+    "baseTime": 6,
+    "orderWeight": 19,
+    "skillWeight": 24,
+    "seasonTags": [
+      "milk",
+      "ice"
+    ],
+    "unlockWeek": 1,
+    "icon": "drink_cat_01",
+    "base": "latte"
+  },
+  {
+    "id": "siloulatte",
+    "nameKey": "coffee.siloulatte",
+    "tier": 2,
+    "cost": 12,
+    "price": 36,
+    "baseTime": 7,
+    "orderWeight": 14,
+    "skillWeight": 12,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_01",
+    "base": "latte"
+  },
+  {
+    "id": "yunshilatte",
+    "nameKey": "coffee.yunshilatte",
+    "tier": 3,
+    "cost": 15,
+    "price": 48,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 6,
+    "seasonTags": [
+      "milk",
+      "sweet"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_02",
+    "base": "latte"
+  },
+  {
+    "id": "hourulatte",
+    "nameKey": "coffee.hourulatte",
+    "tier": 2,
+    "cost": 11,
+    "price": 34,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_01",
+    "base": "latte"
+  },
+  {
+    "id": "yanmaidlatte",
+    "nameKey": "coffee.yanmaidlatte",
+    "tier": 2,
+    "cost": 12,
+    "price": 38,
+    "baseTime": 7,
+    "orderWeight": 14,
+    "skillWeight": 12,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_01",
+    "base": "latte"
+  },
+  {
+    "id": "jiaotangmaqiduo",
+    "nameKey": "coffee.jiaotangmaqiduo",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_02",
+    "base": "cappuccino"
+  },
+  {
+    "id": "aoruibai",
+    "nameKey": "coffee.aoruibai",
+    "tier": 2,
+    "cost": 13,
+    "price": 40,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "strong",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_03",
+    "base": "espresso"
+  },
+  {
+    "id": "aobaikafei",
+    "nameKey": "coffee.aobaikafei",
+    "tier": 2,
+    "cost": 12,
+    "price": 38,
+    "baseTime": 7,
+    "orderWeight": 14,
+    "skillWeight": 12,
+    "seasonTags": [
+      "strong",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_03",
+    "base": "espresso"
+  },
+  {
+    "id": "bingmeishi",
+    "nameKey": "coffee.bingmeishi",
+    "tier": 1,
+    "cost": 7,
+    "price": 22,
+    "baseTime": 6,
+    "orderWeight": 21,
+    "skillWeight": 24,
+    "seasonTags": [
+      "ice",
+      "strong"
+    ],
+    "unlockWeek": 1,
+    "icon": "drink_cat_04",
+    "base": "americano"
+  },
+  {
+    "id": "lengcuibingka",
+    "nameKey": "coffee.lengcuibingka",
+    "tier": 2,
+    "cost": 13,
+    "price": 40,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "ice",
+      "strong"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_04",
+    "base": "coldbrew"
+  },
+  {
+    "id": "yeyunlatte",
+    "nameKey": "coffee.yeyunlatte",
+    "tier": 3,
+    "cost": 17,
+    "price": 52,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "milk",
+      "ice"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_01",
+    "base": "latte"
+  },
+  {
+    "id": "mochalatte",
+    "nameKey": "coffee.mochalatte",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 6,
+    "seasonTags": [
+      "floral",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_05",
+    "base": "latte"
+  },
+  {
+    "id": "xiangcaolatte",
+    "nameKey": "coffee.xiangcaolatte",
+    "tier": 2,
+    "cost": 12,
+    "price": 36,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_06",
+    "base": "latte"
+  },
+  {
+    "id": "zhenguolatte",
+    "nameKey": "coffee.zhenguolatte",
+    "tier": 3,
+    "cost": 17,
+    "price": 52,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "nut",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_07",
+    "base": "latte"
+  },
+  {
+    "id": "haiyanlatte",
+    "nameKey": "coffee.haiyanlatte",
+    "tier": 2,
+    "cost": 12,
+    "price": 38,
+    "baseTime": 7,
+    "orderWeight": 15,
+    "skillWeight": 12,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "heitanglatte",
+    "nameKey": "coffee.heitanglatte",
+    "tier": 2,
+    "cost": 13,
+    "price": 40,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "guihualatte",
+    "nameKey": "coffee.guihualatte",
+    "tier": 4,
+    "cost": 21,
+    "price": 66,
+    "baseTime": 9,
+    "orderWeight": 5,
+    "skillWeight": 2,
+    "seasonTags": [
+      "floral",
+      "hot"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_05",
+    "base": "latte"
+  },
+  {
+    "id": "molilatte",
+    "nameKey": "coffee.molilatte",
+    "tier": 4,
+    "cost": 22,
+    "price": 68,
+    "baseTime": 9,
+    "orderWeight": 6,
+    "skillWeight": 2,
+    "seasonTags": [
+      "floral",
+      "milk"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_05",
+    "base": "latte"
+  },
+  {
+    "id": "meiguilatte",
+    "nameKey": "coffee.meiguilatte",
+    "tier": 5,
+    "cost": 29,
+    "price": 92,
+    "baseTime": 10,
+    "orderWeight": 1,
+    "skillWeight": 1,
+    "seasonTags": [
+      "floral",
+      "milk"
+    ],
+    "unlockWeek": 7,
+    "icon": "drink_cat_05",
+    "base": "latte"
+  },
+  {
+    "id": "chengxiangmeishi",
+    "nameKey": "coffee.chengxiangmeishi",
+    "tier": 3,
+    "cost": 15,
+    "price": 46,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "fruit",
+      "strong"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_09",
+    "base": "americano"
+  },
+  {
+    "id": "ningmengbingka",
+    "nameKey": "coffee.ningmengbingka",
+    "tier": 3,
+    "cost": 15,
+    "price": 48,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 6,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "xiyoubingka",
+    "nameKey": "coffee.xiyoubingka",
+    "tier": 4,
+    "cost": 20,
+    "price": 64,
+    "baseTime": 9,
+    "orderWeight": 4,
+    "skillWeight": 2,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "mitaobingka",
+    "nameKey": "coffee.mitaobingka",
+    "tier": 4,
+    "cost": 21,
+    "price": 66,
+    "baseTime": 9,
+    "orderWeight": 5,
+    "skillWeight": 2,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "putaobingka",
+    "nameKey": "coffee.putaobingka",
+    "tier": 4,
+    "cost": 20,
+    "price": 64,
+    "baseTime": 9,
+    "orderWeight": 6,
+    "skillWeight": 2,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "caomeinaika",
+    "nameKey": "coffee.caomeinaika",
+    "tier": 3,
+    "cost": 17,
+    "price": 54,
+    "baseTime": 8,
+    "orderWeight": 8,
+    "skillWeight": 6,
+    "seasonTags": [
+      "fruit",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_09",
+    "base": "latte"
+  },
+  {
+    "id": "xiangjiaonaika",
+    "nameKey": "coffee.xiangjiaonaika",
+    "tier": 3,
+    "cost": 17,
+    "price": 52,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "fruit",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_09",
+    "base": "latte"
+  },
+  {
+    "id": "yunilatte",
+    "nameKey": "coffee.yunilatte",
+    "tier": 4,
+    "cost": 22,
+    "price": 70,
+    "baseTime": 9,
+    "orderWeight": 6,
+    "skillWeight": 2,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "hongdoulatte",
+    "nameKey": "coffee.hongdoulatte",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 8,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "lizilatte",
+    "nameKey": "coffee.lizilatte",
+    "tier": 4,
+    "cost": 23,
+    "price": 72,
+    "baseTime": 9,
+    "orderWeight": 5,
+    "skillWeight": 2,
+    "seasonTags": [
+      "nut",
+      "hot"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_07",
+    "base": "latte"
+  },
+  {
+    "id": "zhishilatte",
+    "nameKey": "coffee.zhishilatte",
+    "tier": 4,
+    "cost": 24,
+    "price": 74,
+    "baseTime": 9,
+    "orderWeight": 6,
+    "skillWeight": 2,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "budinglatte",
+    "nameKey": "coffee.budinglatte",
+    "tier": 4,
+    "cost": 22,
+    "price": 70,
+    "baseTime": 9,
+    "orderWeight": 4,
+    "skillWeight": 2,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_08",
+    "base": "latte"
+  },
+  {
+    "id": "kekemoka",
+    "nameKey": "coffee.kekemoka",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_10",
+    "base": "mocha"
+  },
+  {
+    "id": "baiqiaomoka",
+    "nameKey": "coffee.baiqiaomoka",
+    "tier": 4,
+    "cost": 22,
+    "price": 68,
+    "baseTime": 9,
+    "orderWeight": 6,
+    "skillWeight": 2,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_10",
+    "base": "mocha"
+  },
+  {
+    "id": "bohemoka",
+    "nameKey": "coffee.bohemoka",
+    "tier": 4,
+    "cost": 22,
+    "price": 70,
+    "baseTime": 9,
+    "orderWeight": 4,
+    "skillWeight": 2,
+    "seasonTags": [
+      "ice",
+      "sweet"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_06",
+    "base": "mocha"
+  },
+  {
+    "id": "xingrenmoka",
+    "nameKey": "coffee.xingrenmoka",
+    "tier": 5,
+    "cost": 28,
+    "price": 88,
+    "baseTime": 10,
+    "orderWeight": 2,
+    "skillWeight": 1,
+    "seasonTags": [
+      "nut",
+      "hot"
+    ],
+    "unlockWeek": 7,
+    "icon": "drink_cat_07",
+    "base": "mocha"
+  },
+  {
+    "id": "jiaotangmeishi",
+    "nameKey": "coffee.jiaotangmeishi",
+    "tier": 2,
+    "cost": 11,
+    "price": 34,
+    "baseTime": 7,
+    "orderWeight": 15,
+    "skillWeight": 12,
+    "seasonTags": [
+      "sweet",
+      "strong"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_08",
+    "base": "americano"
+  },
+  {
+    "id": "rouguimeishi",
+    "nameKey": "coffee.rouguimeishi",
+    "tier": 3,
+    "cost": 15,
+    "price": 48,
+    "baseTime": 8,
+    "orderWeight": 8,
+    "skillWeight": 6,
+    "seasonTags": [
+      "nut",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_07",
+    "base": "americano"
+  },
+  {
+    "id": "yenailengcui",
+    "nameKey": "coffee.yenailengcui",
+    "tier": 3,
+    "cost": 17,
+    "price": 54,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "milk",
+      "ice"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_04",
+    "base": "coldbrew"
+  },
+  {
+    "id": "danqilengcui",
+    "nameKey": "coffee.danqilengcui",
+    "tier": 5,
+    "cost": 31,
+    "price": 96,
+    "baseTime": 10,
+    "orderWeight": 3,
+    "skillWeight": 1,
+    "seasonTags": [
+      "strong",
+      "ice"
+    ],
+    "unlockWeek": 7,
+    "icon": "drink_cat_04",
+    "base": "coldbrew"
+  },
+  {
+    "id": "guoxianglengcui",
+    "nameKey": "coffee.guoxianglengcui",
+    "tier": 4,
+    "cost": 23,
+    "price": 72,
+    "baseTime": 9,
+    "orderWeight": 4,
+    "skillWeight": 2,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "ningmenglengcui",
+    "nameKey": "coffee.ningmenglengcui",
+    "tier": 4,
+    "cost": 22,
+    "price": 70,
+    "baseTime": 9,
+    "orderWeight": 5,
+    "skillWeight": 2,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 6,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "mitaolengcui",
+    "nameKey": "coffee.mitaolengcui",
+    "tier": 5,
+    "cost": 28,
+    "price": 88,
+    "baseTime": 10,
+    "orderWeight": 3,
+    "skillWeight": 1,
+    "seasonTags": [
+      "fruit",
+      "ice"
+    ],
+    "unlockWeek": 7,
+    "icon": "drink_cat_09",
+    "base": "coldbrew"
+  },
+  {
+    "id": "shuangfenyongsuo",
+    "nameKey": "coffee.shuangfenyongsuo",
+    "tier": 2,
+    "cost": 12,
+    "price": 36,
+    "baseTime": 7,
+    "orderWeight": 13,
+    "skillWeight": 12,
+    "seasonTags": [
+      "strong",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_03",
+    "base": "espresso"
+  },
+  {
+    "id": "kangbaolan",
+    "nameKey": "coffee.kangbaolan",
+    "tier": 3,
+    "cost": 17,
+    "price": 52,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_10",
+    "base": "espresso"
+  },
+  {
+    "id": "maqiduo",
+    "nameKey": "coffee.maqiduo",
+    "tier": 2,
+    "cost": 12,
+    "price": 36,
+    "baseTime": 7,
+    "orderWeight": 15,
+    "skillWeight": 12,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 2,
+    "icon": "drink_cat_02",
+    "base": "cappuccino"
+  },
+  {
+    "id": "latemaqiduo",
+    "nameKey": "coffee.latemaqiduo",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 8,
+    "skillWeight": 6,
+    "seasonTags": [
+      "milk",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_02",
+    "base": "latte"
+  },
+  {
+    "id": "mokakeke",
+    "nameKey": "coffee.mokakeke",
+    "tier": 3,
+    "cost": 17,
+    "price": 52,
+    "baseTime": 8,
+    "orderWeight": 9,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "hot"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_10",
+    "base": "mocha"
+  },
+  {
+    "id": "xiangcaokabu",
+    "nameKey": "coffee.xiangcaokabu",
+    "tier": 3,
+    "cost": 15,
+    "price": 48,
+    "baseTime": 8,
+    "orderWeight": 10,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_06",
+    "base": "cappuccino"
+  },
+  {
+    "id": "jiaotangkabu",
+    "nameKey": "coffee.jiaotangkabu",
+    "tier": 3,
+    "cost": 16,
+    "price": 50,
+    "baseTime": 8,
+    "orderWeight": 8,
+    "skillWeight": 6,
+    "seasonTags": [
+      "sweet",
+      "milk"
+    ],
+    "unlockWeek": 4,
+    "icon": "drink_cat_08",
+    "base": "cappuccino"
+  },
+  {
+    "id": "heijinqipaoka",
+    "nameKey": "coffee.heijinqipaoka",
+    "tier": 5,
+    "cost": 32,
+    "price": 100,
+    "baseTime": 10,
+    "orderWeight": 2,
+    "skillWeight": 1,
+    "seasonTags": [
+      "strong",
+      "ice"
+    ],
+    "unlockWeek": 7,
+    "icon": "drink_cat_04",
+    "base": "coldbrew"
+  }
+]

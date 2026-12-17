@@ -87,6 +87,7 @@ func Init(save []byte) error {
 	st.cfg.Balance.ReputationEnabled = st.cfg.Balance.LiveReputationEnabled // v2.5 / S10-B
 	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled       // v2.5 / S10-B：疲劳值
 	st.cfg.Balance.OrderWeightsLive = st.cfg.Balance.LiveOrderWeightsEnabled
+	st.cfg.Balance.MenuEnabled = st.cfg.Balance.LiveMenuEnabled
 	st.scr.init(&st)
 	if ok {
 		st.flow = flowState{hasGame: true, seed: game.Seed, screen: scrMorning}
@@ -101,6 +102,10 @@ func Init(save []byte) error {
 		}
 	} else {
 		st.flow = flowState{screen: scrTitle}
+	}
+	// v2.7：旧存档 / 早晨读档时用现有员工技能初始化默认菜单（新 Action，默认路径不触发）。
+	if st.flow.hasGame && st.flow.game.Phase == core.PhaseMorning && len(st.flow.game.Menu) == 0 {
+		applyAction(core.Action{Type: core.ActMenuInit})
 	}
 	buildView()
 	return nil
@@ -174,6 +179,12 @@ func DebugReloadConfig(files map[string][]byte) bool {
 		return false
 	}
 	st.cfg = cfg
+	st.cfg.Balance.DailyCupsEnabled = st.cfg.Balance.LiveDailyCupsEnabled
+	st.cfg.Balance.PaydayWeekday = st.cfg.Balance.LivePaydayWeekday
+	st.cfg.Balance.ReputationEnabled = st.cfg.Balance.LiveReputationEnabled
+	st.cfg.Balance.FatigueEnabled = st.cfg.Balance.LiveFatigueEnabled
+	st.cfg.Balance.OrderWeightsLive = st.cfg.Balance.LiveOrderWeightsEnabled
+	st.cfg.Balance.MenuEnabled = st.cfg.Balance.LiveMenuEnabled
 	st.dbg.Lines = cfg.Lines
 	st.dbg.Layout = layout
 	st.dbg.Mock = mock

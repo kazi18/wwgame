@@ -17,11 +17,15 @@ const (
 	ActOpenShop        ActionType = "openShop"
 	ActFinishDay       ActionType = "finishDay"
 	ActNextDay         ActionType = "nextDay"
-	ActServe           ActionType = "serve"   // v2.3：open 阶段逐单指派（3.6.1）
-	ActT0Start         ActionType = "t0Start" // v2.4 / S8-b：生成开局招聘候选
-	ActT0Hire          ActionType = "t0Hire"  // v2.4 / S8-b：选聘 1 只候选
-	ActT0Skip          ActionType = "t0Skip"  // v2.4 / S8-b：不选
-	ActShopBuy         ActionType = "shopBuy" // v2.5 / S10-B：老王特殊商店购买
+	ActServe           ActionType = "serve"    // v2.3：open 阶段逐单指派（3.6.1）
+	ActT0Start         ActionType = "t0Start"  // v2.4 / S8-b：生成开局招聘候选
+	ActT0Hire          ActionType = "t0Hire"   // v2.4 / S8-b：选聘 1 只候选
+	ActT0Skip          ActionType = "t0Skip"   // v2.4 / S8-b：不选
+	ActShopBuy         ActionType = "shopBuy"  // v2.5 / S10-B：老王特殊商店购买
+	ActMenuInit        ActionType = "menuInit" // v2.7：读档 / 新局初始化默认菜单
+	ActToggleMenu      ActionType = "toggleMenu"
+	ActOfferWage       ActionType = "offerWage"
+	ActReport          ActionType = "report"
 )
 
 type Action struct {
@@ -34,6 +38,8 @@ type Action struct {
 	OrderIndex     int32      `json:"orderIndex"`     // serve：Today.Timeline 的订单下标（v2.3、3.6.1）
 	ShopItem       int32      `json:"shopItem"`       // shopBuy：0 宣传 / 1 扩编（v2.5、3.8.2）
 	Flag           bool       `json:"flag"`           // setShift：true = 上班；fire：true = 赔偿
+	OfferWage      float64    `json:"offerWage"`      // offerWage：玩家开出的合同周薪
+	CoffeeID       string     `json:"coffeeId"`       // toggleMenu：菜单咖啡 ID
 }
 
 // Reason.Key 的取值（config/lines.json 的文本键，4.2）。
@@ -56,6 +62,11 @@ const (
 	ErrNoStaff         = "err.no_staff"
 	ErrNoSkill         = "err.no_skill" // v2.3 serve：狗不会做该饮品 / 不当班
 	ErrNoCups          = "err.no_cups"  // v2.5 / S10-B：今日制作次数已用尽
+	ErrMenuFull        = "err.menu_full"
+	ErrMenuSkill       = "err.menu_skill"
+	ErrMenuLocked      = "err.menu_locked"
+	ErrMenuEmpty       = "err.menu_empty"
+	ErrOfferBad        = "err.offer_bad"
 
 	// VarPendingCount 是 err.visitors_pending 的变量名 {n}。
 	VarPendingCount = "n"
@@ -95,6 +106,11 @@ const (
 	OptJBHarbor       = "opt.jb_harbor"
 	OptJBReport       = "opt.jb_report"
 	OptJBSurrender    = "opt.jb_surrender"
+	OptReport         = "opt.report"
+	OptOfferAccept    = "ui.offer.accept"
+	OptOfferDecline   = "ui.offer.decline"
+	OptOfferMinus     = "ui.offer.minus"
+	OptOfferPlus      = "ui.offer.plus"
 )
 
 const (
@@ -103,6 +119,7 @@ const (
 
 	LostNoSkill = "noSkill"
 	LostBusy    = "busy"
+	LostLeft    = "left" // v2.7：越狱狗被认出后当天客人离开
 )
 
 // 访客台词键、账本备注键（config/lines.json）、立绘、标记（ASSUMPTIONS A80、A81）。
@@ -116,6 +133,7 @@ const (
 	LineCrisis        = "visit.crisis"
 	LineDoorShiba     = "visit.door_shiba"
 	LineJBPolice      = "visit.jailbreak_police"
+	LineJBSpotPolice  = "visit.jailbreak_spot_police"
 	LineDoorShibaName = "dog.door_shiba"
 
 	NoteCardExpired    = "note.card_expired"
@@ -135,9 +153,16 @@ const (
 	NoteJBBounty       = "note.jailbreak_bounty"
 	NoteJBSurrender    = "note.jailbreak_surrender"
 	NoteJBReturn       = "note.jailbreak_return"
+	NoteOfferDeclined  = "note.offer_declined"
+	NoteOfferAccepted  = "note.offer_accepted"
+	NoteReportTrue     = "note.report_true"
+	NoteReportFalse    = "note.report_false"
+	NoteJBSpot         = "note.jailbreak_spot"
 
 	NewsUnionFlyer = "EVT_UNION_FLYER"
 	NewsJBPolice   = "EVT_JAILBREAK_POLICE"
+	NewsJBSpot     = "EVT_JAILBREAK_SPOT"
+	NewsCoffeeHot  = "EVT_COFFEE_HOT"
 
 	SpriteDogPrefix   = "dog:"
 	SpriteFoxHunter   = "npc_fox_hunter" // 立绘 id 与 5.6、4.4 一致（ASSUMPTIONS A121）
@@ -165,6 +190,10 @@ func LineKeys() []string {
 		LineDoorShiba, LineJBPolice, LineDoorShibaName,
 		OptGiveWater, OptNoThanks, OptJBHarbor, OptJBReport, OptJBSurrender,
 		NoteRomanceBreakup, NoteJBFined, NoteJBBounty, NoteJBSurrender, NoteJBReturn,
+		NoteOfferDeclined, NoteOfferAccepted, NoteReportTrue, NoteReportFalse, NoteJBSpot,
+		OptReport, OptOfferAccept, OptOfferDecline, OptOfferMinus, OptOfferPlus,
+		LineJBSpotPolice,
 		"evt.union_flyer.title", "evt.jailbreak_police.title",
+		"evt.jailbreak_spot.title", "evt.coffee_hot.title",
 	}
 }

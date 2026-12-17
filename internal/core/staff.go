@@ -40,6 +40,11 @@ func findCard(s *GameState, dogID uint32) int {
 // 另外清空投诉记录与临时修正，默认排班（ASSUMPTIONS A76、A96）。
 // 保留：ID、Name、Breed、Trait、Shown、Drinks、Stars、Tell。
 func joinDog(s *GameState, d Dog, c *Config) {
+	joinDogAtWage(s, d, expectedWage(s, &d, 0, c), c)
+}
+
+// joinDogAtWage 是唯一的入职实现，合同工资可由议价支路指定（默认仍等于期望工资）。
+func joinDogAtWage(s *GameState, d Dog, wage float64, c *Config) {
 	b := &c.Balance
 	d.Mood = b.StartMood
 	d.Loyalty = b.StartLoyalty
@@ -53,7 +58,7 @@ func joinDog(s *GameState, d Dog, c *Config) {
 	d.ComplaintsLog = []int32{}
 	d.AttrMods = []Mod{}
 	d.SpeedMods = []Mod{}
-	d.ContractWage = expectedWage(s, &d, 0, c)
+	d.ContractWage = wage
 	s.Dogs = append(s.Dogs, d)
 }
 

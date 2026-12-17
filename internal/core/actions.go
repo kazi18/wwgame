@@ -16,7 +16,8 @@ func phaseAllows(p Phase, t ActionType) bool {
 		switch t {
 		case ActAnswer, ActHire, ActKeepCard, ActRejectApplicant, ActSetShift, ActInvestigate,
 			ActFire, ActInviteCard, ActDiscardCard, ActOpenShop,
-			ActT0Start, ActT0Hire, ActT0Skip, ActShopBuy:
+			ActT0Start, ActT0Hire, ActT0Skip, ActShopBuy,
+			ActMenuInit, ActToggleMenu, ActOfferWage, ActReport:
 			return true
 		}
 	case PhaseOpen:
@@ -86,6 +87,9 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		if n := pendingCount(s, false); n > 0 {
 			return pending(n)
 		}
+		if r := canOpenMenu(s, c); !r.OK() {
+			return r
+		}
 		if shiftCount(s) == 0 && anyCanWork(s) { // Q1：没有一只狗能上班时允许空店营业
 			return reason(ErrNoStaff)
 		}
@@ -101,6 +105,14 @@ func CanDo(s *GameState, a Action, c *Config) Reason {
 		return canT0Choose(s, a, c)
 	case ActShopBuy:
 		return canBuyShop(s, a, c)
+	case ActMenuInit:
+		return canMenuInit(s, c)
+	case ActToggleMenu:
+		return canToggleMenu(s, a, c)
+	case ActOfferWage:
+		return canOffer(s, a, c)
+	case ActReport:
+		return canReport(s, a, c)
 	}
 	return Reason{}
 }
@@ -185,6 +197,14 @@ func Apply(s *GameState, a Action, c *Config) (GameState, Reason) {
 		applyT0Skip(ns)
 	case ActShopBuy:
 		applyBuyShop(ns, a, c)
+	case ActMenuInit:
+		applyMenuInit(ns, c)
+	case ActToggleMenu:
+		doToggleMenu(ns, a, c)
+	case ActOfferWage:
+		doOffer(ns, a, &r, c)
+	case ActReport:
+		doReport(ns, a, c)
 	}
 	ns.RngState = r.State
 	debugAssertInvariants(ns, c)

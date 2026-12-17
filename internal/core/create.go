@@ -172,6 +172,9 @@ func newApplicant(s *GameState, r *Rng, c *Config) Applicant {
 		d.Stars[DrinkIndex(drink)] = pickStar(r, c)
 	}
 	applyStarBonus(&d, c)
+	if c.Balance.MenuEnabled {
+		d.CoffeeSkills = pickCoffeeSkills(s, r, c)
+	}
 	d.Tell = pickTell(d.Trait, r, c)
 	return Applicant{Dog: d, Tell: d.Tell}
 }

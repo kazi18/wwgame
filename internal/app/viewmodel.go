@@ -172,6 +172,7 @@ func buildView() {
 	if g.Day%st.cfg.Balance.DaysPerWeek == st.cfg.Balance.PaydayWeekday {
 		v.TopPhase += " " + f.line("ui.payday")
 	}
+	v.TVHeadline = f.tvHeadline()
 	v.TopGold = f.fmtKey("ui.top.gold", map[string]string{"n": money(g.Gold)})
 	v.GoldText = v.TopGold
 	v.GoldSteps = goldSteps(f, g.Gold) // #6：金币变化时预格式化滚动文本
@@ -379,6 +380,8 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 	b.hit("cards", v.CardsText, cardsR, core.Action{})
 	b.hit("book", f.line("ui.action.handbook"), bookR, core.Action{})
 	b.hit("calendar", f.line("ui.calendar.button"), screens.CalendarButtonRect(l), core.Action{})
+	b.hit("menu", f.line("ui.menu.button"), screens.MenuButtonRect(l), core.Action{})
+	b.plain("tv", screens.TVRect(l))
 
 	switch f.screen {
 	case scrMorning:
@@ -417,10 +420,10 @@ func buildMainHits(f *flowState, b *viewBuilder, l screens.Layout, v *screens.Vi
 	if has {
 		if cur.Kind == core.VisitorApplicant && len(f.game.Applicants) > 0 {
 			dogID := f.game.Applicants[0].Dog.ID
-			rects := screens.DialogOptionRects(l, 3)
-			keys := [3]string{"opt.hire", "opt.keep_card", "opt.reject"}
-			acts := [3]core.ActionType{core.ActHire, core.ActKeepCard, core.ActRejectApplicant}
-			for i := 0; i < 3; i++ {
+			rects := screens.DialogOptionRects(l, 4)
+			keys := [4]string{"opt.hire", "opt.keep_card", "opt.reject", "opt.report"}
+			acts := [4]core.ActionType{core.ActHire, core.ActKeepCard, core.ActRejectApplicant, core.ActReport}
+			for i := 0; i < 4; i++ {
 				h := b.hitReason(string(acts[i]), f.line(keys[i]), rects[i],
 					core.Action{Type: acts[i], ApplicantDogID: dogID})
 				if h != "" && v.DialogReason == "" {

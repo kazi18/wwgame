@@ -19,6 +19,8 @@ func (s *GameState) Clone() GameState {
 	out.Today = cloneDayReport(s.Today)
 	out.Yesterday = cloneDayReport(s.Yesterday)
 	out.Newspaper = cloneEach(s.Newspaper, func(n NewsItem) NewsItem { n.Vars = maps.Clone(n.Vars); return n })
+	out.Menu = slices.Clone(s.Menu)
+	out.TVNews = cloneEach(s.TVNews, func(n NewsItem) NewsItem { n.Vars = maps.Clone(n.Vars); return n })
 	out.History = cloneEach(s.History, func(w WeekReport) WeekReport { w.PerDog = slices.Clone(w.PerDog); return w })
 	out.Flags = maps.Clone(s.Flags)
 	out.SeenTells = slices.Clone(s.SeenTells)
@@ -57,6 +59,7 @@ func cloneDog(d Dog) Dog {
 	d.ComplaintsLog = slices.Clone(d.ComplaintsLog)
 	d.AttrMods = slices.Clone(d.AttrMods)
 	d.SpeedMods = slices.Clone(d.SpeedMods)
+	d.CoffeeSkills = slices.Clone(d.CoffeeSkills)
 	return d
 }
 
